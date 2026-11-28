@@ -7,7 +7,7 @@
 
 ## Decision and gate
 
-**GO for developing the separately funded API-key adapter against fixtures.** The owner clarified on 2026-11-28: “it deosnot appear it is just an example of the credits that we may have for the key”. Accordingly, **$100 is an illustrative budget, not an existing subscription benefit or verified balance**. This settles the credit classification for the design. Actual funds, account limits and model access remain unknown; they do not block fixture-based development. Human review of this finished decision record remains pending.
+**GO for developing the separately funded API-key adapter against fixtures.** The owner clarified on 2026-11-28 that the $100 figure is an example of credits that might fund an API key. Accordingly, **$100 is an illustrative budget, not an existing subscription benefit or verified balance**. This settles the credit classification for the design. Actual funds, account limits and model access remain unknown; they do not block fixture-based development. Human review of this finished decision record remains pending.
 
 The public API supports the planned product-plus-reference edit workflow. Recommend evaluating `gpt-image-2.6-sunburst` through the direct Images API, with `gpt-image-2.6-flare` as an alternative for #9. These are candidates, not a measured quality decision. Keep development on the fake provider. Live use requires a funded authorized API key, confirmed effective model access/limits and separately approved spend. No private billing access or screenshot is required to settle this design decision.
 
@@ -26,7 +26,7 @@ Sources: [image-generation guide](https://developers.openai.com/api/docs/guides/
 | Setting | Proposed baseline / documented capability |
 |---|---|
 | Model | `gpt-image-2.6-sunburst`; comparison candidate `gpt-image-2.6-flare` |
-| Endpoint | `POST /v1/images/edits`; both model pages support generations and edits, not the Responses endpoint |
+| Endpoint | `POST /v1/images/edits` |
 | Inputs | Product first, reference second; the guide demonstrates multiple reference images through an image array |
 | Prompt | Preserve stones, shape, setting, chain type and metal color; reference controls staging only; prohibit rendered text/logos |
 | Quality | Explicit `medium` candidate; available `low`, `medium`, `high`, `xhigh`, `max`, `auto`; avoid variable `auto` for budgeting |

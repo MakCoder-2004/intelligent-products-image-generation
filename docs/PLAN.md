@@ -24,7 +24,7 @@ Turn plain product photos of jewelry (1,000+ products, usually one phone photo e
 | Brands | **Multiple brands**: palette, mood & style rules, logo & fonts. |
 | Product input | Bulk upload, usually one photo per product, mostly white background. **No clean-up step in MVP.** |
 | Categories | **AI suggests, user confirms.** Eight fixed categories (below) with editable shot rules. |
-| References | Uploaded images only. Each gets an AI-extracted, editable **style recipe**. |
+| References | Uploaded images only, with **no fixed reference-count limit** on the library. Each gets an AI-extracted, editable **style recipe**. Library size is independent of variants per batch. |
 | Variants | Configurable **per batch** (1–6, default 4). |
 | Output format | **Instagram feed 4:5** only (more formats later). |
 | Review | **Every image needs human approval** before export. |
@@ -46,7 +46,7 @@ Do not add text, logos or extra jewelry.
 ```
 
 Fidelity safeguards:
-- References are matched to products by category rules.
+- References are matched to products by confirmed category, category shot rules and product compatibility first. For the requested variants, select distinct matching references with the most variety among suitable choices (e.g. shot types). Warn when suitable matches are limited; do not fill the requested count with incompatible or repeated references.
 - An automated QC step compares the output against the product photo.
 - One automatic regeneration on failure.
 - Mandatory human review before export.

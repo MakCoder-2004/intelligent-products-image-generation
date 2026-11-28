@@ -1,0 +1,334 @@
+{
+  "type": "object",
+  "properties": {
+    "shot_type": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "worn",
+            "held",
+            "flat_lay",
+            "draped",
+            "hung",
+            "plinth",
+            "macro",
+            "other"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "placement": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "finger",
+            "ankle",
+            "wrist",
+            "back_of_hand",
+            "neck",
+            "lapel_or_scarf",
+            "surface",
+            "prop",
+            "other"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "camera_angle": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "overhead",
+            "eye_level",
+            "oblique",
+            "side",
+            "macro",
+            "other"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "framing": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "lighting": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "background": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "mood": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      },
+      "maxItems": 5
+    },
+    "props": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      },
+      "maxItems": 6
+    },
+    "recolorable_surfaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "surface": {
+            "type": "string",
+            "enum": [
+              "background",
+              "fabric",
+              "plinth",
+              "prop"
+            ]
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "observed_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "surface",
+          "location",
+          "observed_color"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 6
+    },
+    "compatible_categories": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "const": "ring"
+              },
+              "name_ar": {
+                "type": "string",
+                "const": "خاتم"
+              }
+            },
+            "required": [
+              "slug",
+              "name_ar"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "const": "anklet"
+              },
+              "name_ar": {
+                "type": "string",
+                "const": "خلخال"
+              }
+            },
+            "required": [
+              "slug",
+              "name_ar"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "const": "chain_bracelet"
+              },
+              "name_ar": {
+                "type": "string",
+                "const": "انسيال"
+              }
+            },
+            "required": [
+              "slug",
+              "name_ar"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "const": "hand_chain"
+              },
+              "name_ar": {
+                "type": "string",
+                "const": "Hand Chain"
+              }
+            },
+            "required": [
+              "slug",
+              "name_ar"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "const": "bangle"
+              },
+              "name_ar": {
+                "type": "string",
+                "const": "اسوره"
+              }
+            },
+            "required": [
+              "slug",
+              "name_ar"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "const": "necklace_chain"
+              },
+              "name_ar": {
+                "type": "string",
+                "const": "سلسله"
+              }
+            },
+            "required": [
+              "slug",
+              "name_ar"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "const": "natural_stone_necklace"
+              },
+              "name_ar": {
+                "type": "string",
+                "const": "سلسله احجار طبيعيه"
+              }
+            },
+            "required": [
+              "slug",
+              "name_ar"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "const": "brooch"
+              },
+              "name_ar": {
+                "type": "string",
+                "const": "Brooch"
+              }
+            },
+            "required": [
+              "slug",
+              "name_ar"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "maxItems": 8
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 400
+      },
+      "maxItems": 4
+    }
+  },
+  "required": [
+    "shot_type",
+    "placement",
+    "camera_angle",
+    "framing",
+    "lighting",
+    "background",
+    "mood",
+    "props",
+    "recolorable_surfaces",
+    "compatible_categories",
+    "limitations"
+  ],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

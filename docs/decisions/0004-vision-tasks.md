@@ -9,11 +9,11 @@
 
 This is offline preparation requested by the owner. No provider call, account access, licensed evaluation input, measured output, cost measurement or accuracy result is supplied here. No synthetic sample is presented as a real provider fixture. The owner will supply licensed inputs and a budget later. This document neither implements the application nor authorizes M1 or live evaluation.
 
-The issue requests schemas/prompts, per-provider validity/accuracy and a recommended default. Only the schema/prompt draft and runnable-by-a-human evaluation procedure are prepared. Results and recommendation must remain **not measured / not selected**, not zero or a provisional winner. Browser checks are N/A for this documentation-only spike; no tests, builds, lint, formatters or gates were run. Follow [TESTING.md](../TESTING.md): real, approved, rights-cleared outputs may later become fixtures for #26/#29/#35, not invented substitutes.
+The issue requests schemas/prompts, per-provider validity/accuracy and a recommended default. Only the schema/prompt draft and manual evaluation procedure are prepared. Results and recommendation must remain **not measured / not selected**, not zero or a provisional winner. Browser checks are N/A for this documentation-only spike. The fenced schemas were exercised offline as recorded below; no application tests, builds, lint or `pnpm verify` exist in this planning branch. Follow [TESTING.md](../TESTING.md): real, approved, rights-cleared outputs may later become fixtures for #26/#29/#35, not invented substitutes.
 
 ## Four reusable schemas
 
-The following is a single copyable TypeScript module targeting **Zod 3.25.x** (`import { z } from "zod"`). It is a proposed vision boundary contract, not an installed dependency or a claim of compilation. It uses explicit required nullable fields rather than defaults/coercion, rejects extra keys and bounds every string, number and array. Unknown means `null`, `uncertain` or an abstention, never a fabricated observation. Bounded descriptions are plain text, not instructions. IDs and provenance belong in the caller-owned envelope below, not in model-generated content.
+The following is a single copyable TypeScript module targeting **Zod 3.25.x** (`import { z } from "zod"`). It is a proposed vision boundary contract, not an installed application dependency. The offline execution below is not a project TypeScript typecheck. It uses explicit required nullable fields rather than defaults/coercion, rejects extra keys and bounds every string, number and array. Unknown means `null`, `uncertain` or an abstention, never a fabricated observation. Bounded descriptions are plain text, not instructions. IDs and provenance belong in the caller-owned envelope below, not in model-generated content.
 
 Category slugs are proposed stable machine values; the display labels are exactly the eight labels in PLAN.md §5. A category is an exact slug/label pair, not arbitrary translated text.
 
@@ -186,7 +186,7 @@ These operational distinctions are evaluation labels consistent with PLAN.md, no
 
 ## Four copy-ready prompts
 
-For each task, substitute `{{OUTPUT_SCHEMA}}` with the structural JSON Schema for the named Zod schema (all keys required, additional properties forbidden, matching bounds), including the category pair union. JSON Schema transport support varies; record the actual supported mode for each provider and still run the full Zod validation, including `superRefine`, locally. Do not discard refinements or silently weaken the schema to fit a provider. If a mode cannot express the structural contract, record it as unavailable and use the same schema in the text prompt instead; record that mode difference. No provider-native schema mode is presumed verified here.
+For each task, substitute `{{OUTPUT_SCHEMA}}` with its committed structural JSON Schema below (all keys required, additional properties forbidden, matching bounds), including the category pair union. Offline assembly of all four complete prompts is verified below; no transport adapter or provider-native schema mode is presumed verified. Both providers must receive the same task contract; record any transport-only transformation without weakening its meaning. JSON Schema transport support varies; record the actual supported mode for each provider and still run the full Zod validation, including `superRefine`, locally. Do not discard refinements or silently weaken the schema to fit a provider. If a mode cannot express the structural contract, record it as unavailable and use the same schema in the text prompt instead; record that mode difference. Before authorization, review and freeze the exact provider request, complete prompt and any transport transformation.
 
 Use each full prompt as trusted instruction, attach only the enumerated images in the specified order, and delimit any optional metadata as untrusted data. Do not interpolate labels, human verdicts, provider identities, filenames containing category hints or prior model answers. Image numbers refer to attachment order, not text embedded in an image. The literal contract block is trusted runner content, never supplied by an input image.
 
@@ -287,22 +287,63 @@ valid JSON answer with a correct QC decision or human export approval.
 Return JSON only, without Markdown fences, commentary or additional fields.
 ```
 
+### Offline structural contracts and prompt assembly
+
+The documentation artifacts are [StyleRecipe.schema.json](evidence/0004/StyleRecipe.schema.json), [CategorySuggestion.schema.json](evidence/0004/CategorySuggestion.schema.json), [ProductAttributes.schema.json](evidence/0004/ProductAttributes.schema.json) and [QCResult.schema.json](evidence/0004/QCResult.schema.json). They contain no real inputs, provider outputs or model-derived examples. [manifest.json](evidence/0004/manifest.json) records exact normalized module/schema/rendered-prompt hashes and tool versions.
+
+Conversion used Node **24.21.0**, **Zod 3.25.76** and **zod-to-json-schema 3.25.1**, installed only in an isolated temporary directory, with `zodToJsonSchema(schema, { target: "jsonSchema7", $refStrategy: "none", effectStrategy: "input" })`. Serialize with `JSON.stringify(result, null, 2) + "\n"`. All four results are self-contained Draft-07 structural contracts, with **no `$ref`**. Inspected every nested object: all properties are required and additional properties are forbidden. Nullable unions, exact category pairs and scalar/array bounds are retained. Provider acceptance of Draft-07 or its keywords remains untested; these artifacts establish the prompt contract, not native transport compatibility.
+
+The converter does not express `superRefine`. The following checks therefore remain mandatory in full local Zod validation: unique compatible-category slugs; abstention requires confidence zero; a complete stone count cannot be null; QC preservation/text/logo/extra-jewelry checks cannot be `not_applicable`; and fidelity/overall verdicts must agree with their constituent checks, with mismatch taking precedence over uncertainty. Structural validity alone does not establish semantic correctness or satisfy the full-Zod validity metric.
+
+To assemble the four prompts without installing any dependencies, save this snippet as an `.mjs` file outside the repository and run `node <snippet.mjs> <absolute-repository-path> <private-output-directory>`. It reads only documentation and writes completed prompt drafts into the supplied directory. It checks the frozen module, schema and completed-prompt hashes, and rejects unexpanded placeholders or schema references. Normalize CRLF to LF as shown; outputs are UTF-8 with a final newline. No provider is invoked.
+
+```javascript
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { resolve, join } from "node:path";
+import { createHash } from "node:crypto";
+const root = resolve(process.argv[2]);
+const output = resolve(process.argv[3]);
+const base = join(root, "docs/decisions");
+const read = (file) => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+const hash = (text) => createHash("sha256").update(text).digest("hex");
+const adr = read(join(base, "0004-vision-tasks.md"));
+const manifest = JSON.parse(read(join(base, "evidence/0004/manifest.json")));
+const moduleText = adr.match(/```ts\n([\s\S]*?)\n```/)[1];
+if (hash(moduleText) !== manifest.zod_module_sha256) throw Error("Changed Zod module");
+const prompts = [...adr.matchAll(/```text\n([\s\S]*?)\n```/g)].map((m) => m[1]);
+const tasks = Object.entries(manifest.tasks);
+if (prompts.length !== tasks.length) throw Error("Changed task count");
+mkdirSync(output, { recursive: true });
+for (const [index, [name, expected]] of tasks.entries()) {
+  const schema = read(join(base, `evidence/0004/${name}.schema.json`));
+  const parsed = JSON.parse(schema);
+  const hasRef = (node) => node && typeof node === "object" &&
+    (Object.hasOwn(node, "$ref") || Object.values(node).some(hasRef));
+  if (hasRef(parsed) || hash(schema) !== expected.schema_sha256) throw Error(name);
+  const prompt = prompts[index].replace("{{OUTPUT_SCHEMA}}", schema.trimEnd()) + "\n";
+  if (/\{\{[^}]+\}\}/.test(prompt) ||
+      hash(prompt) !== expected.rendered_prompt_sha256) throw Error(name);
+  writeFileSync(join(output, `${name}.prompt.txt`), prompt, "utf8");
+}
+console.log(`Assembled ${tasks.length} complete prompt drafts; no provider calls.`);
+```
+
 ## Freeze the held-out sample and labels before any call
 
 1. The owner supplies approximately **20 distinct real products**, covering all eight categories, with rights for the specific provider transfer and a separate publication/fixture decision. Proposed quota: ring 2, anklet 2, chain bracelet 3, hand chain 2, bangle 3, necklace 3, natural-stone necklace 3, brooch 2 (total 20). Include the bracelet and necklace hard distinctions, ordinary phone-photo imperfections and uncertain views; do not select only easy examples. Freeze the actual counts and exclusions before evaluation.
 2. Keep any prompt/schema development examples separate. None of the held-out images, labels or #9 outputs may be used to revise these prompts during the scored run. P001–P010 from #9 can be part of the 20 only if they remain held out from vision prompt tuning; otherwise replace with new opaque IDs and record why. Do not split near-duplicate photos of the same SKU across development/evaluation sets.
 3. The owner labels all products using the exact category table; a second human reviews at least the four difficult distinction groups. Resolve label disagreements using catalog information before freezing. Preserve original judgments and the adjudication. Mark visually ambiguous but catalog-confirmed cases, and report both full-set and unambiguous-subset accuracy without dropping difficult products from the primary denominator. Unresolvable ground truth is labeled unresolved and reported separately, not guessed.
 4. Freeze the licensed reference set shared with #9 (approximately five; expand only before calls if category-compatible staging is missing). Both vision providers extract recipes from the identical reference files. Both perform category suggestion and attributes independently on the identical 20 product files. Do not feed one task's output into another during this benchmark.
-5. Freeze every decodable original paired output from #9 for QC. Each output is evaluated by **both vision providers**, irrespective of its image-generation provider, using the same source and reference; this creates a crossed design, not a self-review-only comparison. No extra image generation belongs to #10. Failed/missing/undecodable #9 outputs remain generation failures and produce no fabricated QC image. Record their count and why no QC input exists. Do not substitute a repaired or regenerated output for a failed first attempt.
+5. Freeze every eligible original paired output from #9 for QC: the generation attempt must have returned **exactly one native output artifact**, and that artifact must independently decode. Each eligible output is evaluated by **both vision providers**, irrespective of its image-generation provider, using the same source and reference; this creates a crossed design, not a self-review-only comparison. No extra image generation belongs to #10. Failed/missing/undecodable or multioutput #9 attempts remain in #9's first-pass denominator and produce no canonical QC image. Preserve every surplus artifact privately under its attempt-scoped artifact ID; never choose a primary, best or sole decodable image from a multioutput attempt. Report excluded attempts by reason and image-generation provider. Do not substitute a repaired or regenerated output for a failed first attempt.
 
 ### Shared opaque IDs and private evidence envelope
 
-Agree with the [#9 bake-off protocol assignment](https://github.com/MakCoder-2004/intelligent-products-image-generation/issues/9): products `P001`–`P010` there, extend through `P020` for this sample; references `R001`–`R005` (extend if frozen coverage requires); logical assignments `A001`–`A010`; blinded native outputs `O001`–`O020`. An assignment is the logical variant: use **`variant_id = assignment_id`**, not an independently numbered variant. Two image providers' outputs for one assignment retain the same product/reference/variant IDs but distinct output IDs. Namespace joins by the shared immutable `run_id`; IDs alone are not globally unique. Keep a private mapping to image-generation provider; do not encode it in filenames shown to judges or vision models. More IDs can be reserved only with the frozen manifest; opaque identifiers are not invented image evidence.
+Agree with the [#9 bake-off protocol assignment](https://github.com/MakCoder-2004/intelligent-products-image-generation/issues/9): products `P001`–`P010` there, extend through `P020` for this sample; references `R001`–`R005` (extend if frozen coverage requires); logical assignments `A001`–`A010`; blinded output slots `O001`–`O020`. Reserve one output ID per planned image-provider/assignment slot, even if no eligible image exists. An assignment is the logical variant: use **`variant_id = assignment_id`**, not an independently numbered variant. Two image providers' slots for one assignment retain the same product/reference/variant IDs but distinct output IDs. Namespace joins by the shared immutable `run_id`; IDs alone are not globally unique. Keep a private mapping to image-generation provider; do not encode it in filenames shown to judges or vision models. More IDs can be reserved only with the frozen manifest; opaque identifiers are not invented image evidence.
 
 Prepare the following local evidence records only when genuine inputs exist; no file or fixture is created by this ADR:
 
 - Dataset manifest: dataset/version, `product_id`/`reference_id`, SHA-256 of unchanged input bytes, private local location, rights/transfer/publication permission, human catalog label, ambiguity flag and labeler/adjudication record. For #9 QC joins retain the predeclared feature observability (`present` / `confirmed_absent` / `unobservable`), not an inferred absence. No customer names, public input URLs or secrets.
-- #9 output join: shared `run_id`, `variant_id`/`assignment_id`, `product_id`, `reference_id`, `output_id`, unchanged native-output SHA-256, private generation-provider/attempt mapping and decodability. A QC evaluation is identified by `(run_id, output_id, vision_provider, task_version)`; human judgments join by `(run_id, output_id)`. Preserve the source #9 `run_id` even if the vision execution has a separate invocation/run record. A missing output is never a passing QC row.
+- #9 output join: shared `run_id`, `variant_id`/`assignment_id`, `product_id`, `reference_id`, reserved `output_id`, private generation-provider/attempt mapping, native artifact count and decodability. Attach the unchanged native-output SHA-256/location for QC only when the attempt returned exactly one native artifact and it independently decoded; otherwise retain the reserved slot with its explicit exclusion reason and any attempt-scoped artifact evidence. A QC evaluation is identified by `(run_id, output_id, vision_provider, task_version)`; human judgments join by `(run_id, output_id)`. Preserve the source #9 `run_id` even if the vision execution has a separate invocation/run record. A missing or ineligible output is never a passing QC row.
 - Vision attempt envelope: unique attempt ID, run ID, task, dataset/prompt/schema versions and hashes, input IDs/hashes/order, exact model ID, CLI/SDK version, endpoint/output mode, settings, provider, timestamps/monotonic duration, response/usage or explicit unknown, estimated/reserved/reconciled cost, outcome/error/refusal/truncation, raw-response private location/hash, JSON parse result, full Zod result and sanitized error path. Preserve the received response, not a repaired substitute.
 - Human QC judgment: `output_id` plus source/reference IDs, per-check statuses/evidence, rubric version, judge ID, original independent judgments and adjudication. Preserve #9's frozen `human_fidelity_verdict` as the primary fidelity ground truth: pass = all five fidelity scores at least 4 with no unknown detail, fail = observed alteration/any score at most 3, indeterminate = no observed fail but any unknown detail. Map #9 stone findings to stone count/cut/color, shape/proportions to shape, and setting/chain/metal directly. Confirmed absence preserved is match (score 5); invented features are alteration (score at most 3); unobservable is unknown/null. Do not exclude non-stone/non-chain products from the denominator. Record this protocol's supplemental human `overall_verdict` separately from #9's approve/reject/unreviewable and first-pass usability, which also consider native ratio, realism, brand and delivery. Never treat a provider answer as the human label.
 
@@ -318,7 +359,7 @@ Freeze this protocol, prompt/schema hashes, model/settings, supported schema mod
 
 For each of the four tasks and each provider, report integer counts **before** percentages:
 
-- `N_planned`: all frozen eligible task cases (recipes = reference count, category/attributes = product count, QC = available decodable #9 output count).
+- `N_planned`: all frozen eligible task cases (recipes = reference count, category/attributes = product count, QC = #9 attempts returning exactly one native artifact that independently decodes). Reconcile QC exclusions to all #9 planned provider/assignment slots; reserved IDs without eligible images do not become QC cases.
 - `N_attempted`: cases dispatched to that provider; `N_not_attempted = N_planned - N_attempted`, with authorization/cap/access/stop reasons. If the provider cannot accept image input or the output contract, report unavailable rather than a measured 0% run.
 - `N_json`: attempted cases returning exactly one parseable JSON object, without stripping fences or selecting an object from prose. Whitespace is allowed. `N_valid`: cases passing full Zod validation, including refinements, with no repair/default/coercion.
 - Primary first-attempt schema-valid rate = `N_valid / N_attempted`; planned-set completion = `N_valid / N_planned`; conditional structural validity = `N_valid / N_json`. Zero denominators are **N/A**, not 0 or 100%.
@@ -334,7 +375,7 @@ Publish an **8-row by 11-column** confusion table: rows are the eight human cate
 
 ### QC agreement with humans on #9 outputs
 
-Two humans independently judge every decodable #9 output, blinded to the generation and vision providers, using source/output/reference order. Reuse #9's frozen original findings and human fidelity verdict rather than relabeling outputs to agree with a model. Where those findings cannot support a finer-grained check, collect an independent blinded supplemental judgment before exposing any vision answer; retain both records and disclose rubric differences. Freeze judgments **before** model answers. Adjudicate disagreements without consulting models; retain initial judgments and report human–human agreement. Have the owner confirm category placement/scale applicability; no physical scale is inferred from a phone photo alone. Confirmed absence must be preserved; unobservable is uncertainty, not fabricated absence or a denominator exclusion.
+Two humans independently judge every eligible #9 output, blinded to the generation and vision providers, using source/output/reference order. Reuse #9's frozen original findings and human fidelity verdict rather than relabeling outputs to agree with a model. Where those findings cannot support a finer-grained check, collect an independent blinded supplemental judgment before exposing any vision answer; retain both records and disclose rubric differences. Freeze judgments **before** model answers. Adjudicate disagreements without consulting models; retain initial judgments and report human–human agreement. Have the owner confirm category placement/scale applicability; no physical scale is inferred from a phone photo alone. Confirmed absence must be preserved; unobservable is uncertainty, not fabricated absence or a denominator exclusion.
 
 For each vision provider report:
 
@@ -347,7 +388,7 @@ For recipes and attributes, schema validity is necessary but insufficient: human
 
 ## Call counts, cost, limits and authorization gates
 
-Let `N` = product count, `R` = reference count, and `Q` = decodable frozen #9 outputs. Per vision provider: `R + 2N + Q` first attempts. Both providers: **`2R + 4N + 2Q`**. For the proposed N=20, R=5 and Q=20, that is **130 vision attempts** (65 each), not a reservation or authorization. This excludes #9 generation, retries, development examples and future app work. If outputs/references differ, recompute and obtain approval for the actual manifest; do not pad missing #9 outputs.
+Let `N` = product count, `R` = reference count, and `Q` = eligible frozen #9 outputs (exactly one returned native artifact that independently decodes per generation attempt). Per vision provider: `R + 2N + Q` first attempts. Both providers: **`2R + 4N + 2Q`**. For the proposed N=20, R=5 and Q=20, that is **130 vision attempts** (65 each), not a reservation or authorization. This excludes #9 generation, retries, development examples and future app work. If outputs/references differ, recompute and obtain approval for the actual manifest; do not pad missing or ineligible #9 outputs.
 
 Before each later call, the human operator must confirm all gates:
 
@@ -375,9 +416,13 @@ If only one provider meets all gates, propose it as the default vision provider 
 
 ## Evidence required before #10 can close
 
+### Offline contract review — 2026-11-29
+
+Extracted the actual fenced TypeScript module above, stripped its types with Node **24.21.0**, and loaded it against a local cached **Zod 3.25.76** outside the repository. **46 constructed contract checks passed**: all four schemas accepted minimally populated valid objects; all rejected extra/missing keys; all eight exact category pairs were accepted; wrong pairs, nonzero-confidence abstention, coercion, absent confirmation, duplicate categories, array/description bounds, complete-null counts, negative counts and invented natural origin were rejected. QC checks covered every field's applicability, rejection of a pass with uncertainty, accepted indeterminate verdicts, and mismatch precedence over uncertainty. Converted all four structural schemas with the pinned converter/options above and assembled all four complete prompts, verifying embedded JSON, required object fields, absence of `$ref`/unfilled placeholders and manifest hashes. These constructed objects are offline validation probes, not provider outputs, measured validity/accuracy or reusable real fixtures. No project dependency, application test suite, TypeScript typecheck, verified provider transport, real input or provider call was introduced.
+
 | Issue requirement | Current state | Evidence still required |
 |---|---|---|
-| Prompt drafts and four schemas | Draft supplied above; no compilation/verification claimed | Review and eventual committed ADR through the normal owner-controlled workflow |
+| Prompt drafts and four schemas | Draft supplied above; fenced Zod module exercised offline (46 checks); four structural contracts and complete prompt assembly verified with frozen hashes | Owner review and exact provider-request/transport freeze before authorized execution |
 | Per-provider validity and accuracy | **Not measured** | Approved frozen real sample, raw attempt/validation evidence, reconciled denominators, category confusion, human QC agreement and cost/limits |
 | Recommended default vision provider | **Not selected** | Complete paired scorecard and owner-reviewed decision using the frozen rule |
 

@@ -1,0 +1,182 @@
+{
+  "type": "object",
+  "properties": {
+    "category": {
+      "anyOf": [
+        {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "const": "ring"
+                },
+                "name_ar": {
+                  "type": "string",
+                  "const": "خاتم"
+                }
+              },
+              "required": [
+                "slug",
+                "name_ar"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "const": "anklet"
+                },
+                "name_ar": {
+                  "type": "string",
+                  "const": "خلخال"
+                }
+              },
+              "required": [
+                "slug",
+                "name_ar"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "const": "chain_bracelet"
+                },
+                "name_ar": {
+                  "type": "string",
+                  "const": "انسيال"
+                }
+              },
+              "required": [
+                "slug",
+                "name_ar"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "const": "hand_chain"
+                },
+                "name_ar": {
+                  "type": "string",
+                  "const": "Hand Chain"
+                }
+              },
+              "required": [
+                "slug",
+                "name_ar"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "const": "bangle"
+                },
+                "name_ar": {
+                  "type": "string",
+                  "const": "اسوره"
+                }
+              },
+              "required": [
+                "slug",
+                "name_ar"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "const": "necklace_chain"
+                },
+                "name_ar": {
+                  "type": "string",
+                  "const": "سلسله"
+                }
+              },
+              "required": [
+                "slug",
+                "name_ar"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "const": "natural_stone_necklace"
+                },
+                "name_ar": {
+                  "type": "string",
+                  "const": "سلسله احجار طبيعيه"
+                }
+              },
+              "required": [
+                "slug",
+                "name_ar"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "const": "brooch"
+                },
+                "name_ar": {
+                  "type": "string",
+                  "const": "Brooch"
+                }
+              },
+              "required": [
+                "slug",
+                "name_ar"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "evidence": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400
+    },
+    "needs_confirmation": {
+      "type": "boolean",
+      "const": true
+    }
+  },
+  "required": [
+    "category",
+    "confidence",
+    "evidence",
+    "needs_confirmation"
+  ],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

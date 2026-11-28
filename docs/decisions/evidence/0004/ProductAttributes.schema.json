@@ -1,0 +1,136 @@
+{
+  "type": "object",
+  "properties": {
+    "metal_appearance": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "yellow",
+            "white",
+            "rose",
+            "mixed",
+            "non_metal"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "shape": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "setting": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "chain_type": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "visible_stone_count": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "stone_count_complete": {
+      "type": "boolean"
+    },
+    "stone_cut": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "stone_colors": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^#[0-9A-Fa-f]{6}$"
+      },
+      "maxItems": 8
+    },
+    "natural_origin": {
+      "type": "string",
+      "const": "unknown"
+    },
+    "style": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      },
+      "maxItems": 5
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 400
+      },
+      "maxItems": 4
+    }
+  },
+  "required": [
+    "metal_appearance",
+    "shape",
+    "setting",
+    "chain_type",
+    "visible_stone_count",
+    "stone_count_complete",
+    "stone_cut",
+    "stone_colors",
+    "natural_origin",
+    "style",
+    "description",
+    "limitations"
+  ],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Categories and shot rules</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEEF2}
+a{color:#B4410F}a:hover{color:#8A300A}
+.ss button{font-family:inherit;cursor:pointer}
+.ss button:focus-visible,.ss a:focus-visible,.ss input:focus-visible,.ss select:focus-visible{outline:2px solid #FF6B2C;outline-offset:2px}
+.ss .soft:hover{background:#F2F3F6}
+.ss .cat:hover{background:#F6F7F9}
+</style>
+</helmet>
+<div class="ss" dir="{{dir}}" style="min-height: 960px; box-sizing: border-box; padding: 12px; display: flex; flex-wrap: wrap; gap: 12px; background: #ECEEF2; color: #16181D; font-family: Geist, 'IBM Plex Sans Arabic', system-ui, sans-serif; font-size: 13px; line-height: 1.45">
+<div style="flex: 0 0 64px; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06)">
+<dc-import name="Rail" active="categories" hint-size="64px,760px"></dc-import>
+</div>
+
+<nav aria-label="Categories" style="flex: 0 0 280px; box-sizing: border-box; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 16px 10px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 0 8px 10px"><span style="font-size: 15px; font-weight: 600">Categories</span><button type="button" class="soft" aria-label="Add category" style="width: 32px; height: 32px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #16181D; font-size: 16px">+</button></div>
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="8">
+<a href="#" class="cat" aria-current="{{c.cur}}" style="{{c.style}}">
+<span style="width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; flex: 0 0 auto; {{c.chip}}">{{c.ini}}</span>
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0"><span style="font-weight: 500">{{c.ar}}</span><span style="font-size: 12px; color: #6B7080">{{c.en}}</span></span>
+<span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: #6B7080">{{c.n}}</span>
+</a>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 20px 24px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 260px">
+<span style="color: #6B7080; font-size: 12px">Category · 312 products · 24 references</span>
+<h1 style="margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.03em">العناية بالبشرة <span style="color: #6B7080; font-weight: 500">· Skincare</span></h1>
+</div>
+<button type="button" class="soft" style="height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #16181D; font-weight: 500">Reset to defaults</button>
+<button type="button" style="height: 40px; padding: 0 16px; border-radius: 12px; border: 0; background: #16181D; color: #FFFFFF; font-weight: 600">Save rules</button>
+</header>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Arabic name</span><input type="text" value="العناية بالبشرة" dir="rtl" style="height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid #E3E5EB; font: inherit; color: #16181D"></label>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">English name</span><input type="text" value="Skincare" dir="ltr" style="height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid #E3E5EB; font: inherit; color: #16181D"></label>
+</div>
+
+<section style="border-radius: 16px; border: 1px solid #ECEEF2; overflow: hidden">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px; border-bottom: 1px solid #ECEEF2"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Shot types</h2><span style="font-size: 12px; color: #6B7080">The planner picks variants from enabled types, by weight</span></div>
+<sc-for list="{{shots}}" as="s" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1.4fr) minmax(0, 1fr) 140px; gap: 14px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #F2F3F6">
+<button type="button" role="switch" aria-checked="{{s.on}}" aria-label="{{s.toggleLabel}}" style="{{s.track}}"><span style="{{s.knob}}"></span></button>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 500">{{s.name}}</span><span style="font-size: 12px; color: #6B7080">{{s.note}}</span></span>
+<span style="font-size: 12px; color: #5B606E">{{s.props}}</span>
+<span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; height: 6px; border-radius: 3px; background: #EEF0F3; overflow: hidden"><span style="{{s.bar}}"></span></span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; width: 32px; text-align: end">{{s.w}}%</span></span>
+</div>
+</sc-for>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Matched references</h2><a href="References.dc.html" style="font-size: 12px; font-weight: 500; text-decoration: none">Manage →</a></div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{refs}}" as="r" hint-placeholder-count="6">
+<span style="aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; display: block"><dc-import name="Shot" shot="{{r}}" hint-size="100%,100%"></dc-import></span>
+</sc-for>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"rtl":{"editor":"boolean","default":false,"section":"Preview"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { off: { s4: true } };
+}
+renderVals() {
+const tints = ['background: #FFF0E8; color: #8A300A', 'background: #EEF0FF; color: #3730A3', 'background: #E3F5F2; color: #0F5F58', 'background: #F2F3F6; color: #3D414C'];
+const cats = [
+['العناية بالبشرة', 'Skincare', 312], ['العطور', 'Fragrance', 148], ['المنزل', 'Home', 276], ['المجوهرات', 'Jewelry', 204],
+['الأحذية', 'Footwear', 96], ['الحقائب', 'Bags', 88], ['الإكسسوارات', 'Accessories', 54], ['غير مصنّف', 'Uncategorized', 38]
+].map(([ar, en, n], i) => ({
+ar, en, n, ini: en.slice(0, 2),
+cur: i === 0 ? 'page' : undefined,
+chip: tints[i % 4],
+style: 'display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; color: #16181D; text-decoration: none' + (i === 0 ? '; background: #FFF0E8' : '')
+}));
+const st = this.state;
+const shots = [
+['s1', 'On plinth', 'Stone, wood or ceramic block · centered', 'Plinth, dried botanicals', 35],
+['s2', 'Held in hand', 'Hand enters from the side · product upright', 'Hand, soft sleeve', 25],
+['s3', 'Flat lay', 'Top-down on fabric or paper', 'Linen, petals, towel', 20],
+['s4', 'In use', 'Texture swatch next to the product', 'Cream smear, droplets', 0],
+['s5', 'Bathroom shelf', 'Product among two neutral props', 'Shelf, glass, sponge', 20]
+].map(([id, name, note, props, w]) => {
+const on = !st.off[id];
+return {
+name, note, props, on, w: on ? w : 0,
+toggleLabel: 'Enable ' + name,
+track: 'all: unset; box-sizing: border-box; cursor: pointer; width: 40px; height: 24px; border-radius: 12px; padding: 3px; display: flex; justify-content: ' + (on ? 'flex-end' : 'flex-start') + '; background: ' + (on ? '#FF6B2C' : '#D3D6DE'),
+knob: 'width: 18px; height: 18px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.2)',
+bar: 'display: block; height: 100%; border-radius: 3px; width: ' + (on ? w * 2 : 0) + '%; background: #16181D'
+};
+});
+const refs = [
+{ shape: 'bottle', bg: '#E9DED3', floor: '#D8C7B6', plinth: '#F3ECE4', fg: '#8C7663', cap: '#2B2522' },
+{ shape: 'jar', bg: '#F0E6DA', floor: '#E2D3C2', plinth: '#FAF5EF', fg: '#E5D8C8', cap: '#B08A63' },
+{ shape: 'tube', bg: '#BFE0E6', floor: '#9FCBD3', plinth: '#E6F3F5', fg: '#E6EEF0', cap: '#7FA9B2' },
+{ shape: 'bottle', bg: '#CFE1EA', floor: '#B3CEDB', plinth: '#EAF2F6', fg: '#A9C2CF', cap: '#6E8B99' },
+{ shape: 'jar', bg: '#E6DCE8', floor: '#D3C5D7', plinth: '#F4EEF5', fg: '#F7F2F8', cap: '#8E7296' },
+{ shape: 'tube', bg: '#EFE3D0', floor: '#DECDB2', plinth: '#F8F1E6', fg: '#F4ECDF', cap: '#B9875A' }
+];
+return { dir: this.props.rtl ? 'rtl' : 'ltr', cats, shots, refs };
+}
+}
+</script>
+</body>
+</html>

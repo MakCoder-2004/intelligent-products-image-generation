@@ -29,20 +29,21 @@ PROVIDER_MODE=fake pnpm dev   # web + worker with the fake provider (no cost)
 ### Steps
 
 1. **Walk every acceptance criterion** of the issue in the UI, one by one.
-2. **Check both languages**: switch to **Arabic** and confirm:
+2. **Compare against the design**: put the screen next to its board from [DESIGN.md](DESIGN.md) at the same width (1440) and check layout, spacing, sizes, colors, type and every state the board shows. Differences are bugs unless the PR explains them.
+3. **Check both languages**: switch to **Arabic** and confirm:
    - the layout mirrors correctly (RTL)
    - text isn't clipped or reversed
    - icons and arrows point the right way
    Then check **English**.
-3. **Check unhappy paths** relevant to the ticket:
+4. **Check unhappy paths** relevant to the ticket:
    - empty states
    - invalid input
    - a provider failure (use fake-provider scenarios, below)
    - a worker restart mid-job, if the ticket involves jobs
-4. **Watch the console and network**: no errors, no failed requests, no warnings introduced by your change.
-5. **Check persistence**: reload the page and confirm the state survived.
-6. **Capture evidence**:
-   - screenshots (AR + EN) of the key states
+5. **Watch the console and network**: no errors, no failed requests, no warnings introduced by your change.
+6. **Check persistence**: reload the page and confirm the state survived.
+7. **Capture evidence**:
+   - screenshots (AR + EN) of the key states, next to the matching prototype board
    - a short screen recording or GIF for multi-step flows
    - notes on anything you could not verify
 

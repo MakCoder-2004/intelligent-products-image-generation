@@ -20,26 +20,26 @@ Link format: `https://claude.ai/artifact/4pmgwf7ULhDu4612VCwxRu#artboard-<Name>`
 
 | Screen | Canvas board | Tickets |
 |---|---|---|
-| App frame + nav rail | `Rail`, `Overview` | #15 |
-| Overview (EN) | `Overview` | #15 (shell), later home page |
-| Overview (AR, RTL) | `OverviewAr` | #15: the reference for Arabic, RTL and font switching |
-| Products & upload | `Products` | #28, #29 |
-| New batch | `BatchNew` | #33 |
-| Batch progress | `BatchRun` | #37, #34 (event types) |
-| Review | `SoftStudio` → `Review.dc.html` | #38, #39, #36 |
-| References & style recipe | `References` | #25, #26 (re-extract action), #27 |
-| Brand kit | `Brands` | #21, #22, #23 |
-| Categories & shot rules | `Categories` | #24 |
-| Canvas editor | `Canvas` | #51–#62 |
-| Spend & usage | `Spend` | #41, #20 (cap fields) |
-| Export dialog | `Export` | #40, #63 |
+| App frame + nav rail | `Rail`, `Overview` | #79 |
+| Overview (EN) | `Overview` | #79 (shell), later home page |
+| Overview (AR, RTL) | `OverviewAr` | #79: the reference for Arabic, RTL and font switching |
+| Products & upload | `Products` | #84 |
+| New batch | `BatchNew` | #86 |
+| Batch progress | `BatchRun` | #87, #86 (event types) |
+| Review | `SoftStudio` → `Review.dc.html` | #88, #87 |
+| References & style recipe | `References` | #83 (incl. re-extract action) |
+| Brand kit | `Brands` | #82 |
+| Categories & shot rules | `Categories` | #82 |
+| Canvas editor | `Canvas` | #90–#93 |
+| Spend & usage | `Spend` | #89, #80 (cap fields) |
+| Export dialog | `Export` | #89, #93 |
 | Foundations | `Foundations` | all UI tickets |
 | Components | `Components` | all UI tickets |
 | Image placeholder | `Shot` | prototype only. The app shows real images. |
 
 ## Foundations
 
-All values are in [`tokens.json`](design/tokens.json). Generate CSS variables from it (#15) and use the variable names in components. Never use a raw hex.
+All values are in [`tokens.json`](design/tokens.json). Generate CSS variables from it (#79) and use the variable names in components. Never use a raw hex.
 
 **Color roles**
 - **Canvas `#ECEEF2`**: the window background. Content sits on white **panels** (radius 20, shadow `panel`) separated by a **12 px gutter**.
@@ -105,7 +105,7 @@ The `Components` board is the reference. The core set:
 
 ## Prototype content is sample data
 
-- **Sample data:** the brand "Kite & Co.", the products, prices (`[PRICE]`), numbers and the generic categories (Skincare, Home, …) are sample data. They show that the product isn't tied to one industry. The real category seed is still what [PLAN.md](PLAN.md) §5 and #24 define.
+- **Sample data:** the brand "Kite & Co.", the products, prices (`[PRICE]`), numbers and the generic categories (Skincare, Home, …) are sample data. They show that the product isn't tied to one industry. The real category seed is still what [PLAN.md](PLAN.md) §5 and #82 define.
 - **Images:** product images are drawn placeholders (`Shot`). The app shows real images.
 - **Translations:** only Overview has a full Arabic board. Every other screen follows the same mirroring rules, and its Arabic copy comes from the i18n message files.
 

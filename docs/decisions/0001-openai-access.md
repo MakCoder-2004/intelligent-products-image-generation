@@ -18,6 +18,7 @@ The Credits provider means separately funded OpenAI API usage, with an applicati
 Before live use, the owner must supply the authorized funded key through local secret configuration and confirm the available budget, model access and effective limits. Do not request or commit the key, inspect private billing, activate grants or enable recharge in this spike.
 
 PLAN.md §2 still calls the provider “OpenAI (the $100 credit)” and says access type is unknown; §§8–9 also refer to the presumed credit. Issue #7's context similarly assumes subscription credit. Those premises are superseded by the owner clarification for this proposed ADR. **Flag these plan wording changes for human review; do not edit the plan in this PR.**
+
 ## Image model and request contract
 
 Sources: [image-generation guide](https://developers.openai.com/api/docs/guides/image-generation), [Sunburst model](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst), [Flare model](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare).
@@ -112,4 +113,3 @@ The existing five domain errors do not explicitly describe authentication/access
 Read issue #7 (no comments), epic #1, AGENTS.md, PLAN.md §§2–4/8–9, TESTING.md, DESIGN.md and the PR template. Retrieved current official public documentation on the date above; inspected model IDs, prices, edit support, size constraints and error codes. Recomputed example arithmetic and reviewed the diff. Browser AR/EN/prototype checks are N/A for this docs-only spike; issue #7 explicitly says no automated tests. No app/package scripts exist yet, so `pnpm verify` is unavailable, not claimed passing.
 
 Before final acceptance, the human reviews this proposed ADR, its fixture-development GO and the flagged stale plan wording. Keep this PR draft until review. Actual funds/access/limits are unknown and are live-use prerequisites, not prerequisites to the API-key design decision. Separate approval is required before any future paid smoke/evaluation call.
-

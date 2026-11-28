@@ -10,12 +10,12 @@ Turn plain product photos of jewelry (1,000+ products, usually one phone photo e
 
 | Topic | Decision |
 |---|---|
-| Image providers | **OpenAI (the $100 credit)** and **Codex CLI** (`codex exec`, the codex-delegate approach). |
-| Provider selection | Chosen **per batch**: a primary and a fallback provider. |
+| Image providers | Planned interchangeable **OpenAI API (Credits)** and **Codex CLI** (`codex exec`) adapters. [ADR 0001](decisions/0001-openai-access.md) approves fixture-based API adapter development; [ADR 0002](decisions/0002-codex-cli-provider.md) records the accepted Windows spike and **NO-GO for unattended deployment / automatic Codex fallback**. |
+| Provider selection | Planned **per batch**: a primary and a fallback provider, subject to the accepted gates above. |
 | Fallback trigger | Spend reaches the **budget cap** set for the provider, **or** the provider returns a quota/billing error. |
 | Provenance | Every image records and shows whether it was made with **Credits** or **Codex**, plus model, estimated cost and attempts. |
 | Vision tasks | Recipe extraction, category suggestion, product analysis and QC use a **selectable vision provider** (credits or Codex CLI). |
-| OpenAI access type | **Unknown.** It may be API credit or ChatGPT/Codex usage. Spike M0 settles it; both providers sit behind one interface. |
+| OpenAI access type | **Separately funded API-key usage**, settled by owner-accepted [ADR 0001](decisions/0001-openai-access.md) (#7). **$100 is an illustrative budget**, not an existing subscription benefit or verified balance. Actual funds, model access and effective limits remain unknown; live use requires funded authorized access and separately approved spend. |
 | App stack | **Next.js (App Router) full-stack TypeScript** + a separate **Node worker** process. |
 | Data | **PostgreSQL + MinIO in Docker** from day one (S3-compatible, so it moves to S3/R2 when hosted). |
 | Queue | **pg-boss** (Postgres-backed), so there is no extra Redis service. |
@@ -71,6 +71,8 @@ Fidelity safeguards:
                            └──── provider registry + spend ledger + budget cap ────┘
 ```
 
+The diagram and layouts describe the intended architecture, subject to the accepted gates in §2. Development uses the fake provider; neither ADR authorizes further live calls, including #9/#10.
+
 ### Monorepo layout (planned)
 
 ```
@@ -100,10 +102,12 @@ docker-compose.yml  Postgres + MinIO (+ bucket init)
 
 ### Provider fallback rules
 
+These planned rules apply only to authorized providers (§2); ADR 0002 does not establish an independent subscription fallback budget.
+
 1. Before each call, check the primary provider's ledger against its budget cap. If over the cap, use the fallback.
 2. Quota or billing errors from a provider switch the rest of the batch to the fallback and notify the user.
 3. Transient errors are retried with exponential backoff, then the variant falls back.
-4. Each provider has its own concurrency limit. Codex CLI will likely need low concurrency.
+4. Each provider has its own concurrency limit. ADR 0002 recommends **Codex concurrency 1**, a conservative project setting, not measured capacity or an OpenAI quota.
 
 ## 5. Categories and default shot rules (editable in app)
 
@@ -132,7 +136,7 @@ Any generated image (approved or not) can be opened in a Canva-style canvas to f
 | Export | Uses the **latest edited version**; the original stays available (export or revert). |
 | Sizes | **Free resize**: 4:5, 1:1, 9:16 or custom. Resize modes: crop/reposition, fit with background (color/blur), or AI extend. Layer positions are stored relatively so they reflow. |
 | Fonts | Brand-kit fonts, a curated locally bundled set of Arabic + Latin Google Fonts, and one-off uploads from the editor. Full Arabic shaping and RTL / mixed-direction text. |
-| AI edits | **Prompt + optional mask brush**, including AI relighting. Runs through the selected provider (credits or Codex). The result becomes a new version, goes through product-fidelity QC, and shows the Credits/Codex badge and cost in the spend ledger. |
+| AI edits | **Prompt + optional mask brush**, including AI relighting. Runs through the selected provider (Credits or Codex), subject to the gates in §2. The result becomes a new version, goes through product-fidelity QC, and shows the Credits/Codex badge and cost in the spend ledger. |
 | Templates | Save a design as a **brand template** (text styles, logo, adjustments, effects, placeholders like price/SKU) and **apply it to a whole batch or selection**; then tweak images individually. |
 
 ### v1 tools
@@ -147,7 +151,7 @@ Any generated image (approved or not) can be opened in a Canva-style canvas to f
 
 | Milestone | Outcome |
 |---|---|
-| **M0 · Spikes & Validation** | Know what the $100 credit is, how Codex CLI generates images, and which provider gives acceptable fidelity. |
+| **M0 · Spikes & Validation** | API-key funding premise settled in ADR 0001 (#7); Windows Codex sample accepted with closure-only waivers in ADR 0002 (#8). Image fidelity (#9) and vision reliability (#10) remain unresolved. |
 | **M1 · Foundations** | Monorepo, Docker (Postgres + MinIO), schema, storage, AR/EN RTL shell, queue + worker, provider interfaces + adapters, spend ledger. |
 | **M2 · Brands & References** | Multi-brand design systems, category shot rules, reference library with editable style recipes. |
 | **M3 · Products & Generation** | Bulk product upload, AI category suggestion + confirm, planner, prompts, batch setup, generation worker with fallback, QC, provenance, live progress. |
@@ -159,12 +163,12 @@ Any generated image (approved or not) can be opened in a Canva-style canvas to f
 
 | Risk | Mitigation |
 |---|---|
-| Using a ChatGPT/Codex subscription for bulk client work may conflict with OpenAI terms or hit usage limits | Spike M0 reviews the terms and limits before we build on it; the API key path is the preferred route if available |
+| Using a ChatGPT/Codex subscription for bulk client work may conflict with OpenAI terms or hit usage limits | ADR 0002's accepted Windows sample and closure waivers do not authorize bulk/client use. Account-specific terms/usage authorization and deployment evidence remain required (§2). |
 | The model changes product details (stones, chain, setting) | Strict preservation prompt, category-matched references, QC, regeneration, mandatory review |
 | Wrong scale on worn shots | Category placement rules; QC checks scale; reject reasons feed back into recipes |
 | Only one product angle | The model sees one view; prefer references with a similar viewing angle (recipe stores camera angle) |
-| $100 credit runs out mid-batch | Spend ledger + cap + automatic fallback to Codex, visible per image |
-| Codex CLI is slow or rate-limited | Low per-provider concurrency, resumable jobs, progress page |
+| API funds or application budget cap run out mid-batch | Spend ledger + cap + intended fallback to an authorized provider, visible per image; automatic Codex fallback remains gated by §2. $100 is illustrative. |
+| Codex CLI is slow or rate-limited | ADR 0002 recommends concurrency 1; sustained throughput, parallel behavior and timeout-path evidence remain unverified. Resumable jobs and progress remain planned; the Windows sample does not establish deployment readiness. |
 | Pricing changes | Model IDs and per-image cost estimates live in config |
 | Browser and server renders of a canvas design differ (fonts, filters, Arabic shaping) | One render module used by both; fonts registered on the server; visual regression tests on sample designs |
 | A template covers the jewelry when applied to a batch | Templates define safe areas; product bounding box from vision is used to avoid placing layers over the piece; per-image review after apply |
@@ -172,7 +176,7 @@ Any generated image (approved or not) can be opened in a Canva-style canvas to f
 
 ## 9. Open questions
 
-- What exactly does the $100 credit cover: an API key, or ChatGPT/Codex usage? (Spike #1)
-- Exact OpenAI image model, sizes supported for 4:5, and cost per image. (Spike #1)
-- Codex CLI image invocation, output handling, throughput and terms. (Spike #2)
+- Actual API funds, effective limits and model entitlement before live use; the API-key classification and illustrative $100 premise are settled by [ADR 0001](decisions/0001-openai-access.md) (spike #7).
+- Final OpenAI image model and measured fidelity/cost: ADR 0001 records candidate models, documented native 4:5 sizes and unmeasured planning estimates; quality evaluation remains #9. Vision structured-output reliability remains #10. Both require separate live-call approval.
+- Codex deployment readiness: [ADR 0002](decisions/0002-codex-cli-provider.md) (spike #8) records the accepted Windows invocation/output path. Reliable collection, native aspect-ratio treatment, platform/timeout evidence, sustained throughput/parallel behavior and account-specific terms/usage authorization remain deployment questions; Linux/parallel measurements were waived for #8 closure only.
 - E-commerce platform for later integration.

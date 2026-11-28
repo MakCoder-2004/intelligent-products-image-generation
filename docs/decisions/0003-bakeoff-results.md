@@ -1,7 +1,7 @@
 # 0003 — Image bake-off: preregistered protocol and scorecard
 
 - Issue: [#9](https://github.com/MakCoder-2004/intelligent-products-image-generation/issues/9), M0 [#1](https://github.com/MakCoder-2004/intelligent-products-image-generation/issues/1)
-- Status: **Offline preparation only; evaluation not run; #9 remains open.** No dataset, measured results, side-by-side evidence or provider recommendation exists yet.
+- Status: **Offline preparation only; evaluation not run; #9 remains open.** Local product images have been received for provisional offline intake. No frozen, rights-confirmed/labeled evaluation set, measured results, side-by-side evidence or provider recommendation exists yet.
 - Baselines: [ADR 0001](0001-openai-access.md) and [ADR 0002](0002-codex-cli-provider.md). #8 is closed; its sample is not this dataset, its approvals are consumed, and its deployment restrictions still apply. The illustrative $100 is not verified funding. No provider/account access or publication is authorized here.
 
 ## 1. Operator handoff and gates
@@ -16,7 +16,7 @@ Approval record to complete privately, then publish only a safe summary: `run_id
 
 ## 2. Contribute the real set
 
-Use **10 distinct real products total across all 8 categories**, not 10 per category, each with its original single phone photo (mostly white background), plus approximately **5 distinct real reference images**. The two extra products deliberately exercise the chain-bracelet/bangle distinction. IDs are stable, never recycled after withdrawal.
+Use **10 distinct real products total across all 8 categories**, not 10 per category, each with its original single phone photo (mostly white background). The owner may supply an eligible reference pool of any size: approximately **5 distinct reference images** is an illustrative M0 study sample, not an upload cap or a requirement to seek approval for a larger pool/sample. The two extra products deliberately exercise the chain-bracelet/bangle distinction. IDs are stable, never recycled after withdrawal.
 
 | Product ID | Human-confirmed category | Assignment ID |
 |---|---|---|
@@ -31,7 +31,7 @@ Use **10 distinct real products total across all 8 categories**, not 10 per cate
 | P009 | انسيال — chain bracelet | A009 |
 | P010 | اسوره — bangle | A010 |
 
-These are reserved slots, **not supplied samples or labels for nonexistent photos**. A contributor fills each slot only after human confirmation. Select R001–R005 for category-compatible worn/held/prop or flat-lay staging; one reference may serve multiple compatible categories. Never force a necklace reference onto a ring to meet a count. If five cannot cover all assignments, replace references or obtain owner approval for the smallest necessary expansion before freeze, documenting the final count and rationale. Freeze exactly one reference and one shot per product; no cherry-picking from several generations.
+These are planned slots; the received product files have only provisional filename-based mappings until human confirmation. Select category-compatible, varied worn/held/prop or flat-lay references from the eligible pool and assign stable R001 onward IDs. One reference may serve multiple compatible categories; never force a necklace reference onto a ring to meet a count. Freeze the selected reference IDs/count, suitability/diversity rationale and assignments before seeing outputs. Freeze exactly one reference and one shot per product, identical for its two provider cases; no cherry-picking from several generations. Human offline pairing in M0 is an analogue of the future [variant planner #31](https://github.com/MakCoder-2004/intelligent-products-image-generation/issues/31), which selects diverse suitable matches per product from the uploaded pool. This spike implements no planner or upload limit.
 
 ### Manifest and evidence fields
 

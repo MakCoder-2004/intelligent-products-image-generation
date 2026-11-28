@@ -8,7 +8,7 @@
     "effectStrategy": "input"
   },
   "normalization": "UTF-8, LF line endings; schema JSON uses two-space indentation and a final newline; prompt uses the fenced text with schema.trimEnd() substituted and a final newline",
-  "zod_module_sha256": "d4d036d6ff33affc0056dc024003e84f48ffdfde2da5ec690145aa87283b69dc",
+  "zod_module_sha256": "8d3510801119065d3ed87417e4f535d9d847322797f98e366d770f28e19bd0e2",
   "tasks": {
     "StyleRecipe": {
       "schema_sha256": "552b7b223801f2715a2c9e02b7cfb76a820441b03af6b9194d5144359f94e067",
@@ -16,15 +16,15 @@
     },
     "CategorySuggestion": {
       "schema_sha256": "3328b19afb1826d2316c7881a75e2d754429990693e16a052c7e3a70011694f2",
-      "rendered_prompt_sha256": "90cd39a10d73610da1fedd9cc61b6531a5be3636173c608909b697420e1839a1"
+      "rendered_prompt_sha256": "429ff2141be0f92139655a9a2c98725ace45fdd2dcb0a1f3004d5f86977b62dd"
     },
     "ProductAttributes": {
-      "schema_sha256": "3b14892490158c10828ec120001f0163139e1d642f8e14377cce54ca2ecd6645",
-      "rendered_prompt_sha256": "cbdb3c33077276db99a9567ef6768e09a8fd7621e61f4cb85252265a2ac9925a"
+      "schema_sha256": "b2bb2a72f6dc582d0a45207cbdd5d448bf84ccb6ac3c9173004867f3987668e4",
+      "rendered_prompt_sha256": "1ee212b91c07c42c4341bdd85169cb5bab0afe1b1fcd8cf47828e388c59855e7"
     },
     "QCResult": {
       "schema_sha256": "81e4e1e60031f57b4c04d138babc233566e4223141e2c05a66bbc7a19c53f572",
-      "rendered_prompt_sha256": "ed22f5629a28b7857a62eea0a90ceae05c0a8072642aa0e59a8aa6d18626a3c4"
+      "rendered_prompt_sha256": "4ea2a26281f5318bad56dc36561c013623338bc6f394c7b3f964ea65c7bafcec"
     }
   }
 }

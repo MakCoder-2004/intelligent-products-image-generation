@@ -1,6 +1,93 @@
 {
   "type": "object",
   "properties": {
+    "target": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "resolved",
+            "ambiguous",
+            "unassessable"
+          ]
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "single_item",
+                "multipart_assembly"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "uncertainty": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "other_visible_objects": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "maxItems": 6
+        }
+      },
+      "required": [
+        "status",
+        "kind",
+        "description",
+        "location",
+        "evidence",
+        "uncertainty",
+        "other_visible_objects"
+      ],
+      "additionalProperties": false
+    },
     "metal_appearance": {
       "anyOf": [
         {
@@ -118,6 +205,7 @@
     }
   },
   "required": [
+    "target",
     "metal_appearance",
     "shape",
     "setting",

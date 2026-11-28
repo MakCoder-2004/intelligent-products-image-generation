@@ -2,12 +2,12 @@
 
 - Date: 2026-11-28
 - Issue: [#7](https://github.com/MakCoder-2004/intelligent-products-image-generation/issues/7), epic #1
-- Status: **Proposed decision ready for human review. GO for fixture-based adapter development; no live-use authorization.**
+- Status: **Accepted by the owner on 2026-11-28. GO for fixture-based adapter development; no live-use authorization.**
 - Scope: public documentation only. No account accessed, API key inspected, provider called, or money spent.
 
 ## Decision and gate
 
-**GO for developing the separately funded API-key adapter against fixtures.** The owner clarified on 2026-11-28 that the $100 figure is an example of credits that might fund an API key. Accordingly, **$100 is an illustrative budget, not an existing subscription benefit or verified balance**. This settles the credit classification for the design. Actual funds, account limits and model access remain unknown; they do not block fixture-based development. Human review of this finished decision record remains pending.
+**GO for developing the separately funded API-key adapter against fixtures.** The owner clarified on 2026-11-28 that the $100 figure is an example of credits that might fund an API key. Accordingly, **$100 is an illustrative budget, not an existing subscription benefit or verified balance**. This settles the credit classification for the design. Actual funds, account limits and model access remain unknown; they do not block fixture-based development. The owner accepted this decision record on 2026-11-28.
 
 The public API supports the planned product-plus-reference edit workflow. Recommend evaluating `gpt-image-2.6-sunburst` through the direct Images API, with `gpt-image-2.6-flare` as an alternative for #9. These are candidates, not a measured quality decision. Keep development on the fake provider. Live use requires a funded authorized API key, confirmed effective model access/limits and separately approved spend. No private billing access or screenshot is required to settle this design decision.
 
@@ -17,7 +17,7 @@ The Credits provider means separately funded OpenAI API usage, with an applicati
 
 Before live use, the owner must supply the authorized funded key through local secret configuration and confirm the available budget, model access and effective limits. Do not request or commit the key, inspect private billing, activate grants or enable recharge in this spike.
 
-PLAN.md §2 still calls the provider “OpenAI (the $100 credit)” and says access type is unknown; §§8–9 also refer to the presumed credit. Issue #7's context similarly assumes subscription credit. Those premises are superseded by the owner clarification for this proposed ADR. **Flag these plan wording changes for human review; do not edit the plan in this PR.**
+PLAN.md §2 still calls the provider “OpenAI (the $100 credit)” and says access type is unknown; §§8–9 also refer to the presumed credit. Issue #7's context similarly assumes subscription credit. Those premises are superseded by the owner clarification for this accepted ADR. **Flag these plan wording changes for human review; do not edit the plan in this PR.**
 
 ## Image model and request contract
 
@@ -112,4 +112,4 @@ The existing five domain errors do not explicitly describe authentication/access
 
 Read issue #7 (no comments), epic #1, AGENTS.md, PLAN.md §§2–4/8–9, TESTING.md, DESIGN.md and the PR template. Retrieved current official public documentation on the date above; inspected model IDs, prices, edit support, size constraints and error codes. Recomputed example arithmetic and reviewed the diff. Browser AR/EN/prototype checks are N/A for this docs-only spike; issue #7 explicitly says no automated tests. No app/package scripts exist yet, so `pnpm verify` is unavailable, not claimed passing.
 
-Before final acceptance, the human reviews this proposed ADR, its fixture-development GO and the flagged stale plan wording. Keep this PR draft until review. Actual funds/access/limits are unknown and are live-use prerequisites, not prerequisites to the API-key design decision. Separate approval is required before any future paid smoke/evaluation call.
+The owner accepted this ADR and approved PR #65 for merge on 2026-11-28, including its fixture-development GO. The stale plan wording remains flagged above; PLAN.md is unchanged. Actual funds/access/limits are unknown and are live-use prerequisites, not prerequisites to the API-key design decision. Separate approval is required before any future paid smoke/evaluation call.

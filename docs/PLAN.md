@@ -41,7 +41,8 @@ We do not cut out and paste the jewelry. Worn, held or hung jewelry composited o
 ```
 Replace the jewelry in image 2 with the exact piece shown in image 1. Keep its shape, stone count,
 cut, setting, metal color and chain type exactly. Keep the pose, framing and lighting of image 2.
-Recolor the background to <brand neutral> and the fabric to <brand primary>. Portrait 4:5.
+Apply the selected brand palette only to eligible existing scene surfaces (e.g. background or fabric).
+Do not recolor the product. Portrait 4:5.
 Do not add text, logos or extra jewelry.
 ```
 
@@ -50,6 +51,15 @@ Fidelity safeguards:
 - An automated QC step compares the output against the product photo.
 - One automatic regeneration on failure.
 - Mandatory human review before export.
+
+### General input-adaptation contract
+
+The system adapts to the uploaded product image, selected brand identity and available references; supplied examples are evaluation inputs, not fixed runtime rules. The existing eight-category taxonomy remains unchanged.
+
+- **Identify the subject from evidence:** use focus, framing and visible component continuity to infer the likely target jewelry or coherent assembly; distinguish incidental jewelry and props. Clear cases proceed on documented inference without requiring a manual target label. Genuinely ambiguous or multiple competing targets require confirmation; do not invent hidden details or stone counts. Target identification and category support are separate: a clear subject can still be described when outside the supported taxonomy; flag unsupported classification through the existing confirmation/abstention route rather than forcing a category. User category confirmation before generation remains required.
+- **Adapt staging and brand:** extract reusable pose, composition, lighting, camera, scene and eligible recolor surfaces into the reference recipe; choose distinct diverse suitable references under the compatibility rules above. Apply the selected brand's palette only to recipe-eligible existing non-product surfaces; brand mood/style also guides compatible reference choice, framing and lighting. Do not invent fabric/props to fill a palette slot or recolor skin or the product; retain material appearance where specified by the recipe/brand. Preserve product geometry, stones, setting, chain type and metal/stone colors; generated images contain no text or logos.
+- **Record decisions:** retain product-specific observations, supporting evidence and uncertainties in existing product analysis; staging and surface eligibility in the recipe; why-reference in the plan; the actual product/reference/brand application in the prompt snapshot; and provider/model/cost/attempt/QC provenance in existing records. This specifies behavior through the planned records, not a new persisted schema. Uncertain observations remain uncertain instead of becoming asserted product facts.
+- **Verify generality:** existing schema, planner and prompt tests plus fake-provider flows must use contrasting fixtures that independently swap products, selected brands and references and assert the expected dependent decisions while preservation and confirmation gates hold. For example, changing only the brand changes eligible scene instructions while retaining source product facts; irrelevant input changes need not alter a reference choice. No runtime dependence on sample filenames, sample categories beyond the defined taxonomy, fixed palettes/sites or hand-assigned sample matches. Fake fixtures verify orchestration and contracts; real visual interpretation and output fidelity still require M0 evaluation under separate live-call approval. Human ground truth for a bake-off is an evaluation aid, not a requirement to manually annotate every routine upload. Mandatory image review before export and the provider/live-use gates remain unchanged.
 
 ## 4. Architecture
 

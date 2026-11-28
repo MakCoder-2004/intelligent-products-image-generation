@@ -9,10 +9,11 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, delimiter, dirname, extname, join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 
-const USAGE = 'node spikes/codex-image.mjs --product <file> --reference <file> --out <new.png> [--live]';
+const USAGE = 'node spikes/codex-image.mjs --product <file> --reference <file> --out <new.png> [--prompt-file <utf8.txt>] [--live]';
 const TIMEOUT_MS = 180_000;
 const CLEANUP_MS = 5_000;
 const MAX_BYTES = 32 * 1024 * 1024;
+const MAX_PROMPT_BYTES = 64 * 1024;
 const PNG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const started = performance.now();
 const timings = {};
@@ -42,7 +43,7 @@ function parseArgs(argv) {
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
     if (flag === '--live' && !options.live) options.live = true;
-    else if (['--product', '--reference', '--out'].includes(flag) && !options[flag.slice(2)]) {
+    else if (['--product', '--reference', '--out', '--prompt-file'].includes(flag) && !options[flag.slice(2)]) {
       const value = argv[++index];
       requireCondition(value && !value.startsWith('--'), 'ARGUMENTS', USAGE);
       options[flag.slice(2)] = value;
@@ -53,9 +54,9 @@ function parseArgs(argv) {
   return options;
 }
 
-async function readImage(path, singleLink = false) {
+async function readImage(path, singleLink = false, maxBytes = MAX_BYTES) {
   const before = await lstat(path);
-  requireCondition(before.isFile() && before.size > 0 && before.size <= MAX_BYTES, 'INVALID_FILE', 'Expected a nonempty regular image file, not a link, of at most 32 MiB.');
+  requireCondition(before.isFile() && before.size > 0 && before.size <= maxBytes, 'INVALID_FILE', 'Expected a nonempty regular file, not a link, within the allowed byte limit.');
   requireCondition(!singleLink || before.nlink === 1, 'INVALID_FILE', 'A generated artifact must not be a hardlink to another file.');
   const handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   try {
@@ -83,6 +84,16 @@ function imageExtension(bytes) {
 }
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+async function readPrompt(path) {
+  const bytes = await readImage(resolve(path), false, MAX_PROMPT_BYTES);
+  requireCondition(!bytes.subarray(0, 3).equals(Buffer.from([239, 187, 191])), 'INVALID_PROMPT', 'The frozen prompt must be UTF-8 without a byte-order mark.');
+  let text;
+  try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch { throw new SpikeError('INVALID_PROMPT', 'The frozen prompt must be valid UTF-8.'); }
+  requireCondition(text.trim().length > 0 && !text.includes('\0'), 'INVALID_PROMPT', 'The frozen prompt must contain non-whitespace text and no NUL characters.');
+  return { text, sha256: sha256(bytes), bytes: bytes.length };
+}
 
 function pngHeader(bytes) {
   requireCondition(bytes.length >= 33 && bytes.subarray(0, 8).equals(PNG) && bytes.readUInt32BE(8) === 13 && bytes.toString('ascii', 12, 16) === 'IHDR', 'INVALID_OUTPUT', 'The candidate lacks a PNG signature and IHDR.');
@@ -135,18 +146,18 @@ function invocation(product, reference) {
     '--image', product, '--image', reference, '-'];
 }
 
-function prompt(product, reference) {
+function prompt(product, reference, frozenPrompt) {
   return `Use $imagegen for this one authorized signed-in ChatGPT jewelry experiment.
 Make exactly ONE actual image_gen.imagegen tool call. Set referenced_image_paths to exactly
 ${JSON.stringify([product, reference])}
 These are absolute staged filenames in product-first, reference-second order. Do not use
 num_last_images_to_include. If the image tool is unavailable or denied, make no substitute call.
-Image 1 is the product and sole source of truth; image 2 controls pose, framing, composition,
+${frozenPrompt ?? `Image 1 is the product and sole source of truth; image 2 controls pose, framing, composition,
 lighting and mood only. Re-stage the exact product from image 1 in the style of image 2.
 Preserve stones (count, cut, color, placement), shape, proportions, setting, chain type,
 clasp and metal color exactly. Do not redesign, substitute or add jewelry.
 Ask for a 1024x1280 portrait 4:5 PNG with the full jewelry in frame. Render no text, letters,
-numbers, logos, signatures or watermarks, including those present in the reference.
+numbers, logos, signatures or watermarks, including those present in the reference.`}
 Leave the native generated image at the tool-provided save location. Do not copy, crop,
 resize, redraw, or replace it; the caller collects the native artifact independently.
 Do not search old images, copy inputs as output, draw placeholders, use another provider/API,
@@ -339,6 +350,8 @@ async function outsideCheckout(parent) {
 
 async function main() {
   const options = parseArgs(process.argv.slice(2));
+  phase = 'prompt_validation';
+  const frozenPrompt = options['prompt-file'] ? await readPrompt(options['prompt-file']) : null;
   phase = 'input_validation';
   const product = await readImage(await realpath(resolve(options.product)));
   const reference = await readImage(await realpath(resolve(options.reference)));
@@ -349,7 +362,8 @@ async function main() {
   if (!options.live) return {
     status: 'offline_preview', cliStarted: false, providerCalls: 0,
     argv: invocation(`<isolated-run>/inputs/product${productExt}`, `<isolated-run>/inputs/reference${referenceExt}`),
-    stdin: prompt(`<isolated-run>/inputs/product${productExt}`, `<isolated-run>/inputs/reference${referenceExt}`),
+    stdin: prompt(`<isolated-run>/inputs/product${productExt}`, `<isolated-run>/inputs/reference${referenceExt}`, frozenPrompt?.text),
+    ...(frozenPrompt ? { frozenPrompt: { sha256: frozenPrompt.sha256, bytes: frozenPrompt.bytes } } : {}),
     timeoutMs: TIMEOUT_MS, cleanupTimeoutMs: CLEANUP_MS,
     notice: 'No CLI launch, upload or output creation. --live requires prior authorization for this one ChatGPT invocation. Native artifacts persist under CODEX_HOME even with --ephemeral; API credentials and alternate providers are excluded.',
   };
@@ -373,7 +387,7 @@ async function main() {
     await writeFile(stagedProduct, product, { flag: 'wx', mode: 0o400 });
     await writeFile(stagedReference, reference, { flag: 'wx', mode: 0o400 });
     phase = 'cli';
-    await runCodex(command, invocation(stagedProduct, stagedReference), runDirectory, codexHome, prompt(stagedProduct, stagedReference));
+    await runCodex(command, invocation(stagedProduct, stagedReference), runDirectory, codexHome, prompt(stagedProduct, stagedReference, frozenPrompt?.text));
     phase = 'artifact_collection';
     const validationStart = performance.now();
     const generated = await collectArtifact(codexHome);
@@ -389,6 +403,7 @@ async function main() {
       independentDecodeVerified: false, humanReviewRequired: true, nativeArtifactRetained: true,
       runCompleted: signals.cliExitCode === 0 && signals.turnCompleted && !signals.turnFailed && !signals.streamError,
       imageToolCallCount: null,
+      ...(frozenPrompt ? { frozenPrompt: { sha256: frozenPrompt.sha256, bytes: frozenPrompt.bytes } } : {}),
       notice: 'Native PNG bytes were preserved without crop/resize, even when aspect differs. Only bounded file/signature/IHDR and input-byte inequality were checked. Decode and review fidelity/text/logos independently. Final status is agent-reported; exec JSONL does not expose image-tool completion or call count. Original artifacts remain in CODEX_HOME despite --ephemeral.',
     };
   } catch (error) {

@@ -2,10 +2,10 @@
 // Node 20+ M0 spike, not an adapter. --live requires approval for this one
 // signed-in ChatGPT invocation and both images. No login, API fallback or retry.
 import { spawn } from 'node:child_process';
-import { constants } from 'node:fs';
-import { access, lstat, mkdir, mkdtemp, open, realpath, rm, writeFile } from 'node:fs/promises';
+import { constants, lstatSync } from 'node:fs';
+import { access, lstat, mkdir, mkdtemp, open, opendir, realpath, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { basename, delimiter, dirname, extname, join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 
@@ -19,7 +19,12 @@ const timings = {};
 let phase = 'arguments';
 let cliStarted = false;
 let destinationCreated = false;
-let diagnostics = [];
+const signals = {
+  threadStarted: false, threadId: null, turnStarted: false, turnCompleted: false,
+  turnFailed: false, streamError: false, protocolInvalid: false,
+  finalStatus: 'NOT_REPORTED', cliExitCode: null,
+};
+const FINAL_STATUSES = new Set(['IMAGE_GENERATED', 'TOOL_UNAVAILABLE', 'TOOL_DENIED', 'AUTH_REQUIRED', 'RATE_LIMITED', 'GENERATION_FAILED']);
 
 class SpikeError extends Error {
   constructor(code, message, details = {}) {
@@ -48,9 +53,10 @@ function parseArgs(argv) {
   return options;
 }
 
-async function readImage(path) {
+async function readImage(path, singleLink = false) {
   const before = await lstat(path);
   requireCondition(before.isFile() && before.size > 0 && before.size <= MAX_BYTES, 'INVALID_FILE', 'Expected a nonempty regular image file, not a link, of at most 32 MiB.');
+  requireCondition(!singleLink || before.nlink === 1, 'INVALID_FILE', 'A generated artifact must not be a hardlink to another file.');
   const handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   try {
     const info = await handle.stat();
@@ -82,8 +88,8 @@ function pngHeader(bytes) {
   requireCondition(bytes.length >= 33 && bytes.subarray(0, 8).equals(PNG) && bytes.readUInt32BE(8) === 13 && bytes.toString('ascii', 12, 16) === 'IHDR', 'INVALID_OUTPUT', 'The candidate lacks a PNG signature and IHDR.');
   const width = bytes.readUInt32BE(16);
   const height = bytes.readUInt32BE(20);
-  requireCondition(width > 0 && height > 0 && width * height <= 16_777_216 && width * 5 === height * 4, 'INVALID_OUTPUT', 'The candidate must have bounded, portrait 4:5 PNG dimensions.');
-  return { width, height, bytes: bytes.length, sha256: sha256(bytes) };
+  requireCondition(width > 0 && height > 0 && width * height <= 16_777_216, 'INVALID_OUTPUT', 'The candidate must have bounded PNG dimensions.');
+  return { width, height, meets4to5: width * 5 === height * 4, meetsRequestedSize: width === 1024 && height === 1280, bytes: bytes.length, sha256: sha256(bytes) };
 }
 
 async function destinationPath(path) {
@@ -122,36 +128,79 @@ function childEnvironment() {
 }
 
 function invocation(product, reference) {
-  return ['exec', '--ignore-user-config', '-c', 'forced_login_method="chatgpt"', '-c', 'model_provider="openai"',
+  return ['exec', '--ignore-user-config', '--json', '--enable', 'image_generation',
+    '-c', 'forced_login_method="chatgpt"', '-c', 'model_provider="openai"',
     '-c', 'mcp_servers={}', '-c', 'features.plugins=false',
     '--skip-git-repo-check', '--sandbox', 'workspace-write', '--ephemeral', '--color', 'never',
     '--image', product, '--image', reference, '-'];
 }
 
-const PROMPT = `One authorized jewelry image-generation experiment using signed-in ChatGPT only.
+function prompt(product, reference) {
+  return `Use $imagegen for this one authorized signed-in ChatGPT jewelry experiment.
+Make exactly ONE actual image_gen.imagegen tool call. Set referenced_image_paths to exactly
+${JSON.stringify([product, reference])}
+These are absolute staged filenames in product-first, reference-second order. Do not use
+num_last_images_to_include. If the image tool is unavailable or denied, make no substitute call.
 Image 1 is the product and sole source of truth; image 2 controls pose, framing, composition,
 lighting and mood only. Re-stage the exact product from image 1 in the style of image 2.
 Preserve stones (count, cut, color, placement), shape, proportions, setting, chain type,
 clasp and metal color exactly. Do not redesign, substitute or add jewelry.
-Generate one portrait 4:5 PNG, with the full jewelry in frame. Render no text, letters,
+Ask for a 1024x1280 portrait 4:5 PNG with the full jewelry in frame. Render no text, letters,
 numbers, logos, signatures or watermarks, including those present in the reference.
-Use an available built-in image-generation tool for exactly one generation request.
-Save its new artifact as output/generated.png relative to this working directory.
-If that tool saves elsewhere, copy only that specific new artifact to this exact path.
+Leave the native generated image at the tool-provided save location. Do not copy, crop,
+resize, redraw, or replace it; the caller collects the native artifact independently.
 Do not search old images, copy inputs as output, draw placeholders, use another provider/API,
-install tools, access credentials, change config, modify inputs or retry generation.
-If the image tool is unavailable or fails, stop and explain the failure.
-Independent decoding and human jewelry/text/logo review happen separately; claim no verification.`;
+install tools, run shell commands, access credentials, change config, modify inputs or retry.
+Finish with exactly ONE status token and no other final text:
+IMAGE_GENERATED, TOOL_UNAVAILABLE, TOOL_DENIED, AUTH_REQUIRED, RATE_LIMITED, or GENERATION_FAILED.
+Report IMAGE_GENERATED only after the one actual tool call returned an image.
+Independent decoding, aspect evaluation and human jewelry/text/logo review happen separately.`;
+}
 
-function classifyDiagnostics(text) {
-  const rules = [
-    ['unsupported', /unexpected argument|unrecognized (?:option|argument)|unknown (?:option|flag)|unsupported.*(?:option|feature)/i, 'Review CLI compatibility before any newly authorized attempt.'],
-    ['auth', /not logged in|log.?in required|authentication|unauthorized|sign.?in|401|forced_login_method/i, 'Signed-in ChatGPT authentication is required; no API fallback is allowed.'],
-    ['sandbox', /sandbox|permission denied|operation not permitted|landlock|seccomp|bwrap/i, 'Review sandbox and filesystem permissions without weakening the approved policy.'],
-    ['rate', /rate.?limit|quota|usage limit|too many requests|429|credits/i, 'Subscription limits may be exhausted; do not retry this authorized attempt.'],
-    ['tool', /image.?gen|image generation|tool.*(?:unavailable|disabled|failed)|cannot generate/i, 'The required image-generation tool may be unavailable or failed; no substitute is allowed.'],
-  ];
-  return rules.filter(([, pattern]) => pattern.test(text)).map(([category, , action]) => ({ category, action }));
+// Pinned 0.171.0: exec emits thread.started but no image-completed JSONL item.
+// https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/exec/src/exec_events.rs
+// Its embedded app-server supplies Some(config.codex_home) even when ephemeral.
+// https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/app-server/src/extensions.rs
+// The tool saves generated_images/<thread UUID>/<sanitized call ID>.png there.
+// https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/ext/image-generation/src/artifact.rs
+function recordThread(id, codexHome) {
+  requireCondition(!signals.threadStarted && typeof id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id), 'INVALID_THREAD', 'Expected exactly one canonical thread UUID from this invocation.');
+  const root = join(codexHome, 'generated_images');
+  try {
+    requireCondition(lstatSync(root).isDirectory(), 'UNSAFE_ARTIFACT_DIRECTORY', 'The generated-image root must be a real directory, not a symlink.');
+    try {
+      lstatSync(join(root, id));
+      throw new SpikeError('PREEXISTING_ARTIFACTS', 'The current thread artifact directory already exists; refusing old artifacts.');
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  signals.threadStarted = true;
+  signals.threadId = id;
+}
+
+async function collectArtifact(codexHome) {
+  requireCondition(signals.threadStarted && !signals.protocolInvalid, 'NO_VALID_THREAD', 'No valid current thread was established; raw diagnostics are suppressed and no retry is allowed.');
+  const root = join(codexHome, 'generated_images');
+  const directory = join(root, signals.threadId);
+  let candidate;
+  try {
+    for (const path of [root, directory]) {
+      requireCondition((await lstat(path)).isDirectory(), 'UNSAFE_ARTIFACT_DIRECTORY', 'Artifact directories must be real directories, not symlinks.');
+    }
+    // Enumerate this new thread directory ONLY, never the root or other sessions.
+    for await (const entry of await opendir(directory)) {
+      requireCondition(!candidate && entry.isFile() && /^[A-Za-z0-9_-]+\.png$/.test(entry.name), 'AMBIGUOUS_ARTIFACTS', 'Expected exactly one native regular PNG artifact and no other entries.');
+      candidate = join(directory, entry.name);
+    }
+  } catch (error) {
+    if (error.code === 'ENOENT') throw new SpikeError('NO_GENERATED_IMAGE', 'No native image artifact exists for this thread. Review the structured final status; no retry or substitute was made.');
+    throw error;
+  }
+  requireCondition(candidate, 'NO_GENERATED_IMAGE', 'The current thread contains no native PNG artifact.');
+  return await readImage(candidate, true);
 }
 
 async function terminate(child) {
@@ -188,13 +237,14 @@ async function terminate(child) {
   }
 }
 
-async function runCodex(command, argv, cwd) {
+async function runCodex(command, argv, cwd, codexHome, text) {
   const start = performance.now();
-  let captured = '';
+  let pending = '';
+  let dropping = false;
   try {
     await new Promise((resolveRun, rejectRun) => {
-      const child = spawn(command, argv, { cwd, env: childEnvironment(), shell: false, windowsHide: true,
-        detached: process.platform !== 'win32', stdio: ['pipe', 'pipe', 'pipe'] });
+      const child = spawn(command, argv, { cwd, env: { ...childEnvironment(), CODEX_HOME: codexHome },
+        shell: false, windowsHide: true, detached: process.platform !== 'win32', stdio: ['pipe', 'pipe', 'pipe'] });
       let settled = false;
       let stopping = false;
       const finish = (error) => {
@@ -203,34 +253,70 @@ async function runCodex(command, argv, cwd) {
         clearTimeout(timer);
         process.off('SIGINT', cancel);
         process.off('SIGTERM', cancel);
-        diagnostics = classifyDiagnostics(captured);
         if (error) rejectRun(error);
         else resolveRun();
       };
-      const stop = async (code) => {
+      const stop = async (reason) => {
         if (settled || stopping) return;
         stopping = true;
         try {
           await terminate(child);
-          finish(new SpikeError(code, 'The single CLI invocation was terminated. Subscription usage may already have occurred; do not retry.'));
+          finish(reason);
         } catch (error) {
           finish(error);
         }
       };
-      const cancel = () => { void stop('CANCELLED'); };
-      const timer = setTimeout(() => { void stop('TIMEOUT'); }, TIMEOUT_MS);
+      const cancel = () => { void stop(new SpikeError('CANCELLED', 'The one invocation was cancelled; usage may already have occurred. Do not retry.')); };
+      const timer = setTimeout(() => { void stop(new SpikeError('TIMEOUT', 'The 180-second deadline expired; usage may already have occurred. Do not retry.')); }, TIMEOUT_MS);
+      const accept = (line) => {
+        let event;
+        try { event = JSON.parse(line); }
+        catch { signals.protocolInvalid = true; return; }
+        if (event?.type === 'thread.started') {
+          try { recordThread(event.thread_id, codexHome); }
+          catch (error) {
+            void stop(error instanceof SpikeError ? error : new SpikeError('UNSAFE_ARTIFACT_DIRECTORY', 'Could not establish a fresh, safe current-thread artifact scope.'));
+          }
+        } else if (event?.type === 'turn.started') signals.turnStarted = true;
+        else if (event?.type === 'turn.completed') signals.turnCompleted = true;
+        else if (event?.type === 'turn.failed') signals.turnFailed = true;
+        else if (event?.type === 'error') signals.streamError = true;
+        else if (event?.type === 'item.completed' && event.item?.type === 'agent_message') {
+          const status = typeof event.item.text === 'string' ? event.item.text.trim() : '';
+          signals.finalStatus = FINAL_STATUSES.has(status) ? status : 'UNRECOGNIZED';
+        }
+      };
       process.once('SIGINT', cancel);
       process.once('SIGTERM', cancel);
       child.once('spawn', () => { cliStarted = true; });
       child.once('error', () => finish(new SpikeError('CLI_LAUNCH_FAILED', 'Could not launch the native Codex CLI.')));
       child.once('close', (exitCode) => {
-        if (!stopping) finish(exitCode === 0 ? null : new SpikeError('CLI_FAILED', 'Codex failed; review the diagnostic categories. Raw output is suppressed; no retry or fallback was made.', { exitCode }));
+        signals.cliExitCode = exitCode;
+        if (pending && !dropping) accept(pending);
+        if (!stopping) finish();
       });
-      const capture = (chunk) => { captured = (captured + chunk.toString('utf8')).slice(-32_768); };
-      child.stdout.on('data', capture);
-      child.stderr.on('data', capture);
+      // Bound JSONL buffering; ignore every field except the allowlist above.
+      // Neither reasoning, free text, tool output nor raw stderr is retained.
+      child.stdout.setEncoding('utf8');
+      child.stdout.on('data', (chunk) => {
+        pending += chunk;
+        let newline;
+        while ((newline = pending.indexOf('\n')) >= 0) {
+          const line = pending.slice(0, newline);
+          pending = pending.slice(newline + 1);
+          if (!dropping && line.length <= 65_536) accept(line);
+          else signals.protocolInvalid = true;
+          dropping = false;
+        }
+        if (pending.length > 65_536) {
+          pending = '';
+          dropping = true;
+          signals.protocolInvalid = true;
+        }
+      });
+      child.stderr.resume();
       child.stdin.on('error', () => { /* Early exits are reported by close/error. */ });
-      child.stdin.end(PROMPT);
+      child.stdin.end(text);
     });
   } finally {
     timings.cliMs = Math.round(performance.now() - start);
@@ -263,11 +349,17 @@ async function main() {
   if (!options.live) return {
     status: 'offline_preview', cliStarted: false, providerCalls: 0,
     argv: invocation(`<isolated-run>/inputs/product${productExt}`, `<isolated-run>/inputs/reference${referenceExt}`),
-    stdin: PROMPT, timeoutMs: TIMEOUT_MS, cleanupTimeoutMs: CLEANUP_MS,
-    notice: 'No CLI launch, upload or output creation. --live requires prior authorization for one signed-in ChatGPT invocation and both images. API credentials and alternate providers are excluded.',
+    stdin: prompt(`<isolated-run>/inputs/product${productExt}`, `<isolated-run>/inputs/reference${referenceExt}`),
+    timeoutMs: TIMEOUT_MS, cleanupTimeoutMs: CLEANUP_MS,
+    notice: 'No CLI launch, upload or output creation. --live requires prior authorization for this one ChatGPT invocation. Native artifacts persist under CODEX_HOME even with --ephemeral; API credentials and alternate providers are excluded.',
   };
   phase = 'cli_resolution';
   const command = await resolveCodex();
+  // Match the documented CODEX_HOME override / ~/.codex default without reading
+  // authentication files. Pin the canonical location in the child environment.
+  // https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/utils/home-dir/src/lib.rs
+  const codexHome = await realpath(process.env.CODEX_HOME ? resolve(process.env.CODEX_HOME) : join(homedir(), '.codex'));
+  requireCondition((await lstat(codexHome)).isDirectory(), 'INVALID_CODEX_HOME', 'The signed-in Codex home must be an existing directory.');
   let runDirectory;
   let primaryError;
   try {
@@ -276,18 +368,15 @@ async function main() {
     await outsideCheckout(parent);
     runDirectory = await mkdtemp(join(parent, 'codex-image-'));
     await mkdir(join(runDirectory, 'inputs'), { mode: 0o700 });
-    await mkdir(join(runDirectory, 'output'), { mode: 0o700 });
     const stagedProduct = join(runDirectory, 'inputs', `product${productExt}`);
     const stagedReference = join(runDirectory, 'inputs', `reference${referenceExt}`);
     await writeFile(stagedProduct, product, { flag: 'wx', mode: 0o400 });
     await writeFile(stagedReference, reference, { flag: 'wx', mode: 0o400 });
     phase = 'cli';
-    await runCodex(command, invocation(stagedProduct, stagedReference), runDirectory);
-    phase = 'output_validation';
+    await runCodex(command, invocation(stagedProduct, stagedReference), runDirectory, codexHome, prompt(stagedProduct, stagedReference));
+    phase = 'artifact_collection';
     const validationStart = performance.now();
-    requireCondition((await lstat(join(runDirectory, 'output'))).isDirectory(), 'INVALID_OUTPUT', 'The isolated output directory was replaced.');
-    // Only this exact fresh artifact is eligible, never inputs, caches or logs.
-    const generated = await readImage(join(runDirectory, 'output', 'generated.png'));
+    const generated = await collectArtifact(codexHome);
     const image = pngHeader(generated);
     requireCondition(image.sha256 !== sha256(product) && image.sha256 !== sha256(reference), 'UNCHANGED_INPUT', 'The result is an unchanged input image.');
     timings.validationMs = Math.round(performance.now() - validationStart);
@@ -296,9 +385,11 @@ async function main() {
     destinationCreated = true;
     try { await target.writeFile(generated); } finally { await target.close(); }
     return {
-      status: 'candidate_pending_independent_decode', cliStarted, cliInvocations: 1, image,
-      independentDecodeVerified: false, humanReviewRequired: true,
-      notice: 'Only file bounds, PNG signature/IHDR, ratio and input-byte inequality were checked. Independently decode the candidate and review exact jewelry fidelity and absence of text/logos before reporting success. One CLI invocation does not guarantee one billable operation.',
+      status: 'native_artifact_pending_independent_decode', cliStarted, cliInvocations: 1, image,
+      independentDecodeVerified: false, humanReviewRequired: true, nativeArtifactRetained: true,
+      runCompleted: signals.cliExitCode === 0 && signals.turnCompleted && !signals.turnFailed && !signals.streamError,
+      imageToolCallCount: null,
+      notice: 'Native PNG bytes were preserved without crop/resize, even when aspect differs. Only bounded file/signature/IHDR and input-byte inequality were checked. Decode and review fidelity/text/logos independently. Final status is agent-reported; exec JSONL does not expose image-tool completion or call count. Original artifacts remain in CODEX_HOME despite --ephemeral.',
     };
   } catch (error) {
     primaryError = error;
@@ -317,7 +408,8 @@ async function main() {
 
 try {
   const result = await main();
-  console.log(JSON.stringify({ ...result, diagnostics, timings: { ...timings, totalMs: Math.round(performance.now() - started) } }, null, 2));
+  if (result.runCompleted === false) process.exitCode = 1;
+  console.log(JSON.stringify({ ...result, signals, timings: { ...timings, totalMs: Math.round(performance.now() - started) } }, null, 2));
 } catch (error) {
   const known = error instanceof SpikeError;
   const osCode = ['ENOENT', 'EEXIST', 'EACCES', 'EPERM', 'ENOSPC', 'ENOTDIR', 'EISDIR', 'ELOOP'].includes(error.code) ? error.code : 'LOCAL_FAILURE';
@@ -326,7 +418,7 @@ try {
     code: known ? error.code : osCode,
     message: known ? error.message : 'A local operation failed. Raw details are suppressed. If destinationCreated is true, the new output may be incomplete; no existing file was overwritten.',
     ...(known ? error.details : {}), ...(error.cleanupFailed ? { cleanupFailed: true } : {}),
-    diagnostics, timings: { ...timings, totalMs: Math.round(performance.now() - started) },
+    signals, timings: { ...timings, totalMs: Math.round(performance.now() - started) },
   }, null, 2));
   process.exitCode = 1;
 }

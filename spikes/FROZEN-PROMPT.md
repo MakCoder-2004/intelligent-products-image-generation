@@ -2,7 +2,7 @@
 
 Follow-up [#70](https://github.com/MakCoder-2004/intelligent-products-image-generation/issues/70) supplies the prompt transport needed by the offline [#9 protocol, draft #67](https://github.com/MakCoder-2004/intelligent-products-image-generation/pull/67). It does not run or complete that study.
 
-Render the approved creative prompt once, including the human-confirmed category, placement and brand values. Save that exact text as a local UTF-8 file **without a BOM**, outside Git if it contains private information. Review unresolved placeholders before freezing. The file must contain non-whitespace text, no NUL characters, and at most 65,536 bytes. Invalid text and missing/nonregular/oversized files fail before CLI resolution or invocation.
+Render protocol v1's approved creative prompt once, including the human-confirmed category, placement and brand values. Save that exact text as a local UTF-8 file **without a BOM**, outside Git if it contains private information. Review unresolved placeholders before freezing. The file must contain non-whitespace text, no NUL characters, and at most 65,536 bytes. Its full v1 preservation clause (from `Preserve its shape` through `recolor jewelry.`) and no-text/logo clause (from `Do not render any text` through `extra jewelry anywhere.`) are mandatory. Validation tolerates line wrapping/whitespace changes in those clauses but does not change the delivered bytes. Missing clauses, invalid text and missing/nonregular/oversized files fail before CLI resolution or invocation. Both provider workflows receive the same frozen creative text with these rules; the runner does not silently add a provider-specific creative safeguard.
 
 From the checkout root, preview one case:
 

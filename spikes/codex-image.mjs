@@ -14,6 +14,10 @@ const TIMEOUT_MS = 180_000;
 const CLEANUP_MS = 5_000;
 const MAX_BYTES = 32 * 1024 * 1024;
 const MAX_PROMPT_BYTES = 64 * 1024;
+const REQUIRED_PROMPT_CLAUSES = [
+  'Preserve its shape, proportions, stone count, stone cuts and colors, setting, chain/link type, metal color, and every visible product detail exactly. Do not invent hidden details or add, remove, duplicate, redesign, or recolor jewelry.',
+  'Do not render any text, letters, numbers, logos, signatures, watermarks or extra jewelry anywhere.',
+];
 const PNG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const started = performance.now();
 const timings = {};
@@ -54,7 +58,7 @@ function parseArgs(argv) {
   return options;
 }
 
-async function readImage(path, singleLink = false, maxBytes = MAX_BYTES) {
+async function readBoundedFile(path, singleLink = false, maxBytes = MAX_BYTES) {
   const before = await lstat(path);
   requireCondition(before.isFile() && before.size > 0 && before.size <= maxBytes, 'INVALID_FILE', 'Expected a nonempty regular file, not a link, within the allowed byte limit.');
   requireCondition(!singleLink || before.nlink === 1, 'INVALID_FILE', 'A generated artifact must not be a hardlink to another file.');
@@ -86,12 +90,14 @@ function imageExtension(bytes) {
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 async function readPrompt(path) {
-  const bytes = await readImage(resolve(path), false, MAX_PROMPT_BYTES);
+  const bytes = await readBoundedFile(resolve(path), false, MAX_PROMPT_BYTES);
   requireCondition(!bytes.subarray(0, 3).equals(Buffer.from([239, 187, 191])), 'INVALID_PROMPT', 'The frozen prompt must be UTF-8 without a byte-order mark.');
   let text;
   try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
   catch { throw new SpikeError('INVALID_PROMPT', 'The frozen prompt must be valid UTF-8.'); }
   requireCondition(text.trim().length > 0 && !text.includes('\0'), 'INVALID_PROMPT', 'The frozen prompt must contain non-whitespace text and no NUL characters.');
+  const folded = text.replace(/\s+/gu, ' ');
+  requireCondition(REQUIRED_PROMPT_CLAUSES.every((clause) => folded.includes(clause)), 'INVALID_PROMPT', 'The frozen prompt must include the protocol v1 product-preservation and no-text/logo clauses verbatim; line wrapping may vary.');
   return { text, sha256: sha256(bytes), bytes: bytes.length };
 }
 
@@ -211,7 +217,7 @@ async function collectArtifact(codexHome) {
     throw error;
   }
   requireCondition(candidate, 'NO_GENERATED_IMAGE', 'The current thread contains no native PNG artifact.');
-  return await readImage(candidate, true);
+  return await readBoundedFile(candidate, true);
 }
 
 async function terminate(child) {
@@ -353,8 +359,8 @@ async function main() {
   phase = 'prompt_validation';
   const frozenPrompt = options['prompt-file'] ? await readPrompt(options['prompt-file']) : null;
   phase = 'input_validation';
-  const product = await readImage(await realpath(resolve(options.product)));
-  const reference = await readImage(await realpath(resolve(options.reference)));
+  const product = await readBoundedFile(await realpath(resolve(options.product)));
+  const reference = await readBoundedFile(await realpath(resolve(options.reference)));
   const productExt = imageExtension(product);
   const referenceExt = imageExtension(reference);
   const destination = await destinationPath(options.out);

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Soft Studio foundations</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEEF2}
+</style>
+</helmet>
+<div style="min-height: 1200px; box-sizing: border-box; padding: 40px; background: #ECEEF2; color: #16181D; font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 1.45; display: flex; flex-direction: column; gap: 20px">
+<header style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #B4410F">Soft Studio · v1</span>
+<h1 style="margin: 0; font-size: 40px; font-weight: 600; letter-spacing: -0.04em">Foundations</h1>
+<p style="margin: 0; color: #5B606E; max-width: 720px">Every screen is built from these tokens. Use the token name in code (CSS variables generated from <span style="font-family: 'Geist Mono', monospace">docs/design/tokens.json</span>); never a raw hex.</p>
+</header>
+
+<section style="border-radius: 20px; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Color</h2>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; align-items: start">
+<span style="display: flex; flex-direction: column; padding-top: 6px"><span style="font-weight: 600">{{g.name}}</span><span style="font-size: 12px; color: #6B7080">{{g.note}}</span></span>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{g.items}}" as="c" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="{{c.chip}}"></span>
+<span style="display: flex; flex-direction: column"><span style="font-weight: 500; font-size: 12px">{{c.token}}</span><span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: #5B606E">{{c.hex}}</span></span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</section>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px">
+<section style="border-radius: 20px; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0 0 10px; font-size: 17px; font-weight: 600">Type</h2>
+<div style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 150px; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid #F2F3F6"><span style="font-size: 12px; color: #6B7080">display</span><span style="font-size: 40px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.1">Spring catalogue</span><span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: #5B606E">40/44 · 600 · −4%</span></div>
+<div style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 150px; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid #F2F3F6"><span style="font-size: 12px; color: #6B7080">title-1</span><span style="font-size: 26px; font-weight: 600; letter-spacing: -0.03em">Review</span><span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: #5B606E">26/32 · 600 · −3%</span></div>
+<div style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 150px; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid #F2F3F6"><span style="font-size: 12px; color: #6B7080">title-2</span><span style="font-size: 17px; font-weight: 600; letter-spacing: -0.02em">Hydra Serum 30 ml</span><span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: #5B606E">17/24 · 600 · −2%</span></div>
+<div style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 150px; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid #F2F3F6"><span style="font-size: 12px; color: #6B7080">section</span><span style="font-size: 15px; font-weight: 600">Active batches</span><span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: #5B606E">15/20 · 600</span></div>
+<div style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 150px; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid #F2F3F6"><span style="font-size: 12px; color: #6B7080">body</span><span>Every image still needs your approval before export.</span><span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: #5B606E">13/19 · 400–500</span></div>
+<div style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 150px; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid #F2F3F6"><span style="font-size: 12px; color: #6B7080">caption</span><span style="font-size: 12px; color: #5B606E">60 products · 4 variants · started 09:12</span><span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: #5B606E">12/17 · 400</span></div>
+<div style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 150px; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid #F2F3F6"><span style="font-size: 12px; color: #6B7080">data</span><span style="font-family: 'Geist Mono', monospace; font-size: 13px">$62.40 · 228/240 · SKN-0418</span><span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: #5B606E">Geist Mono 13 · 500</span></div>
+<div dir="rtl" style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 150px; gap: 12px; align-items: baseline; padding: 10px 0"><span style="font-size: 12px; color: #6B7080; font-family: Geist, sans-serif">arabic</span><span style="font-family: 'IBM Plex Sans Arabic', sans-serif; font-size: 17px; font-weight: 600">كتالوج الربيع · بانتظار المراجعة</span><span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: #5B606E">IBM Plex Sans Arabic · +1px</span></div>
+</section>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<section style="border-radius: 20px; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Radius &amp; elevation</h2>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; text-align: center; font-size: 11px; color: #5B606E">
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><span style="width: 52px; height: 52px; border-radius: 7px; background: #F2F3F6; box-shadow: inset 0 0 0 1px #E3E5EB"></span>7 · chip</div>
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><span style="width: 52px; height: 52px; border-radius: 12px; background: #F2F3F6; box-shadow: inset 0 0 0 1px #E3E5EB"></span>12 · control</div>
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><span style="width: 52px; height: 52px; border-radius: 14px; background: #F2F3F6; box-shadow: inset 0 0 0 1px #E3E5EB"></span>14 · image</div>
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><span style="width: 52px; height: 52px; border-radius: 16px; background: #F2F3F6; box-shadow: inset 0 0 0 1px #E3E5EB"></span>16 · card</div>
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><span style="width: 52px; height: 52px; border-radius: 20px; background: #F2F3F6; box-shadow: inset 0 0 0 1px #E3E5EB"></span>20 · panel</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 16px; border-radius: 16px; background: #ECEEF2; font-size: 11px; color: #3D414C; text-align: center">
+<div style="height: 64px; border-radius: 14px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); display: flex; align-items: center; justify-content: center">panel</div>
+<div style="height: 64px; border-radius: 14px; background: #FFFFFF; box-shadow: 0 10px 24px -12px rgba(22,24,29,0.25); display: flex; align-items: center; justify-content: center">hover</div>
+<div style="height: 64px; border-radius: 14px; background: #16181D; color: #FFFFFF; box-shadow: 0 16px 40px -12px rgba(22,24,29,0.45); display: flex; align-items: center; justify-content: center">floating</div>
+</div>
+</section>
+<section style="border-radius: 20px; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Spacing</h2>
+<div style="display: flex; align-items: flex-end; gap: 12px; font-family: 'Geist Mono', monospace; font-size: 11px; color: #5B606E">
+<span style="display: flex; flex-direction: column; gap: 6px; align-items: center"><span style="width: 4px; height: 4px; background: #FF6B2C; border-radius: 1px"></span>4</span>
+<span style="display: flex; flex-direction: column; gap: 6px; align-items: center"><span style="width: 8px; height: 8px; background: #FF6B2C; border-radius: 2px"></span>8</span>
+<span style="display: flex; flex-direction: column; gap: 6px; align-items: center"><span style="width: 12px; height: 12px; background: #FF6B2C; border-radius: 2px"></span>12</span>
+<span style="display: flex; flex-direction: column; gap: 6px; align-items: center"><span style="width: 16px; height: 16px; background: #FF6B2C; border-radius: 3px"></span>16</span>
+<span style="display: flex; flex-direction: column; gap: 6px; align-items: center"><span style="width: 20px; height: 20px; background: #FF6B2C; border-radius: 3px"></span>20</span>
+<span style="display: flex; flex-direction: column; gap: 6px; align-items: center"><span style="width: 24px; height: 24px; background: #FF6B2C; border-radius: 4px"></span>24</span>
+<span style="display: flex; flex-direction: column; gap: 6px; align-items: center"><span style="width: 32px; height: 32px; background: #FF6B2C; border-radius: 4px"></span>32</span>
+<span style="display: flex; flex-direction: column; gap: 6px; align-items: center"><span style="width: 40px; height: 40px; background: #FF6B2C; border-radius: 5px"></span>40</span>
+</div>
+<span style="font-size: 12px; color: #5B606E">Window gutter 12 · panel padding 20–24 · card padding 14–16 · control height 32 / 40 / 48 · min touch target 44.</span>
+</section>
+</div>
+</div>
+
+<section style="border-radius: 20px; background: #FFFFFF; padding: 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Layout &amp; RTL</h2><span style="color: #3D414C">App frame = 12 px gutter on <b style="font-weight: 600">canvas</b>, floating white panels. Rail 64 · inspector 340. Logical properties only (<span style="font-family: 'Geist Mono', monospace; font-size: 12px">inset-inline-start, padding-inline, ms-/me-</span>). Arabic swaps the font to IBM Plex Sans Arabic and mirrors; numbers, SKUs and prices stay LTR.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Provider identity</h2><span style="color: #3D414C">Credits is always <b style="color: #3730A3; font-weight: 600">indigo</b>, Codex always <b style="color: #0F5F58; font-weight: 600">teal</b>, as a labelled pill, never color alone. Accent tangerine is reserved for primary actions, selection and the active nav item, never for a provider or status.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Icons &amp; motion</h2><span style="color: #3D414C">Lucide, 1.8 px stroke, 16 / 20 px, currentColor. Motion 160 ms ease for hover lift (−2 px) and panel state; rendering states pulse at 1.4 s. Respect prefers-reduced-motion.</span></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+renderVals() {
+const sw = (token, hex, ring) => ({ token, hex, chip: 'height: 56px; border-radius: 12px; background: ' + hex + (ring ? '; box-shadow: inset 0 0 0 1px #E3E5EB' : '') });
+const groups = [
+{ name: 'Surface', note: 'Canvas, panels, fills', items: [sw('canvas', '#ECEEF2'), sw('surface', '#FFFFFF', true), sw('surface-subtle', '#F6F7F9', true), sw('fill-muted', '#F2F3F6'), sw('border', '#E3E5EB'), sw('divider', '#ECEEF2')] },
+{ name: 'Ink', note: 'Text and dark chrome', items: [sw('ink', '#16181D'), sw('ink-2', '#3D414C'), sw('ink-muted', '#5B606E'), sw('ink-subtle', '#6B7080'), sw('chrome-raised', '#2A2D35'), sw('chrome-line', '#3B3F49')] },
+{ name: 'Accent', note: 'Actions & selection', items: [sw('accent', '#FF6B2C'), sw('accent-hover', '#FF7D45'), sw('on-accent', '#1A0E08'), sw('accent-soft', '#FFF0E8'), sw('accent-tint', '#FFF6F1', true), sw('accent-text', '#B4410F')] },
+{ name: 'Providers', note: 'Credits · Codex', items: [sw('credits', '#4F46E5'), sw('credits-soft', '#EEF0FF'), sw('credits-text', '#3730A3'), sw('codex', '#0F766E'), sw('codex-soft', '#E3F5F2'), sw('codex-chart', '#0D9488')] },
+{ name: 'Status', note: 'Always with a label or icon', items: [sw('success', '#22A05B'), sw('success-soft', '#E7F6EC'), sw('warning', '#E8A317'), sw('warning-soft', '#FEF0C7'), sw('danger', '#E5484D'), sw('danger-soft', '#FDECEC')] }
+];
+return { groups };
+}
+}
+</script>
+</body>
+</html>

@@ -10,6 +10,7 @@ Closes #
 |  |  |  |
 
 - [ ] Walked every acceptance criterion in a real browser (fake provider unless approved)
+- [ ] Matches the prototype board(s) in docs/DESIGN.md (side-by-side screenshot attached), or differences explained
 - [ ] Verified in Arabic (RTL) and English
 - [ ] No console errors / failed network requests
 - [ ] Reload / worker restart persistence checked (if relevant)

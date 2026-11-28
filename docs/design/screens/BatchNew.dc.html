@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New batch</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEEF2}
+a{color:#B4410F}a:hover{color:#8A300A}
+.ss button{font-family:inherit;cursor:pointer}
+.ss button:focus-visible,.ss a:focus-visible,.ss input:focus-visible,.ss select:focus-visible{outline:2px solid #FF6B2C;outline-offset:2px}
+.ss .soft:hover{background:#F2F3F6}
+.ss .cta:hover{background:#FF7D45}
+</style>
+</helmet>
+<div class="ss" dir="{{dir}}" style="min-height: 960px; box-sizing: border-box; padding: 12px; display: flex; flex-wrap: wrap; gap: 12px; background: #ECEEF2; color: #16181D; font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 1.45">
+<div style="flex: 0 0 64px; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06)">
+<dc-import name="Rail" active="batches" hint-size="64px,760px"></dc-import>
+</div>
+
+<main style="flex: 999 1 560px; min-width: 0; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 20px 24px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; flex-direction: column; gap: 2px">
+<a href="Overview.dc.html" style="color: #6B7080; font-size: 12px; text-decoration: none">← Batches</a>
+<h1 style="margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.03em">New batch</h1>
+</header>
+
+<section style="border-radius: 16px; border: 1px solid #ECEEF2; padding: 16px; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 4px 12px">
+<span style="grid-row: span 2; width: 24px; height: 24px; border-radius: 8px; background: #16181D; color: #FFFFFF; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">1</span>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Name &amp; brand</h2></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 8px">
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Batch name</span><input type="text" value="Spring catalogue" style="height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid #E3E5EB; background: #FFFFFF; font: inherit; color: #16181D"></label>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Brand</span><select style="height: 40px; padding: 0 10px; border-radius: 12px; border: 1px solid #E3E5EB; background: #FFFFFF; font: inherit; color: #16181D"><option>Kite &amp; Co.</option><option>Maison Lune</option></select></label>
+</div>
+</section>
+
+<section style="border-radius: 16px; border: 1px solid #ECEEF2; padding: 16px; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 4px 12px">
+<span style="grid-row: span 2; width: 24px; height: 24px; border-radius: 8px; background: #16181D; color: #FFFFFF; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">2</span>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Products &amp; references</h2><a href="Products.dc.html" style="font-size: 12px; font-weight: 500; text-decoration: none">Change selection</a></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding-top: 8px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<span style="height: 28px; padding: 0 10px; border-radius: 8px; background: #F2F3F6; display: inline-flex; align-items: center; gap: 6px">Skincare <b style="font-family: 'Geist Mono', monospace; font-weight: 500; color: #5B606E">24</b></span>
+<span style="height: 28px; padding: 0 10px; border-radius: 8px; background: #F2F3F6; display: inline-flex; align-items: center; gap: 6px">Home <b style="font-family: 'Geist Mono', monospace; font-weight: 500; color: #5B606E">18</b></span>
+<span style="height: 28px; padding: 0 10px; border-radius: 8px; background: #F2F3F6; display: inline-flex; align-items: center; gap: 6px">Fragrance <b style="font-family: 'Geist Mono', monospace; font-weight: 500; color: #5B606E">10</b></span>
+<span style="height: 28px; padding: 0 10px; border-radius: 8px; background: #F2F3F6; display: inline-flex; align-items: center; gap: 6px">Jewelry <b style="font-family: 'Geist Mono', monospace; font-weight: 500; color: #5B606E">8</b></span>
+</div>
+<span style="width: 1px; height: 28px; background: #ECEEF2"></span>
+<label style="display: flex; align-items: center; gap: 10px; cursor: pointer">
+<input type="checkbox" checked style="width: 16px; height: 16px; accent-color: #FF6B2C">
+<span style="display: flex; flex-direction: column"><span style="font-weight: 500">Match references by category</span><span style="font-size: 12px; color: #6B7080">22 references · one per variant, no repeats per product</span></span>
+</label>
+</div>
+</section>
+
+<section style="border-radius: 16px; border: 1px solid #ECEEF2; padding: 16px; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 4px 12px">
+<span style="grid-row: span 2; width: 24px; height: 24px; border-radius: 8px; background: #16181D; color: #FFFFFF; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">3</span>
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Images per product</h2>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding-top: 8px">
+<div role="radiogroup" aria-label="Images per product" style="display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: #F2F3F6">
+<sc-for list="{{variantOpts}}" as="v" hint-placeholder-count="6">
+<button type="button" role="radio" aria-checked="{{v.on}}" onClick="{{v.pick}}" style="{{v.style}}">{{v.n}}</button>
+</sc-for>
+</div>
+<span style="color: #6B7080">Output: Instagram feed 4:5 · 1080 × 1350</span>
+</div>
+</section>
+
+<section style="border-radius: 16px; border: 1px solid #ECEEF2; padding: 16px; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 4px 12px">
+<span style="grid-row: span 2; width: 24px; height: 24px; border-radius: 8px; background: #16181D; color: #FFFFFF; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">4</span>
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Providers</h2>
+<div style="display: flex; flex-direction: column; gap: 12px; padding-top: 8px">
+<div role="radiogroup" aria-label="Primary image provider" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button type="button" role="radio" aria-checked="{{pc.on}}" onClick="{{pc.pick}}" style="{{pc.style}}">
+<span style="width: 36px; height: 36px; border-radius: 10px; background: #4F46E5; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex: 0 0 auto">Cr</span>
+<span style="display: flex; flex-direction: column; gap: 2px; text-align: start"><span style="font-weight: 600">OpenAI · Credits</span><span style="font-size: 12px; color: #5B606E">≈ $0.19 per image · 4 parallel · best fidelity in spike</span></span>
+<span style="{{pc.dot}}"></span>
+</button>
+<button type="button" role="radio" aria-checked="{{px.on}}" onClick="{{px.pick}}" style="{{px.style}}">
+<span style="width: 36px; height: 36px; border-radius: 10px; background: #0F766E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex: 0 0 auto">Cx</span>
+<span style="display: flex; flex-direction: column; gap: 2px; text-align: start"><span style="font-weight: 600">Codex CLI</span><span style="font-size: 12px; color: #5B606E">No per-image cost · 1 parallel · slower</span></span>
+<span style="{{px.dot}}"></span>
+</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Fallback</span><select style="height: 40px; padding: 0 10px; border-radius: 12px; border: 1px solid #E3E5EB; background: #FFFFFF; font: inherit; color: #16181D"><option>{{fallbackName}} (automatic)</option><option>None — pause batch</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Vision &amp; QC</span><select style="height: 40px; padding: 0 10px; border-radius: 12px; border: 1px solid #E3E5EB; background: #FFFFFF; font: inherit; color: #16181D"><option>OpenAI · Credits</option><option>Codex CLI</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Credits cap</span><span style="display: flex; align-items: center; height: 40px; border-radius: 12px; border: 1px solid #E3E5EB; padding: 0 12px; gap: 6px"><span style="color: #6B7080">$</span><input type="text" inputmode="decimal" value="90.00" style="flex: 1; min-width: 0; border: 0; font: inherit; font-family: 'Geist Mono', monospace; color: #16181D; outline: none; background: transparent"></span></label>
+</div>
+</div>
+</section>
+</main>
+
+<aside aria-label="Estimate" style="flex: 0 0 340px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+<div style="border-radius: 20px; background: #FFFFFF; padding: 20px; box-shadow: 0 1px 2px rgba(22,24,29,0.06); display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Estimate</h2>
+<div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 40px; font-weight: 600; letter-spacing: -0.04em; font-family: 'Geist Mono', monospace">{{images}}</span><span style="color: #6B7080">images · 60 × {{variants}}</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: #EEF0F3"><span style="{{barCredits}}"></span><span style="{{barCodex}}"></span></div>
+<div style="display: flex; justify-content: space-between; font-size: 12px"><span style="color: #3730A3; font-weight: 500">{{onCredits}} on Credits</span><span style="color: #0F5F58; font-weight: 500">{{onCodex}} on Codex</span></div>
+</div>
+<dl style="margin: 0; display: flex; flex-direction: column; border-top: 1px solid #ECEEF2">
+<div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #F2F3F6"><dt style="color: #5B606E">Image cost</dt><dd style="margin: 0; font-family: 'Geist Mono', monospace">{{cost}}</dd></div>
+<div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #F2F3F6"><dt style="color: #5B606E">Vision &amp; QC</dt><dd style="margin: 0; font-family: 'Geist Mono', monospace">{{vision}}</dd></div>
+<div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #F2F3F6"><dt style="color: #5B606E">Credits left after</dt><dd style="margin: 0; font-family: 'Geist Mono', monospace">{{left}}</dd></div>
+<div style="display: flex; justify-content: space-between; padding: 10px 0"><dt style="color: #5B606E">Time</dt><dd style="margin: 0; font-family: 'Geist Mono', monospace">{{time}}</dd></div>
+</dl>
+<sc-if value="{{willFallback}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 10px; padding: 12px; border-radius: 12px; background: #FEF0C7; color: #7A2E0B; font-size: 12px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: 0 0 auto; margin-top: 1px"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.5"></path></svg><span>The $90 cap is reached part-way. Remaining images switch to Codex automatically and are labelled.</span></div>
+</sc-if>
+<button type="button" class="cta" style="height: 48px; border-radius: 14px; border: 0; background: #FF6B2C; color: #1A0E08; font-size: 15px; font-weight: 600">Start batch</button>
+<span style="font-size: 12px; color: #6B7080; text-align: center">Every image still needs your approval before export.</span>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"rtl":{"editor":"boolean","default":false,"section":"Preview"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { variants: 4, primary: 'credits' };
+}
+renderVals() {
+const st = this.state;
+const per = 0.19;
+const remaining = 90 - 62.4;
+const images = 60 * st.variants;
+const variantOpts = [1, 2, 3, 4, 5, 6].map((n) => {
+const on = n === st.variants;
+return { n, on, pick: () => this.setState({ variants: n }), style: 'width: 44px; height: 36px; border-radius: 9px; border: 0; font-family: Geist Mono, monospace; font-size: 14px; font-weight: 500; background: ' + (on ? '#FFFFFF' : 'transparent') + '; color: ' + (on ? '#16181D' : '#5B606E') + '; box-shadow: ' + (on ? '0 1px 3px rgba(22,24,29,0.12)' : 'none') };
+});
+const card = (on, ring, tint) => 'all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: ' + (on ? tint : '#FFFFFF') + '; box-shadow: inset 0 0 0 ' + (on ? '2px ' + ring : '1px #E3E5EB');
+const dot = (on, c) => 'margin-inline-start: auto; flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box; border: ' + (on ? '5px solid ' + c : '2px solid #C9CDD6');
+const isCr = st.primary === 'credits';
+let onCredits = 0;
+if (isCr) onCredits = Math.min(images, Math.floor(remaining / per));
+const onCodex = images - onCredits;
+const pct = images ? (onCredits / images) * 100 : 0;
+const cost = onCredits * per;
+const vision = images * 0.01;
+const mins = Math.round(onCredits * 0.15 + onCodex * 0.9);
+return {
+dir: this.props.rtl ? 'rtl' : 'ltr',
+variantOpts, variants: st.variants, images,
+pc: { on: isCr, pick: () => this.setState({ primary: 'credits' }), style: card(isCr, '#4F46E5', '#F5F6FF'), dot: dot(isCr, '#4F46E5') },
+px: { on: !isCr, pick: () => this.setState({ primary: 'codex' }), style: card(!isCr, '#0F766E', '#F2FAF8'), dot: dot(!isCr, '#0F766E') },
+fallbackName: isCr ? 'Codex CLI' : 'OpenAI · Credits',
+onCredits, onCodex,
+barCredits: 'width: ' + pct + '%; background: #4F46E5',
+barCodex: 'width: ' + (100 - pct) + '%; background: #0F766E',
+cost: '$' + cost.toFixed(2),
+vision: '$' + vision.toFixed(2),
+left: '$' + Math.max(0, remaining - cost - vision).toFixed(2),
+time: '≈ ' + Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min',
+willFallback: isCr && onCodex > 0
+};
+}
+}
+</script>
+</body>
+</html>

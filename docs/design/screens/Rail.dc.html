@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Navigation rail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rl a{color:#6B7080;text-decoration:none}
+.rl a:hover{background:#F2F3F6;color:#16181D}
+.rl a:focus-visible{outline:2px solid #FF6B2C;outline-offset:2px}
+</style>
+</helmet>
+<nav class="rl" aria-label="{{navLabel}}" style="width: 64px; box-sizing: border-box; padding: 12px 0; display: flex; flex-direction: column; align-items: center; gap: 6px; font-family: Geist, system-ui, sans-serif; color: #16181D">
+<a href="Overview.dc.html" aria-label="Showcase Studio home" style="width: 40px; height: 40px; border-radius: 12px; background: #16181D; display: flex; align-items: center; justify-content: center; margin-bottom: 10px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="#FFFFFF" stroke-width="2"></circle><circle cx="12" cy="12" r="3.5" fill="#FF6B2C"></circle></svg>
+</a>
+<a href="Overview.dc.html" aria-label="{{l.overview}}" aria-current="{{cur.overview}}" style="{{st.overview}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"></rect><rect x="14" y="3" width="7" height="7" rx="2"></rect><rect x="3" y="14" width="7" height="7" rx="2"></rect><rect x="14" y="14" width="7" height="7" rx="2"></rect></svg></a>
+<a href="Products.dc.html" aria-label="{{l.products}}" aria-current="{{cur.products}}" style="{{st.products}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"></path></svg></a>
+<a href="BatchRun.dc.html" aria-label="{{l.batches}}" aria-current="{{cur.batches}}" style="{{st.batches}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"></path></svg></a>
+<a href="SoftStudio.dc.html" aria-label="{{l.review}}" aria-current="{{cur.review}}" style="{{st.review}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><path d="M8 12l3 3 5-6"></path></svg><span style="position: absolute; inset-block-start: 4px; inset-inline-end: 4px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: #FF6B2C; color: #1A0E08; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{badge}}</span></a>
+<a href="Canvas.dc.html" aria-label="{{l.canvas}}" aria-current="{{cur.canvas}}" style="{{st.canvas}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3"></path></svg></a>
+<span style="width: 24px; height: 1px; background: #E6E8EE; margin: 6px 0"></span>
+<a href="References.dc.html" aria-label="{{l.references}}" aria-current="{{cur.references}}" style="{{st.references}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg></a>
+<a href="Brands.dc.html" aria-label="{{l.brands}}" aria-current="{{cur.brands}}" style="{{st.brands}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="8" cy="10" r="1.4"></circle><circle cx="12" cy="7.5" r="1.4"></circle><circle cx="16" cy="10" r="1.4"></circle><path d="M12 21a3 3 0 010-6h2"></path></svg></a>
+<a href="Categories.dc.html" aria-label="{{l.categories}}" aria-current="{{cur.categories}}" style="{{st.categories}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"></path></svg></a>
+<a href="Spend.dc.html" aria-label="{{l.spend}}" aria-current="{{cur.spend}}" style="{{st.spend}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"></path></svg></a>
+<span style="width: 24px; height: 1px; background: #E6E8EE; margin: 6px 0"></span>
+<a href="#" aria-label="{{l.settings}}" style="{{st.settings}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg></a>
+<div role="img" aria-label="{{l.brand}}" style="margin-top: 6px; width: 36px; height: 36px; border-radius: 50%; background: #2E5E4E; color: #DFF5EC; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px">K</div>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["overview","products","batches","review","canvas","references","brands","categories","spend"],"default":"overview"},"badge":{"editor":"int","default":38},"lang":{"editor":"enum","options":["en","ar"],"default":"en"},"$preview":{"width":64,"height":760}}'>
+class Component extends DCLogic {
+renderVals() {
+const active = this.props.active ?? 'overview';
+const ar = (this.props.lang ?? 'en') === 'ar';
+const keys = ['overview', 'products', 'batches', 'review', 'canvas', 'references', 'brands', 'categories', 'spend', 'settings'];
+const en = { overview: 'Overview', products: 'Products', batches: 'Batches', review: 'Review', canvas: 'Canvas editor', references: 'References', brands: 'Brands', categories: 'Categories', spend: 'Spend and usage', settings: 'Settings', brand: 'Brand: Kite and Co.' };
+const arL = { overview: 'نظرة عامة', products: 'المنتجات', batches: 'الدفعات', review: 'المراجعة', canvas: 'محرر التصميم', references: 'المراجع', brands: 'العلامات التجارية', categories: 'الفئات', spend: 'الإنفاق والاستخدام', settings: 'الإعدادات', brand: 'العلامة: كايت وشركاه' };
+const st = {};
+const cur = {};
+keys.forEach((k) => {
+const on = k === active;
+cur[k] = on ? 'page' : undefined;
+st[k] = 'position: relative; width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center' + (on ? '; background: #FFF0E8; color: #B4410F' : '');
+});
+return { st, cur, l: ar ? arL : en, navLabel: ar ? 'التنقل الرئيسي' : 'Main', badge: this.props.badge ?? 38 };
+}
+}
+</script>
+</body>
+</html>

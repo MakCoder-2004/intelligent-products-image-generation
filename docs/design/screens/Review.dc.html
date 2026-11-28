@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review — Soft Studio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEEF2}
+a{color:#B4410F}a:hover{color:#8A300A}
+.ss button{font-family:inherit;cursor:pointer}
+.ss button:focus-visible,.ss a:focus-visible,.ss input:focus-visible{outline:2px solid #FF6B2C;outline-offset:2px}
+.ss .soft:hover{background:#F2F3F6}
+.ss .card:hover{transform:translateY(-2px);box-shadow:0 10px 24px -12px rgba(22,24,29,0.25)}
+.ss .card{transition:transform .16s ease,box-shadow .16s ease}
+.ss .pulse{animation:sspulse 1.4s ease-in-out infinite}
+@keyframes sspulse{50%{opacity:.45}}
+</style>
+</helmet>
+<div class="ss" dir="{{dir}}" style="min-height: 960px; box-sizing: border-box; padding: 12px; display: flex; flex-wrap: wrap; gap: 12px; background: #ECEEF2; color: #16181D; font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 1.45">
+
+<div style="flex: 0 0 64px; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06)">
+<dc-import name="Rail" active="review" badge="{{counts.review}}" hint-size="64px,760px"></dc-import>
+</div>
+
+<main style="flex: 999 1 560px; min-width: 0; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); display: flex; flex-direction: column; position: relative; overflow: hidden">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 20px 24px 0">
+<div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 300px">
+<a href="BatchRun.dc.html" style="color: #6B7080; font-size: 12px; text-decoration: none">Kite &amp; Co. · Batch 0142</a>
+<h1 style="margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.03em">Spring catalogue</h1>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; padding-block: 8px; padding-inline: 8px 14px; border-radius: 14px; background: #F6F7F9">
+<svg width="40" height="40" viewBox="0 0 40 40" role="img" aria-label="95 percent generated"><circle cx="20" cy="20" r="16" fill="none" stroke="#E3E5EB" stroke-width="5"></circle><circle cx="20" cy="20" r="16" fill="none" stroke="#FF6B2C" stroke-width="5" stroke-linecap="round" stroke-dasharray="95.5 100.5" transform="rotate(-90 20 20)"></circle></svg>
+<div style="display: flex; flex-direction: column"><span style="font-weight: 600">228 of 240</span><span style="font-size: 12px; color: #6B7080">12 rendering now</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 14px; background: #F6F7F9">
+<div style="display: flex; flex-direction: column"><span style="font-weight: 600; font-family: 'Geist Mono', monospace">$62.40</span><span style="font-size: 12px; color: #6B7080">of $100 credits</span></div>
+<div style="width: 64px; height: 8px; border-radius: 4px; background: #E3E5EB; overflow: hidden"><div style="width: 62%; height: 100%; background: #4F46E5; border-radius: 4px"></div></div>
+</div>
+<button type="button" class="soft" style="height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #16181D; font-weight: 600">EN · ع</button>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 18px 24px 14px">
+<div role="tablist" aria-label="Filter" style="display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 12px; background: #F2F3F6">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}<span style="{{t.nStyle}}">{{t.n}}</span></button>
+</sc-for>
+</div>
+<div style="margin-inline-start: auto; display: flex; gap: 8px; align-items: center">
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #3730A3; background: #EEF0FF; padding: 4px 10px; border-radius: 20px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #4F46E5"></span>Credits primary</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #0F5F58; background: #E3F5F2; padding: 4px 10px; border-radius: 20px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #0F766E"></span>Codex fallback</span>
+</div>
+</div>
+
+<div style="flex: 1; padding: 0 24px 104px; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; align-content: start">
+<sc-for list="{{shown}}" as="item" hint-placeholder-count="12">
+<button type="button" class="card" onClick="{{item.pick}}" aria-pressed="{{item.selected}}" aria-label="{{item.aria}}" style="{{item.cardStyle}}">
+<div style="position: relative; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; background: #F2F3F6">
+<sc-if value="{{item.isGenerating}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #F2F3F6">
+<div class="pulse" style="width: 44px; height: 44px; border-radius: 50%; background: #FFE3D5; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B4410F" stroke-width="2" aria-hidden="true"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"></path></svg></div>
+<span style="font-size: 12px; color: #6B7080">Staging scene…</span>
+</div>
+</sc-if>
+<sc-if value="{{item.hasImage}}" hint-placeholder-val="{{ true }}">
+<dc-import name="Shot" shot="{{item.shot}}" hint-size="100%,100%"></dc-import>
+</sc-if>
+<span style="{{item.provStyle}}">{{item.provider}}</span>
+<sc-if value="{{item.isDecided}}" hint-placeholder-val="{{ false }}">
+<span style="{{item.decisionStyle}}" aria-hidden="true">{{item.decisionIcon}}</span>
+</sc-if>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 6px 4px">
+<span style="display: flex; flex-direction: column; min-width: 0; text-align: start"><span style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{item.name}}</span><span style="font-size: 12px; color: #6B7080">{{item.cat}}</span></span>
+<span style="{{item.qcStyle}}">{{item.qcLabel}}</span>
+</div>
+</button>
+</sc-for>
+</div>
+
+<div role="toolbar" aria-label="Review actions" style="position: absolute; inset-block-end: 20px; inset-inline: 0; margin-inline: auto; width: fit-content; display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 18px; background: #16181D; color: #FFFFFF; box-shadow: 0 16px 40px -12px rgba(22,24,29,0.45)">
+<span style="padding: 0 12px; font-size: 12px; color: #A9AEBB; white-space: nowrap">{{sel.name}}</span>
+<button type="button" onClick="{{reject}}" style="height: 40px; padding: 0 14px; border-radius: 12px; border: 0; background: #2A2D35; color: #FFFFFF; font-weight: 500; display: flex; align-items: center; gap: 8px">Reject<kbd style="font-family: 'Geist Mono', monospace; font-size: 10px; color: #A9AEBB; border: 1px solid #3B3F49; border-radius: 4px; padding: 0 4px">R</kbd></button>
+<button type="button" style="height: 40px; padding: 0 14px; border-radius: 12px; border: 0; background: #2A2D35; color: #FFFFFF; font-weight: 500; display: flex; align-items: center; gap: 8px">Regenerate<kbd style="font-family: 'Geist Mono', monospace; font-size: 10px; color: #A9AEBB; border: 1px solid #3B3F49; border-radius: 4px; padding: 0 4px">G</kbd></button>
+<button type="button" style="height: 40px; padding: 0 14px; border-radius: 12px; border: 0; background: #2A2D35; color: #FFFFFF; font-weight: 500; display: flex; align-items: center; gap: 8px">Edit in canvas<kbd style="font-family: 'Geist Mono', monospace; font-size: 10px; color: #A9AEBB; border: 1px solid #3B3F49; border-radius: 4px; padding: 0 4px">E</kbd></button>
+<button type="button" onClick="{{approve}}" style="height: 40px; padding: 0 16px; border-radius: 12px; border: 0; background: #FF6B2C; color: #1A0E08; font-weight: 600; display: flex; align-items: center; gap: 8px">Approve<kbd style="font-family: 'Geist Mono', monospace; font-size: 10px; border: 1px solid rgba(26,14,8,0.3); border-radius: 4px; padding: 0 4px">A</kbd></button>
+</div>
+</main>
+
+<aside aria-label="Inspector" style="flex: 0 0 340px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+<div style="border-radius: 20px; background: #FFFFFF; padding: 12px; box-shadow: 0 1px 2px rgba(22,24,29,0.06); display: flex; flex-direction: column; gap: 12px">
+<div style="position: relative; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden">
+<dc-import name="Shot" shot="{{sel.shot}}" hint-size="100%,100%"></dc-import>
+<div style="position: absolute; inset-block-start: 10px; inset-inline-start: 10px; display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.85); backdrop-filter: blur(8px)">
+<span style="padding: 4px 10px; border-radius: 8px; background: #16181D; color: #FFFFFF; font-size: 11px; font-weight: 500">Result</span>
+<span style="padding: 4px 10px; border-radius: 8px; color: #3D414C; font-size: 11px; font-weight: 500">Source</span>
+<span style="padding: 4px 10px; border-radius: 8px; color: #3D414C; font-size: 11px; font-weight: 500">Reference</span>
+</div>
+</div>
+<div style="padding: 0 4px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 17px; font-weight: 600; letter-spacing: -0.02em">{{sel.name}}</span><span style="color: #6B7080; font-size: 12px">{{sel.sku}} · {{sel.ref}}</span></div>
+<span style="font-family: 'Geist Mono', monospace; font-size: 11px; color: #6B7080; white-space: nowrap">{{sel.idx}}/{{total}}</span>
+</div>
+</div>
+
+<div style="border-radius: 20px; background: #FFFFFF; padding: 16px; box-shadow: 0 1px 2px rgba(22,24,29,0.06); display: flex; flex-direction: column; gap: 14px">
+<span style="font-weight: 600">Provenance</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div style="padding: 10px 12px; border-radius: 12px; background: #F6F7F9"><span style="display: block; font-size: 11px; color: #6B7080">Provider</span><span style="font-weight: 600; {{sel.provText}}">{{sel.provider}}</span></div>
+<div style="padding: 10px 12px; border-radius: 12px; background: #F6F7F9"><span style="display: block; font-size: 11px; color: #6B7080">Model</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">{{sel.model}}</span></div>
+<div style="padding: 10px 12px; border-radius: 12px; background: #F6F7F9"><span style="display: block; font-size: 11px; color: #6B7080">Est. cost</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">{{sel.cost}}</span></div>
+<div style="padding: 10px 12px; border-radius: 12px; background: #F6F7F9"><span style="display: block; font-size: 11px; color: #6B7080">Attempts</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">{{sel.attempts}}</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span style="font-weight: 500">Fidelity QC</span><span style="font-family: 'Geist Mono', monospace; font-weight: 500; {{sel.qcText}}">{{sel.qcScore}}</span></div>
+<div style="height: 8px; border-radius: 4px; background: #EEF0F3; overflow: hidden"><div style="{{sel.qcBar}}"></div></div>
+<span style="font-size: 12px; color: #6B7080">Shape, color and label match the source. No text detected.</span>
+</div>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"rtl":{"editor":"boolean","default":false,"section":"Preview"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { sel: 'v1', filter: 'all', decided: {} };
+}
+data() {
+return [
+{ id: 'v1', sku: 'SKN-0418', name: 'Hydra Serum 30 ml', cat: 'Skincare', ref: 'Stone plinth, window light', provider: 'Credits', model: 'gpt-image-1', cost: '$0.19', attempts: 1, qcScore: 96, status: 'review', shot: { shape: 'bottle', bg: '#E9DED3', floor: '#D8C7B6', plinth: '#F3ECE4', fg: '#C98B5E', cap: '#2B2522' } },
+{ id: 'v2', sku: 'HOM-1102', name: 'Ceramic Mug — Sage', cat: 'Home', ref: 'Morning table, soft shadow', provider: 'Credits', model: 'gpt-image-1', cost: '$0.19', attempts: 1, qcScore: 93, status: 'review', shot: { shape: 'mug', bg: '#DCE3D6', floor: '#C4CFBC', plinth: '#EEF1EA', fg: '#8FA58A', cap: '#2B2522' } },
+{ id: 'v3', sku: 'FRG-0076', name: 'Eau de Parfum No. 6', cat: 'Fragrance', ref: 'Dusk gradient, hard light', provider: 'Codex', model: 'codex-cli', cost: '$0.00', attempts: 2, qcScore: 88, status: 'review', shot: { shape: 'bottle', bg: '#2F3A4A', floor: '#232C39', plinth: '#46546A', fg: '#D9B77E', cap: '#141414' } },
+{ id: 'v4', sku: 'JWL-0331', name: 'Solitaire Ring', cat: 'Jewelry', ref: 'Silk drape, macro', provider: 'Credits', model: 'gpt-image-1', cost: '$0.19', attempts: 1, qcScore: 91, status: 'approved', shot: { shape: 'ring', bg: '#EADBD5', floor: '#DCC6BE', plinth: '#F6EEEB', fg: '#C9A35B', cap: '#BFE3F2' } },
+{ id: 'v5', sku: 'SKN-0422', name: 'Barrier Cream 50 ml', cat: 'Skincare', ref: 'Terrazzo, top light', provider: 'Credits', model: 'gpt-image-1', cost: '$0.19', attempts: 1, qcScore: 97, status: 'approved', shot: { shape: 'jar', bg: '#F0E6DA', floor: '#E2D3C2', plinth: '#FAF5EF', fg: '#F7F2EC', cap: '#B08A63' } },
+{ id: 'v6', sku: 'HOM-1240', name: 'Fig Leaf Candle', cat: 'Home', ref: 'Linen backdrop, warm', provider: 'Codex', model: 'codex-cli', cost: '$0.00', attempts: 1, qcScore: 84, status: 'review', shot: { shape: 'candle', bg: '#E5D9C7', floor: '#D3C3AC', plinth: '#F2EADF', fg: '#F4EEE4', cap: '#5F6F52' } },
+{ id: 'v7', sku: 'SKN-0430', name: 'SPF 50 Fluid', cat: 'Skincare', ref: 'Poolside, hard shadow', provider: 'Credits', model: 'gpt-image-1', cost: '$0.19', attempts: 2, qcScore: 72, status: 'review', shot: { shape: 'tube', bg: '#BFE0E6', floor: '#9FCBD3', plinth: '#E6F3F5', fg: '#F6F1E6', cap: '#E2763C' } },
+{ id: 'v8', sku: 'FRG-0081', name: 'Cedar Room Spray', cat: 'Fragrance', ref: 'Forest floor, dappled', provider: 'Credits', model: 'gpt-image-1', cost: '$0.19', attempts: 1, qcScore: 0, status: 'generating', shot: null },
+{ id: 'v9', sku: 'HOM-1103', name: 'Ceramic Mug — Clay', cat: 'Home', ref: 'Morning table, soft shadow', provider: 'Credits', model: 'gpt-image-1', cost: '$0.19', attempts: 1, qcScore: 61, status: 'rejected', shot: { shape: 'mug', bg: '#EBD8CB', floor: '#DCC1AF', plinth: '#F5EAE2', fg: '#C0714F', cap: '#2B2522' } },
+{ id: 'v10', sku: 'JWL-0340', name: 'Signet Ring — Onyx', cat: 'Jewelry', ref: 'Black velvet, spotlight', provider: 'Codex', model: 'codex-cli', cost: '$0.00', attempts: 1, qcScore: 90, status: 'review', shot: { shape: 'ring', bg: '#26242A', floor: '#1B1A1E', plinth: '#3A3740', fg: '#D7B56D', cap: '#111111' } },
+{ id: 'v11', sku: 'SKN-0419', name: 'Hydra Serum 30 ml', cat: 'Skincare', ref: 'Water ripple, caustics', provider: 'Credits', model: 'gpt-image-1', cost: '$0.19', attempts: 1, qcScore: 94, status: 'approved', shot: { shape: 'bottle', bg: '#CFE1EA', floor: '#B3CEDB', plinth: '#EAF2F6', fg: '#C98B5E', cap: '#2B2522' } },
+{ id: 'v12', sku: 'HOM-1241', name: 'Amber Candle', cat: 'Home', ref: 'Shelf vignette', provider: 'Codex', model: 'codex-cli', cost: '$0.00', attempts: 1, qcScore: 0, status: 'generating', shot: null }
+];
+}
+renderVals() {
+const st = this.state;
+const all = this.data().map((d) => ({ ...d, status: st.decided[d.id] ?? d.status }));
+const counts = { all: all.length, review: 0, approved: 0, rejected: 0, generating: 0 };
+all.forEach((d) => { counts[d.status] += 1; });
+const tabDefs = [['all', 'All'], ['review', 'To review'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['generating', 'Rendering']];
+const tabs = tabDefs.map(([k, label]) => {
+const on = st.filter === k;
+return { label, n: counts[k], on, pick: () => this.setState({ filter: k }),
+style: 'height: 32px; padding: 0 12px; border-radius: 9px; border: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; background: ' + (on ? '#FFFFFF' : 'transparent') + '; color: ' + (on ? '#16181D' : '#5B606E') + '; box-shadow: ' + (on ? '0 1px 3px rgba(22,24,29,0.12)' : 'none'),
+nStyle: 'font-family: Geist Mono, monospace; font-size: 11px; padding: 0 6px; border-radius: 6px; background: ' + (on ? '#FFF0E8' : '#E6E8EE') + '; color: ' + (on ? '#B4410F' : '#5B606E') };
+});
+const shown = all.filter((d) => st.filter === 'all' || d.status === st.filter).map((d) => {
+const selected = st.sel === d.id;
+const decided = d.status === 'approved' || d.status === 'rejected';
+return {
+...d,
+selected,
+aria: d.name + ', ' + d.status,
+isGenerating: d.status === 'generating',
+hasImage: d.status !== 'generating',
+isDecided: decided,
+decisionIcon: d.status === 'approved' ? '✓' : '✕',
+decisionStyle: 'position: absolute; inset-block-start: 8px; inset-inline-end: 8px; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; ' + (d.status === 'approved' ? 'background: #FF6B2C; color: #1A0E08' : 'background: #16181D; color: #FFFFFF'),
+provStyle: 'position: absolute; inset-block-end: 8px; inset-inline-start: 8px; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; backdrop-filter: blur(8px); ' + (d.provider === 'Credits' ? 'background: rgba(238,240,255,0.92); color: #3730A3' : 'background: rgba(227,245,242,0.92); color: #0F5F58'),
+qcLabel: d.status === 'generating' ? '—' : d.qcScore,
+qcStyle: 'flex: 0 0 auto; font-family: Geist Mono, monospace; font-size: 11px; font-weight: 500; padding: 2px 7px; border-radius: 7px; ' + (d.status === 'generating' ? 'background: #F2F3F6; color: #6B7080' : (d.qcScore >= 85 ? 'background: #E7F6EC; color: #166534' : 'background: #FDECEC; color: #B42318')),
+cardStyle: 'all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; padding: 6px; border-radius: 18px; background: ' + (selected ? '#FFF6F1' : '#FFFFFF') + '; box-shadow: ' + (selected ? '0 0 0 2px #FF6B2C' : '0 0 0 1px #ECEEF2'),
+pick: () => this.setState({ sel: d.id })
+};
+});
+const si = Math.max(0, all.findIndex((d) => d.id === st.sel));
+const s = all[si];
+const good = s.qcScore >= 85;
+const sel = { ...s, idx: si + 1, shot: s.shot ?? all[0].shot,
+provText: s.provider === 'Credits' ? 'color: #3730A3' : 'color: #0F5F58',
+qcText: good ? 'color: #166534' : 'color: #B42318',
+qcBar: 'height: 100%; border-radius: 4px; width: ' + s.qcScore + '%; background: ' + (good ? '#22A05B' : '#E5484D') };
+const decide = (v) => () => this.setState({ decided: { ...st.decided, [st.sel]: v } });
+return { dir: this.props.rtl ? 'rtl' : 'ltr', counts, tabs, shown, sel, total: all.length, approve: decide('approved'), reject: decide('rejected') };
+}
+}
+</script>
+</body>
+</html>

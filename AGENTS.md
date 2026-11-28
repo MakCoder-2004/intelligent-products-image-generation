@@ -16,6 +16,7 @@ The project is in the **planning stage**. The source of truth is:
 |---|---|
 | [docs/PLAN.md](docs/PLAN.md) | Decisions, architecture, data model, categories, canvas design, risks |
 | [docs/TESTING.md](docs/TESTING.md) | How to verify your work (**mandatory**) |
+| [docs/DESIGN.md](docs/DESIGN.md) | The Soft Studio design system and the screen each UI ticket must match (**mandatory for UI work**) |
 | The GitHub issue you are working on | Scope, acceptance criteria, dependencies |
 | `docs/decisions/` | Decision records produced by spikes (created as spikes finish) |
 
@@ -81,6 +82,7 @@ packages/canvas     canvas document schema + shared renderer (browser + Node)
 - Record provenance on every generated image: provider, model, estimated cost, attempts, QC result.
 
 **UI**
+- Every screen matches its board in the prototype pixel-for-pixel ([docs/DESIGN.md](docs/DESIGN.md), sources in `docs/design/screens/`). Use the tokens in `docs/design/tokens.json`; no raw hex, px or font values that are not tokens.
 - Every UI string goes through i18n with both **`ar` and `en`** messages. No hard-coded text.
 - RTL-safe styling only: logical CSS properties (`ms-*`, `me-*`, `start`, `end`), never `left` / `right` for layout.
 - Category names are shown with their Arabic name: خاتم · خلخال · انسيال · Hand Chain · اسوره · سلسله · سلسله احجار طبيعيه · Brooch.
@@ -103,6 +105,7 @@ packages/canvas     canvas document schema + shared renderer (browser + Node)
 A ticket is done only when **all** of these are true:
 
 - [ ] Every acceptance criterion in the issue is met **and has evidence** in the PR (see TESTING.md).
+- [ ] User-facing screens match their prototype board (side-by-side screenshot in the PR).
 - [ ] User-facing changes were verified in a real browser in **both Arabic (RTL) and English**, with no console errors.
 - [ ] Automated tests were added **only where TESTING.md says they belong**, and they pass.
 - [ ] `pnpm verify` passes (lint, typecheck, tests).

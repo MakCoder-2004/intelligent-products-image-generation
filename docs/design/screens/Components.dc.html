@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Soft Studio components</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEEF2}
+.cs button{font-family:inherit;cursor:pointer}
+.cs button:focus-visible,.cs input:focus-visible,.cs select:focus-visible{outline:2px solid #FF6B2C;outline-offset:2px}
+.cs .lbl{font-family:'Geist Mono',monospace;font-size:11px;color:#6B7080}
+</style>
+</helmet>
+<div class="cs" style="min-height: 1200px; box-sizing: border-box; padding: 40px; background: #ECEEF2; color: #16181D; font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 1.45; display: flex; flex-direction: column; gap: 20px">
+<header style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #B4410F">Soft Studio · v1</span>
+<h1 style="margin: 0; font-size: 40px; font-weight: 600; letter-spacing: -0.04em">Components</h1>
+</header>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+<section style="border-radius: 20px; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Buttons</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<button type="button" style="height: 40px; padding: 0 16px; border-radius: 12px; border: 0; background: #FF6B2C; color: #1A0E08; font-weight: 600">Primary</button>
+<button type="button" style="height: 40px; padding: 0 16px; border-radius: 12px; border: 0; background: #16181D; color: #FFFFFF; font-weight: 600">Strong</button>
+<button type="button" style="height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #16181D; font-weight: 500">Secondary</button>
+<button type="button" style="height: 40px; padding: 0 14px; border-radius: 12px; border: 0; background: transparent; color: #16181D; font-weight: 500">Ghost</button>
+<button type="button" style="height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #F3CFCF; background: #FFFFFF; color: #B42318; font-weight: 500">Destructive</button>
+<button type="button" aria-label="Undo" style="width: 40px; height: 40px; border-radius: 12px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #16181D; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3"></path></svg></button>
+<button type="button" disabled style="height: 40px; padding: 0 16px; border-radius: 12px; border: 0; background: #F2F3F6; color: #9298A5; font-weight: 600; cursor: not-allowed">Disabled</button>
+</div>
+<span class="lbl">sizes 32 · 40 · 48 (hero CTA) · radius 12 · weight 600 primary / 500 other · kbd hint optional</span>
+</section>
+
+<section style="border-radius: 20px; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Segmented &amp; tabs</h2>
+<div role="tablist" aria-label="Example" style="display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: #F2F3F6; align-self: flex-start">
+<button type="button" role="tab" aria-selected="true" style="height: 32px; padding: 0 12px; border-radius: 9px; border: 0; display: flex; align-items: center; gap: 8px; font-weight: 500; background: #FFFFFF; color: #16181D; box-shadow: 0 1px 3px rgba(22,24,29,0.12)">To review<span style="font-family: 'Geist Mono', monospace; font-size: 11px; padding: 0 6px; border-radius: 6px; background: #FFF0E8; color: #B4410F">6</span></button>
+<button type="button" role="tab" aria-selected="false" style="height: 32px; padding: 0 12px; border-radius: 9px; border: 0; display: flex; align-items: center; gap: 8px; font-weight: 500; background: transparent; color: #5B606E">Approved<span style="font-family: 'Geist Mono', monospace; font-size: 11px; padding: 0 6px; border-radius: 6px; background: #E6E8EE; color: #5B606E">3</span></button>
+<button type="button" role="tab" aria-selected="false" style="height: 32px; padding: 0 12px; border-radius: 9px; border: 0; display: flex; align-items: center; gap: 8px; font-weight: 500; background: transparent; color: #5B606E">Rejected<span style="font-family: 'Geist Mono', monospace; font-size: 11px; padding: 0 6px; border-radius: 6px; background: #E6E8EE; color: #5B606E">1</span></button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<button type="button" style="height: 32px; padding: 0 12px; border-radius: 10px; border: 0; background: #16181D; color: #FFFFFF; font-weight: 500">All 86</button>
+<button type="button" style="height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #3D414C">Skincare 24</button>
+<button type="button" style="height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #3D414C">Home 19</button>
+</div>
+<span class="lbl">segmented = view filter · filter chips = facet · count badge in Geist Mono</span>
+</section>
+
+<section style="border-radius: 20px; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Inputs</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Text</span><input type="text" value="Spring catalogue" style="height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid #E3E5EB; font: inherit; color: #16181D"></label>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Select</span><select style="height: 40px; padding: 0 10px; border-radius: 12px; border: 1px solid #E3E5EB; background: #FFFFFF; font: inherit; color: #16181D"><option>Codex CLI (automatic)</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Search</span><span style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 12px; background: #F6F7F9"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B7080" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><input type="search" placeholder="Search name or SKU" style="flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; outline: none"></span></label>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #B42318">Credits cap</span><span style="display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid #E5484D; box-shadow: 0 0 0 3px #FDECEC"><span style="color: #6B7080">$</span><input type="text" value="120.00" aria-invalid="true" style="flex: 1; min-width: 0; border: 0; font: inherit; font-family: 'Geist Mono', monospace; outline: none"></span><span style="font-size: 12px; color: #B42318">Above the $100 credit</span></label>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center">
+<label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked style="width: 16px; height: 16px; accent-color: #FF6B2C; margin: 0">Checkbox</label>
+<label style="display: flex; align-items: center; gap: 8px"><input type="radio" checked style="width: 16px; height: 16px; accent-color: #FF6B2C; margin: 0">Radio</label>
+<span style="display: flex; align-items: center; gap: 8px"><button type="button" role="switch" aria-checked="true" aria-label="Switch on" style="width: 40px; height: 24px; border-radius: 12px; border: 0; padding: 3px; display: flex; justify-content: flex-end; background: #FF6B2C"><span style="width: 18px; height: 18px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.2)"></span></button>Switch</span>
+<label style="display: flex; align-items: center; gap: 10px; flex: 1; min-width: 180px"><span style="font-size: 12px; color: #3D414C">Slider</span><input type="range" value="60" style="flex: 1; accent-color: #FF6B2C"></label>
+</div>
+</section>
+
+<section style="border-radius: 20px; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Badges &amp; chips</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<span style="font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; background: #EEF0FF; color: #3730A3">Credits</span>
+<span style="font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; background: #E3F5F2; color: #0F5F58">Codex</span>
+<span style="font-family: 'Geist Mono', monospace; font-size: 11px; font-weight: 500; padding: 2px 7px; border-radius: 7px; background: #E7F6EC; color: #166534">96</span>
+<span style="font-family: 'Geist Mono', monospace; font-size: 11px; font-weight: 500; padding: 2px 7px; border-radius: 7px; background: #FDECEC; color: #B42318">72</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: #B4410F; background: #FFF0E8; padding: 3px 10px; border-radius: 20px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #FF6B2C"></span>Rendering</span>
+<span style="font-size: 12px; font-weight: 500; color: #93370D; background: #FEF0C7; padding: 3px 10px; border-radius: 20px">Rate-limited</span>
+<span style="font-size: 12px; font-weight: 500; color: #166534; background: #E7F6EC; padding: 3px 10px; border-radius: 20px">Ready</span>
+<span style="font-size: 12px; font-weight: 500; color: #3D414C; background: #F2F3F6; padding: 3px 10px; border-radius: 20px">Queued</span>
+<span style="height: 26px; padding: 0 10px; border-radius: 20px; background: #FFF0E8; color: #8A300A; display: inline-flex; align-items: center">mood word</span>
+<span style="height: 26px; padding: 0 8px; border-radius: 7px; background: #F2F3F6; display: inline-flex; align-items: center; gap: 6px">Tag <span aria-hidden="true" style="color: #6B7080">×</span></span>
+</div>
+<span class="lbl">provider pill always text-labelled · QC score green ≥ 85, red below · status chips carry a word</span>
+</section>
+
+<section style="border-radius: 20px; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Image card</h2>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="padding: 6px; border-radius: 18px; background: #FFFFFF; box-shadow: 0 0 0 1px #ECEEF2; display: block"><span style="position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden"><dc-import name="Shot" shot="{{a}}" hint-size="100%,100%"></dc-import><span style="position: absolute; inset-block-end: 6px; inset-inline-start: 6px; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 20px; background: rgba(238,240,255,0.92); color: #3730A3">Credits</span></span></span><span class="lbl">default</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="padding: 6px; border-radius: 18px; background: #FFF6F1; box-shadow: 0 0 0 2px #FF6B2C; display: block"><span style="position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden"><dc-import name="Shot" shot="{{b}}" hint-size="100%,100%"></dc-import><span style="position: absolute; inset-block-end: 6px; inset-inline-start: 6px; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 20px; background: rgba(227,245,242,0.92); color: #0F5F58">Codex</span></span></span><span class="lbl">selected</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="padding: 6px; border-radius: 18px; background: #FFFFFF; box-shadow: 0 0 0 1px #ECEEF2; display: block"><span style="position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden"><dc-import name="Shot" shot="{{a}}" hint-size="100%,100%"></dc-import><span style="position: absolute; inset-block-start: 6px; inset-inline-end: 6px; width: 22px; height: 22px; border-radius: 50%; background: #FF6B2C; color: #1A0E08; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center" aria-hidden="true">✓</span></span></span><span class="lbl">approved</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="padding: 6px; border-radius: 18px; background: #FFFFFF; box-shadow: 0 0 0 1px #ECEEF2; display: block"><span style="display: flex; aspect-ratio: 4 / 5; border-radius: 14px; background: #F2F3F6; align-items: center; justify-content: center; font-size: 11px; color: #6B7080">Staging scene…</span></span><span class="lbl">rendering</span></div>
+</div>
+</section>
+
+<section style="border-radius: 20px; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Progress, tiles &amp; feedback</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div style="padding: 14px; border-radius: 16px; background: #F6F7F9; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #5B606E">KPI tile</span><span style="font-size: 26px; font-weight: 600; font-family: 'Geist Mono', monospace; letter-spacing: -0.03em">412</span><span style="font-size: 12px; color: #166534">91% first pass</span></div>
+<div style="padding: 14px; border-radius: 16px; background: #F6F7F9; display: flex; align-items: center; gap: 12px"><svg width="44" height="44" viewBox="0 0 40 40" role="img" aria-label="95 percent"><circle cx="20" cy="20" r="16" fill="none" stroke="#E3E5EB" stroke-width="5"></circle><circle cx="20" cy="20" r="16" fill="none" stroke="#FF6B2C" stroke-width="5" stroke-linecap="round" stroke-dasharray="95.5 100.5" transform="rotate(-90 20 20)"></circle></svg><span style="display: flex; flex-direction: column"><span style="font-weight: 600">228 of 240</span><span style="font-size: 12px; color: #6B7080">ring</span></span></div>
+<div style="padding: 14px; border-radius: 16px; background: #F6F7F9; display: flex; flex-direction: column; gap: 8px; justify-content: center"><div style="display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px"><span style="width: 80%; background: #4F46E5"></span><span style="width: 20%; background: #0D9488"></span></div><span style="font-size: 12px; color: #5B606E">provider split bar</span></div>
+</div>
+<div style="display: flex; gap: 10px; padding: 12px; border-radius: 12px; background: #FEF0C7; color: #7A2E0B; font-size: 12px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: 0 0 auto"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.5"></path></svg><span>Inline warning — the cap is reached part-way; remaining images switch to Codex.</span></div>
+<div role="toolbar" aria-label="Command bar example" style="align-self: flex-start; display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 18px; background: #16181D; color: #FFFFFF; box-shadow: 0 16px 40px -12px rgba(22,24,29,0.45)">
+<button type="button" style="height: 36px; padding: 0 12px; border-radius: 12px; border: 0; background: #2A2D35; color: #FFFFFF; font-weight: 500">Reject <span style="font-family: 'Geist Mono', monospace; font-size: 10px; color: #A9AEBB">R</span></button>
+<button type="button" style="height: 36px; padding: 0 12px; border-radius: 12px; border: 0; background: #2A2D35; color: #FFFFFF; font-weight: 500">Regenerate <span style="font-family: 'Geist Mono', monospace; font-size: 10px; color: #A9AEBB">G</span></button>
+<button type="button" style="height: 36px; padding: 0 14px; border-radius: 12px; border: 0; background: #FF6B2C; color: #1A0E08; font-weight: 600">Approve <span style="font-family: 'Geist Mono', monospace; font-size: 10px">A</span></button>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+a: { shape: 'bottle', bg: '#E9DED3', floor: '#D8C7B6', plinth: '#F3ECE4', fg: '#C98B5E', cap: '#2B2522' },
+b: { shape: 'candle', bg: '#E5D9C7', floor: '#D3C3AC', plinth: '#F2EADF', fg: '#F4EEE4', cap: '#5F6F52' }
+};
+}
+}
+</script>
+</body>
+</html>

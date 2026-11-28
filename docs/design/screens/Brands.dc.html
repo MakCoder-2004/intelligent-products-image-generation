@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brand kit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;family=Noto+Kufi+Arabic:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEEF2}
+a{color:#B4410F}a:hover{color:#8A300A}
+.ss button{font-family:inherit;cursor:pointer}
+.ss button:focus-visible,.ss a:focus-visible,.ss input:focus-visible{outline:2px solid #FF6B2C;outline-offset:2px}
+.ss .soft:hover{background:#F2F3F6}
+.ss .brand:hover{background:#F6F7F9}
+</style>
+</helmet>
+<div class="ss" dir="{{dir}}" style="min-height: 960px; box-sizing: border-box; padding: 12px; display: flex; flex-wrap: wrap; gap: 12px; background: #ECEEF2; color: #16181D; font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 1.45">
+<div style="flex: 0 0 64px; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06)">
+<dc-import name="Rail" active="brands" hint-size="64px,760px"></dc-import>
+</div>
+
+<nav aria-label="Brands" style="flex: 0 0 220px; box-sizing: border-box; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 16px 10px; display: flex; flex-direction: column; gap: 4px">
+<span style="padding: 0 8px 8px; font-size: 15px; font-weight: 600">Brands</span>
+<a href="#" aria-current="page" style="display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; background: #FFF0E8; color: #16181D; text-decoration: none"><span style="width: 28px; height: 28px; border-radius: 8px; background: #2E5E4E; color: #DFF5EC; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">K</span><span style="display: flex; flex-direction: column"><span style="font-weight: 600">Kite &amp; Co.</span><span style="font-size: 11px; color: #6B7080">Home &amp; skincare</span></span></a>
+<a href="#" class="brand" style="display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; color: #16181D; text-decoration: none"><span style="width: 28px; height: 28px; border-radius: 8px; background: #2B2433; color: #EBDDF5; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">M</span><span style="display: flex; flex-direction: column"><span style="font-weight: 500">Maison Lune</span><span style="font-size: 11px; color: #6B7080">Jewelry</span></span></a>
+<a href="#" class="brand" style="display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; color: #16181D; text-decoration: none"><span style="width: 28px; height: 28px; border-radius: 8px; background: #E4572E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">S</span><span style="display: flex; flex-direction: column"><span style="font-weight: 500">Sole Supply</span><span style="font-size: 11px; color: #6B7080">Footwear</span></span></a>
+<button type="button" class="soft" style="margin-top: 6px; height: 40px; border-radius: 12px; border: 1px dashed #C9CDD6; background: #FFFFFF; color: #3D414C; font-weight: 500">+ New brand</button>
+</nav>
+
+<main style="flex: 999 1 520px; min-width: 0; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 20px 24px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 240px">
+<span style="color: #6B7080; font-size: 12px">Brand kit</span>
+<h1 style="margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.03em">Kite &amp; Co.</h1>
+</div>
+<span style="font-size: 12px; color: #6B7080">Saved · used by 3 batches</span>
+<button type="button" style="height: 40px; padding: 0 16px; border-radius: 12px; border: 0; background: #16181D; color: #FFFFFF; font-weight: 600">Save changes</button>
+</header>
+
+<section style="border-radius: 16px; border: 1px solid #ECEEF2; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Palette</h2><span style="font-size: 12px; color: #6B7080">Backgrounds and props are recolored to these slots</span></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+<div style="border-radius: 14px; overflow: hidden; border: 1px solid #ECEEF2"><div style="height: 72px; background: #2E5E4E"></div><div style="padding: 10px 12px; display: flex; flex-direction: column"><span style="font-weight: 600">Primary</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #5B606E">#2E5E4E</span></div></div>
+<div style="border-radius: 14px; overflow: hidden; border: 1px solid #ECEEF2"><div style="height: 72px; background: #D9C4A6"></div><div style="padding: 10px 12px; display: flex; flex-direction: column"><span style="font-weight: 600">Secondary</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #5B606E">#D9C4A6</span></div></div>
+<div style="border-radius: 14px; overflow: hidden; border: 1px solid #ECEEF2"><div style="height: 72px; background: #F2EEE8"></div><div style="padding: 10px 12px; display: flex; flex-direction: column"><span style="font-weight: 600">Neutral</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #5B606E">#F2EEE8</span></div></div>
+<div style="border-radius: 14px; overflow: hidden; border: 1px solid #ECEEF2"><div style="height: 72px; background: #C8643B"></div><div style="padding: 10px 12px; display: flex; flex-direction: column"><span style="font-weight: 600">Accent</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #5B606E">#C8643B</span></div></div>
+</div>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<section style="border-radius: 16px; border: 1px solid #ECEEF2; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Logo &amp; type</h2>
+<div style="display: flex; gap: 12px; align-items: center">
+<span style="width: 64px; height: 64px; border-radius: 14px; background: #F2EEE8; display: flex; align-items: center; justify-content: center; font-family: Fraunces, serif; font-weight: 600; font-size: 22px; color: #2E5E4E">K&amp;</span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">kite-logo.svg</span><span style="font-size: 12px; color: #6B7080">Placed by canvas templates, never by the image model</span></span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="padding: 12px; border-radius: 12px; background: #F6F7F9; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; color: #6B7080">Latin heading</span><span style="font-family: Fraunces, serif; font-size: 22px; font-weight: 500; line-height: 1.1">New season</span><span style="font-size: 12px; color: #5B606E">Fraunces 500</span></div>
+<div dir="rtl" style="padding: 12px; border-radius: 12px; background: #F6F7F9; display: flex; flex-direction: column; gap: 4px; text-align: start"><span style="font-size: 11px; color: #6B7080">Arabic heading</span><span style="font-family: 'Noto Kufi Arabic', sans-serif; font-size: 20px; font-weight: 600; line-height: 1.3">موسم جديد</span><span style="font-size: 12px; color: #5B606E">Noto Kufi Arabic 600</span></div>
+</div>
+</section>
+<section style="border-radius: 16px; border: 1px solid #ECEEF2; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Mood &amp; rules</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><span style="height: 26px; padding: 0 10px; border-radius: 20px; background: #FFF0E8; color: #8A300A; display: inline-flex; align-items: center">earthy</span><span style="height: 26px; padding: 0 10px; border-radius: 20px; background: #FFF0E8; color: #8A300A; display: inline-flex; align-items: center">sunlit</span><span style="height: 26px; padding: 0 10px; border-radius: 20px; background: #FFF0E8; color: #8A300A; display: inline-flex; align-items: center">tactile</span><span style="height: 26px; padding: 0 10px; border-radius: 20px; background: #FFF0E8; color: #8A300A; display: inline-flex; align-items: center">uncluttered</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="padding: 12px; border-radius: 12px; background: #E7F6EC; color: #0E4A25; display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">Do</span><span style="font-size: 12px">Natural materials: stone, linen, clay</span><span style="font-size: 12px">One product per frame</span><span style="font-size: 12px">Soft daylight, long shadows</span></div>
+<div style="padding: 12px; border-radius: 12px; background: #FDECEC; color: #7A1A12; display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">Don't</span><span style="font-size: 12px">Neon or saturated backdrops</span><span style="font-size: 12px">People's faces</span><span style="font-size: 12px">Glossy plastic props</span></div>
+</div>
+</section>
+</div>
+</main>
+
+<aside aria-label="Brand preview" style="flex: 0 0 300px; box-sizing: border-box; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Preview</h2>
+<div style="position: relative; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden">
+<dc-import name="Shot" shot="{{p1}}" hint-size="100%,100%"></dc-import>
+<span style="position: absolute; inset-block-start: 16px; inset-inline-start: 16px; font-family: Fraunces, serif; font-size: 24px; font-weight: 500; color: #2E5E4E; line-height: 1">New season</span>
+<span style="position: absolute; inset-block-end: 14px; inset-inline-end: 14px; padding: 4px 10px; border-radius: 20px; background: #C8643B; color: #FFFFFF; font-size: 12px; font-weight: 600">[PRICE]</span>
+<span style="position: absolute; inset-block-end: 16px; inset-inline-start: 16px; font-family: Fraunces, serif; font-weight: 600; font-size: 14px; color: #2E5E4E">K&amp;</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<span style="aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; display: block"><dc-import name="Shot" shot="{{p2}}" hint-size="100%,100%"></dc-import></span>
+<span style="aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; display: block"><dc-import name="Shot" shot="{{p3}}" hint-size="100%,100%"></dc-import></span>
+</div>
+<span style="font-size: 12px; color: #6B7080">Sample products restaged with this palette. Text and logo are canvas layers.</span>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"rtl":{"editor":"boolean","default":false,"section":"Preview"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+dir: this.props.rtl ? 'rtl' : 'ltr',
+p1: { shape: 'bottle', bg: '#F2EEE8', floor: '#D9C4A6', plinth: '#FFFFFF', fg: '#C98B5E', cap: '#2B2522' },
+p2: { shape: 'mug', bg: '#D9C4A6', floor: '#C4AC8A', plinth: '#F2EEE8', fg: '#2E5E4E', cap: '#2B2522' },
+p3: { shape: 'candle', bg: '#2E5E4E', floor: '#244B3E', plinth: '#D9C4A6', fg: '#F2EEE8', cap: '#C8643B' }
+};
+}
+}
+</script>
+</body>
+</html>

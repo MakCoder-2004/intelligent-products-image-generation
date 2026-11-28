@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>References</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEEF2}
+a{color:#B4410F}a:hover{color:#8A300A}
+.ss button{font-family:inherit;cursor:pointer}
+.ss button:focus-visible,.ss a:focus-visible,.ss input:focus-visible,.ss select:focus-visible,.ss textarea:focus-visible{outline:2px solid #FF6B2C;outline-offset:2px}
+.ss .soft:hover{background:#F2F3F6}
+.ss .cta:hover{background:#FF7D45}
+</style>
+</helmet>
+<div class="ss" dir="{{dir}}" style="min-height: 960px; box-sizing: border-box; padding: 12px; display: flex; flex-wrap: wrap; gap: 12px; background: #ECEEF2; color: #16181D; font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 1.45">
+<div style="flex: 0 0 64px; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06)">
+<dc-import name="Rail" active="references" hint-size="64px,760px"></dc-import>
+</div>
+
+<main style="flex: 999 1 560px; min-width: 0; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 20px 24px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 260px">
+<span style="color: #6B7080; font-size: 12px">Shared across brands</span>
+<h1 style="margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.03em">References <span style="font-size: 15px; font-weight: 500; color: #6B7080; font-family: 'Geist Mono', monospace">86</span></h1>
+</div>
+<button type="button" class="cta" style="height: 40px; padding: 0 16px; border-radius: 12px; border: 0; background: #FF6B2C; color: #1A0E08; font-weight: 600; display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg>Upload references</button>
+</header>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<button type="button" style="height: 32px; padding: 0 12px; border-radius: 10px; border: 0; background: #16181D; color: #FFFFFF; font-weight: 500">All 86</button>
+<button type="button" class="soft" style="height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #3D414C">Skincare 24</button>
+<button type="button" class="soft" style="height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #3D414C">Home 19</button>
+<button type="button" class="soft" style="height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #3D414C">Fragrance 14</button>
+<button type="button" class="soft" style="height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #3D414C">Jewelry 21</button>
+<button type="button" class="soft" style="height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #3D414C">Untagged 8</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; align-content: start">
+<sc-for list="{{refs}}" as="r" hint-placeholder-count="10">
+<button type="button" aria-pressed="{{r.selected}}" aria-label="{{r.title}}" style="{{r.card}}">
+<span style="position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden">
+<dc-import name="Shot" shot="{{r.shot}}" hint-size="100%,100%"></dc-import>
+<span style="{{r.statusStyle}}">{{r.status}}</span>
+</span>
+<span style="display: flex; flex-direction: column; padding: 8px 4px 2px; text-align: start"><span style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.title}}</span><span style="font-size: 12px; color: #6B7080">{{r.cat}} · used {{r.used}}×</span></span>
+</button>
+</sc-for>
+</div>
+</main>
+
+<aside aria-label="Style recipe" style="flex: 0 0 380px; box-sizing: border-box; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); display: flex; flex-direction: column">
+<div style="padding: 16px; display: flex; gap: 12px; align-items: center; border-bottom: 1px solid #ECEEF2">
+<span style="width: 56px; height: 70px; border-radius: 10px; overflow: hidden; flex: 0 0 auto"><dc-import name="Shot" shot="{{sel.shot}}" hint-size="100%,100%"></dc-import></span>
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0"><span style="font-weight: 600; font-size: 15px">{{sel.title}}</span><span style="font-size: 12px; color: #6B7080">Style recipe · edited by you · v3</span></span>
+</div>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 14px; flex: 1">
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Categories</span>
+<span style="display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 12px; border: 1px solid #E3E5EB"><span style="height: 26px; padding: 0 8px; border-radius: 7px; background: #F2F3F6; display: inline-flex; align-items: center; gap: 6px">Skincare <span aria-hidden="true" style="color: #6B7080">×</span></span><span style="height: 26px; padding: 0 8px; border-radius: 7px; background: #F2F3F6; display: inline-flex; align-items: center; gap: 6px">Fragrance <span aria-hidden="true" style="color: #6B7080">×</span></span><input type="text" placeholder="Add…" style="flex: 1; min-width: 60px; border: 0; font: inherit; outline: none"></span>
+</label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Shot type</span><select style="height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; font: inherit; color: #16181D"><option>On plinth</option><option>Held in hand</option><option>Flat lay</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Camera angle</span><select style="height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; font: inherit; color: #16181D"><option>Eye level, 15°</option><option>Top down</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Lighting</span><select style="height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; font: inherit; color: #16181D"><option>Window, soft, left</option><option>Hard sun</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Framing</span><select style="height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; font: inherit; color: #16181D"><option>Centered, 40% fill</option><option>Rule of thirds</option></select></label>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Extracted palette <span style="font-weight: 400; color: #6B7080">· recolored to brand at generation</span></span>
+<div style="display: flex; gap: 6px"><span style="flex: 1; height: 32px; border-radius: 8px; background: #E9DED3"></span><span style="flex: 1; height: 32px; border-radius: 8px; background: #D8C7B6"></span><span style="flex: 1; height: 32px; border-radius: 8px; background: #F3ECE4; box-shadow: inset 0 0 0 1px #ECEEF2"></span><span style="flex: 1; height: 32px; border-radius: 8px; background: #8C7663"></span><span style="flex: 1; height: 32px; border-radius: 8px; background: #2B2522"></span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Mood</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><span style="height: 26px; padding: 0 10px; border-radius: 20px; background: #FFF0E8; color: #8A300A; display: inline-flex; align-items: center">calm</span><span style="height: 26px; padding: 0 10px; border-radius: 20px; background: #FFF0E8; color: #8A300A; display: inline-flex; align-items: center">mineral</span><span style="height: 26px; padding: 0 10px; border-radius: 20px; background: #FFF0E8; color: #8A300A; display: inline-flex; align-items: center">morning light</span><button type="button" class="soft" style="height: 26px; padding: 0 10px; border-radius: 20px; border: 1px dashed #C9CDD6; background: #FFFFFF; color: #5B606E">+ Add</button></div>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Props &amp; composition notes</span><textarea rows="3" style="resize: vertical; padding: 10px 12px; border-radius: 10px; border: 1px solid #E3E5EB; font: inherit; color: #16181D; line-height: 1.5">Travertine plinth, single product, long soft shadow falling right, a sprig of dried grass at the back edge.</textarea></label>
+</div>
+<div style="padding: 14px 16px; border-top: 1px solid #ECEEF2; display: flex; gap: 8px; align-items: center">
+<button type="button" class="soft" style="height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #16181D; font-weight: 500; display: flex; flex-direction: column; justify-content: center; line-height: 1.1; text-align: start">Re-extract<span style="font-size: 11px; color: #3730A3">Credits · ≈ $0.01</span></button>
+<button type="button" style="margin-inline-start: auto; height: 40px; padding: 0 18px; border-radius: 12px; border: 0; background: #16181D; color: #FFFFFF; font-weight: 600">Save recipe</button>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"rtl":{"editor":"boolean","default":false,"section":"Preview"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+renderVals() {
+const S = (shape, bg, floor, plinth, fg, cap) => ({ shape, bg, floor, plinth, fg, cap });
+const list = [
+['Stone plinth, window light', 'Skincare', 14, 'Ready', S('bottle', '#E9DED3', '#D8C7B6', '#F3ECE4', '#8C7663', '#2B2522')],
+['Dusk gradient, hard light', 'Fragrance', 9, 'Ready', S('bottle', '#2F3A4A', '#232C39', '#46546A', '#9AA7BA', '#141414')],
+['Morning table, soft shadow', 'Home', 11, 'Ready', S('mug', '#DCE3D6', '#C4CFBC', '#EEF1EA', '#B7C2B1', '#2B2522')],
+['Silk drape, macro', 'Jewelry', 7, 'Ready', S('ring', '#EADBD5', '#DCC6BE', '#F6EEEB', '#BFA79C', '#FFFFFF')],
+['Terrazzo, top light', 'Skincare', 6, 'Ready', S('jar', '#F0E6DA', '#E2D3C2', '#FAF5EF', '#E5D8C8', '#B08A63')],
+['Poolside, hard shadow', 'Skincare', 4, 'Ready', S('tube', '#BFE0E6', '#9FCBD3', '#E6F3F5', '#E6EEF0', '#7FA9B2')],
+['Black velvet, spotlight', 'Jewelry', 5, 'Ready', S('ring', '#26242A', '#1B1A1E', '#3A3740', '#6A6570', '#111111')],
+['Linen backdrop, warm', 'Home', 8, 'Ready', S('candle', '#E5D9C7', '#D3C3AC', '#F2EADF', '#EFE6D8', '#A89279')],
+['Shelf vignette', 'Home', 0, 'Extracting', S('candle', '#EAD7BE', '#D9C09F', '#F5ECDD', '#E7D6BF', '#8C6A45')],
+['Water ripple, caustics', 'Skincare', 0, 'Extracting', S('bottle', '#CFE1EA', '#B3CEDB', '#EAF2F6', '#A9C2CF', '#6E8B99')]
+];
+const refs = list.map(([title, cat, used, status, shot], i) => {
+const selected = i === 0;
+return {
+title, cat, used, status, shot, selected,
+card: 'all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; padding: 6px; border-radius: 16px; background: ' + (selected ? '#FFF6F1' : '#FFFFFF') + '; box-shadow: ' + (selected ? '0 0 0 2px #FF6B2C' : '0 0 0 1px #ECEEF2'),
+statusStyle: 'position: absolute; inset-block-start: 8px; inset-inline-start: 8px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; ' + (status === 'Ready' ? 'background: rgba(231,246,236,0.94); color: #166534' : 'background: rgba(238,240,255,0.94); color: #3730A3')
+};
+});
+return { dir: this.props.rtl ? 'rtl' : 'ltr', refs, sel: refs[0] };
+}
+}
+</script>
+</body>
+</html>

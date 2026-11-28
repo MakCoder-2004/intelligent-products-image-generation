@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Product shot placeholder</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 100%; height: 100%; min-height: 100%; display: block; line-height: 0; background: {{s.bg}}">
+<svg viewBox="0 0 200 250" preserveAspectRatio="xMidYMid slice" style="width: 100%; height: 100%; display: block" role="img" aria-label="{{label}}">
+<rect x="0" y="0" width="200" height="250" fill="{{s.bg}}"></rect>
+<rect x="118" y="-10" width="46" height="190" fill="#FFFFFF" opacity="0.18" transform="rotate(18 140 80)"></rect>
+<rect x="0" y="176" width="200" height="74" fill="{{s.floor}}"></rect>
+<ellipse cx="104" cy="194" rx="62" ry="7" fill="#000000" opacity="0.10"></ellipse>
+<rect x="52" y="152" width="96" height="40" fill="{{s.plinth}}"></rect>
+<ellipse cx="100" cy="152" rx="48" ry="6" fill="{{s.plinth}}"></ellipse>
+<ellipse cx="100" cy="152" rx="48" ry="6" fill="#FFFFFF" opacity="0.35"></ellipse>
+<sc-if value="{{isBottle}}" hint-placeholder-val="{{ true }}">
+<rect x="78" y="80" width="44" height="72" rx="9" fill="{{s.fg}}"></rect>
+<rect x="84" y="86" width="8" height="56" rx="4" fill="#FFFFFF" opacity="0.25"></rect>
+<rect x="92" y="66" width="16" height="16" fill="{{s.fg}}"></rect>
+<rect x="88" y="48" width="24" height="20" rx="3" fill="{{s.cap}}"></rect>
+<rect x="86" y="112" width="28" height="14" rx="1" fill="#FFFFFF" opacity="0.55"></rect>
+</sc-if>
+<sc-if value="{{isJar}}" hint-placeholder-val="{{ false }}">
+<rect x="68" y="106" width="64" height="46" rx="12" fill="{{s.fg}}"></rect>
+<rect x="66" y="94" width="68" height="16" rx="4" fill="{{s.cap}}"></rect>
+<rect x="76" y="114" width="8" height="30" rx="4" fill="#FFFFFF" opacity="0.25"></rect>
+</sc-if>
+<sc-if value="{{isTube}}" hint-placeholder-val="{{ false }}">
+<polygon points="80,66 120,66 114,138 86,138" fill="{{s.fg}}"></polygon>
+<rect x="78" y="62" width="44" height="6" fill="{{s.fg}}"></rect>
+<rect x="88" y="138" width="24" height="14" rx="2" fill="{{s.cap}}"></rect>
+<rect x="88" y="74" width="6" height="56" rx="3" fill="#FFFFFF" opacity="0.25"></rect>
+</sc-if>
+<sc-if value="{{isMug}}" hint-placeholder-val="{{ false }}">
+<circle cx="126" cy="124" r="13" fill="none" stroke="{{s.fg}}" stroke-width="7"></circle>
+<rect x="70" y="98" width="52" height="54" rx="7" fill="{{s.fg}}"></rect>
+<rect x="76" y="104" width="7" height="42" rx="3" fill="#FFFFFF" opacity="0.22"></rect>
+<path d="M88 92 q4 -8 0 -16 M100 92 q4 -8 0 -16" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.6"></path>
+</sc-if>
+<sc-if value="{{isRing}}" hint-placeholder-val="{{ false }}">
+<circle cx="100" cy="128" r="21" fill="none" stroke="{{s.fg}}" stroke-width="6"></circle>
+<circle cx="100" cy="128" r="21" fill="none" stroke="#FFFFFF" stroke-width="1.5" opacity="0.45"></circle>
+<polygon points="100,96 110,106 100,114 90,106" fill="{{s.cap}}"></polygon>
+<polygon points="100,96 104,106 100,114" fill="#FFFFFF" opacity="0.4"></polygon>
+</sc-if>
+<sc-if value="{{isCandle}}" hint-placeholder-val="{{ false }}">
+<rect x="72" y="96" width="56" height="56" rx="5" fill="{{s.fg}}"></rect>
+<rect x="72" y="116" width="56" height="16" fill="{{s.cap}}" opacity="0.9"></rect>
+<line x1="100" y1="96" x2="100" y2="86" stroke="#2B2522" stroke-width="2"></line>
+<ellipse cx="100" cy="80" rx="4" ry="7" fill="#FFC35A"></ellipse>
+</sc-if>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"shot":{"editor":null},"$preview":{"width":200,"height":250}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.props.shot ?? { shape: 'bottle', bg: '#E9DED3', floor: '#D8C7B6', plinth: '#F3ECE4', fg: '#C98B5E', cap: '#2B2522' };
+return {
+s,
+label: 'Staged product shot: ' + s.shape,
+isBottle: s.shape === 'bottle',
+isJar: s.shape === 'jar',
+isTube: s.shape === 'tube',
+isMug: s.shape === 'mug',
+isRing: s.shape === 'ring',
+isCandle: s.shape === 'candle'
+};
+}
+}
+</script>
+</body>
+</html>

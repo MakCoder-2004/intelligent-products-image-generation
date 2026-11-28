@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Canvas editor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEEF2}
+a{color:#B4410F}a:hover{color:#8A300A}
+.ss button{font-family:inherit;cursor:pointer}
+.ss button:focus-visible,.ss a:focus-visible,.ss input:focus-visible,.ss select:focus-visible,.ss textarea:focus-visible{outline:2px solid #FF6B2C;outline-offset:2px}
+.ss .soft:hover{background:#F2F3F6}
+.ss .tool:hover{background:#F2F3F6;color:#16181D}
+.ss .layer:hover{background:#F6F7F9}
+.ss input[type=range]{width:100%;accent-color:#FF6B2C;margin:0}
+.ss .cta:hover{background:#FF7D45}
+</style>
+</helmet>
+<div class="ss" dir="{{dir}}" style="min-height: 960px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 12px; background: #ECEEF2; color: #16181D; font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 1.45">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06)">
+<a href="SoftStudio.dc.html" aria-label="Back to review" class="soft" style="width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #16181D"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<span style="display: flex; flex-direction: column"><span style="font-weight: 600">Hydra Serum 30 ml · Variant 1</span><span style="font-size: 12px; color: #6B7080">Spring catalogue · saved 2 s ago · version 4</span></span>
+<span style="width: 1px; height: 28px; background: #ECEEF2; margin: 0 6px"></span>
+<button type="button" class="soft" aria-label="Undo" style="width: 36px; height: 36px; border-radius: 10px; border: 0; background: transparent; color: #16181D; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3"></path></svg></button>
+<button type="button" class="soft" aria-label="Redo" style="width: 36px; height: 36px; border-radius: 10px; border: 0; background: transparent; color: #16181D; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 14l5-5-5-5M20 9H9a5 5 0 000 10h3"></path></svg></button>
+<button type="button" class="soft" style="height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #16181D; font-weight: 500">History</button>
+<div style="margin-inline-start: auto; display: flex; align-items: center; gap: 8px">
+<label style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 10px; background: #F2F3F6"><span style="font-size: 12px; color: #5B606E">Size</span><select style="border: 0; background: transparent; font: inherit; font-weight: 500; color: #16181D"><option>4:5 · 1080 × 1350</option><option>1:1 · 1080 × 1080</option><option>9:16 · 1080 × 1920</option><option>Custom…</option></select></label>
+<span style="display: flex; align-items: center; height: 36px; border-radius: 10px; background: #F2F3F6; padding: 0 4px"><button type="button" aria-label="Zoom out" style="width: 28px; height: 28px; border: 0; background: transparent; font-size: 16px; color: #16181D">−</button><span style="font-family: 'Geist Mono', monospace; font-size: 12px; width: 44px; text-align: center">40%</span><button type="button" aria-label="Zoom in" style="width: 28px; height: 28px; border: 0; background: transparent; font-size: 16px; color: #16181D">+</button></span>
+<button type="button" class="soft" style="height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #16181D; font-weight: 500">Save as template</button>
+<button type="button" class="cta" style="height: 36px; padding: 0 16px; border-radius: 10px; border: 0; background: #FF6B2C; color: #1A0E08; font-weight: 600">Export</button>
+</div>
+</header>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch">
+<nav aria-label="Tools" style="flex: 0 0 72px; box-sizing: border-box; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 10px 6px; display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{tools}}" as="t" hint-placeholder-count="7">
+<button type="button" class="tool" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}"><span style="font-size: 18px; line-height: 1" aria-hidden="true">{{t.glyph}}</span><span style="font-size: 11px; font-weight: 500">{{t.label}}</span></button>
+</sc-for>
+</nav>
+
+<aside aria-label="Tool panel" style="flex: 0 0 272px; box-sizing: border-box; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">{{panelTitle}}</h2>
+<sc-if value="{{isAdjust}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<sc-for list="{{sliders}}" as="s" hint-placeholder-count="8">
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between; font-size: 12px"><span style="font-weight: 500; color: #3D414C">{{s.name}}</span><span style="font-family: 'Geist Mono', monospace; color: #5B606E">{{s.v}}</span></span><input type="range" min="-100" max="100" value="{{s.v}}"></label>
+</sc-for>
+<button type="button" class="soft" style="height: 36px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #16181D; font-weight: 500">Reset adjustments</button>
+</div>
+</sc-if>
+<sc-if value="{{isText}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<button type="button" class="soft" style="height: 56px; border-radius: 12px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #2E5E4E; font-family: Fraunces, serif; font-size: 24px; font-weight: 500; text-align: start; padding: 0 14px">Heading</button>
+<button type="button" class="soft" style="height: 44px; border-radius: 12px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #16181D; font-size: 15px; font-weight: 500; text-align: start; padding: 0 14px">Subheading</button>
+<button type="button" class="soft" style="height: 44px; border-radius: 12px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #16181D; text-align: start; padding: 0 14px; display: flex; align-items: center; gap: 8px"><span style="padding: 2px 10px; border-radius: 20px; background: #C8643B; color: #FFFFFF; font-weight: 600; font-size: 12px">[PRICE]</span>Price badge</button>
+<button type="button" class="soft" dir="rtl" style="height: 44px; border-radius: 12px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #16181D; font-size: 15px; font-weight: 500; text-align: start; padding: 0 14px">عنوان عربي</button>
+<span style="font-size: 12px; color: #6B7080; padding-top: 6px">Brand presets from Kite &amp; Co. Fonts: Fraunces, Geist, Noto Kufi Arabic.</span>
+</div>
+</sc-if>
+<sc-if value="{{isAi}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div role="radiogroup" aria-label="Edit area" style="display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: #F2F3F6"><button type="button" role="radio" aria-checked="true" style="flex: 1; height: 32px; border-radius: 9px; border: 0; background: #FFFFFF; box-shadow: 0 1px 3px rgba(22,24,29,0.12); font-weight: 500; color: #16181D">Whole image</button><button type="button" role="radio" aria-checked="false" style="flex: 1; height: 32px; border-radius: 9px; border: 0; background: transparent; color: #5B606E; font-weight: 500">Brush mask</button></div>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Describe the change</span><textarea rows="4" style="resize: vertical; padding: 10px 12px; border-radius: 12px; border: 1px solid #E3E5EB; font: inherit; color: #16181D">Warmer late-afternoon light from the left, longer shadow.</textarea></label>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><button type="button" class="soft" style="height: 28px; padding: 0 10px; border-radius: 20px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #3D414C; font-size: 12px">Relight</button><button type="button" class="soft" style="height: 28px; padding: 0 10px; border-radius: 20px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #3D414C; font-size: 12px">Remove object</button><button type="button" class="soft" style="height: 28px; padding: 0 10px; border-radius: 20px; border: 1px solid #E3E5EB; background: #FFFFFF; color: #3D414C; font-size: 12px">Extend background</button></div>
+<div style="padding: 10px 12px; border-radius: 12px; background: #EEF0FF; color: #26217A; font-size: 12px">Runs on <b style="font-weight: 600">Credits</b> · ≈ $0.19. Product stays locked; result is QC-checked and saved as a new version.</div>
+<button type="button" class="cta" style="height: 40px; border-radius: 12px; border: 0; background: #FF6B2C; color: #1A0E08; font-weight: 600">Generate edit</button>
+</div>
+</sc-if>
+<sc-if value="{{isOther}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<span style="aspect-ratio: 1 / 1; border-radius: 12px; background: #F6F7F9"></span><span style="aspect-ratio: 1 / 1; border-radius: 12px; background: #F6F7F9"></span><span style="aspect-ratio: 1 / 1; border-radius: 12px; background: #F6F7F9"></span><span style="aspect-ratio: 1 / 1; border-radius: 12px; background: #F6F7F9"></span>
+</div>
+</sc-if>
+</aside>
+
+<section aria-label="Canvas" style="flex: 999 1 420px; min-width: 0; border-radius: 20px; background: #E3E5EB; display: flex; align-items: center; justify-content: center; padding: 32px; box-sizing: border-box; position: relative; background-image: radial-gradient(#D3D6DE 1px, transparent 1px); background-size: 16px 16px">
+<div style="position: relative; width: 432px; aspect-ratio: 4 / 5; box-shadow: 0 24px 48px -16px rgba(22,24,29,0.35)">
+<div style="position: absolute; inset: 0; overflow: hidden; filter: brightness(1.04) contrast(1.06) saturate(1.05)"><dc-import name="Shot" shot="{{shot}}" hint-size="100%,100%"></dc-import></div>
+<span style="position: absolute; inset-block-start: 36px; inset-inline-start: 32px; font-family: Fraunces, serif; font-size: 44px; font-weight: 500; color: #2E5E4E; line-height: 1; letter-spacing: -0.01em">New season</span>
+<span style="position: absolute; inset-block-start: 26px; inset-inline-start: 22px; width: 268px; height: 64px; border: 1.5px solid #FF6B2C; box-sizing: border-box"></span>
+<span style="position: absolute; inset-block-start: 21px; inset-inline-start: 17px; width: 10px; height: 10px; background: #FFFFFF; border: 1.5px solid #FF6B2C; box-sizing: border-box"></span>
+<span style="position: absolute; inset-block-start: 21px; inset-inline-start: 285px; width: 10px; height: 10px; background: #FFFFFF; border: 1.5px solid #FF6B2C; box-sizing: border-box"></span>
+<span style="position: absolute; inset-block-start: 85px; inset-inline-start: 17px; width: 10px; height: 10px; background: #FFFFFF; border: 1.5px solid #FF6B2C; box-sizing: border-box"></span>
+<span style="position: absolute; inset-block-start: 85px; inset-inline-start: 285px; width: 10px; height: 10px; background: #FFFFFF; border: 1.5px solid #FF6B2C; box-sizing: border-box"></span>
+<span style="position: absolute; inset-block-start: 96px; inset-inline-start: 22px; padding: 2px 8px; border-radius: 6px; background: #FF6B2C; color: #1A0E08; font-size: 11px; font-weight: 600; font-family: 'Geist Mono', monospace">268 × 64</span>
+<span style="position: absolute; inset-block-end: 28px; inset-inline-end: 28px; padding: 6px 14px; border-radius: 20px; background: #C8643B; color: #FFFFFF; font-size: 15px; font-weight: 600">[PRICE]</span>
+<span style="position: absolute; inset-block-end: 30px; inset-inline-start: 32px; font-family: Fraunces, serif; font-weight: 600; font-size: 18px; color: #2E5E4E">K&amp;</span>
+<span style="position: absolute; inset: 8%; border: 1px dashed rgba(255,107,44,0.5); pointer-events: none"></span>
+</div>
+<span style="position: absolute; inset-block-end: 14px; inset-inline-start: 16px; font-size: 12px; color: #5B606E; display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 0; border-top: 1px dashed #FF6B2C"></span>Safe area · product is never covered</span>
+</section>
+
+<aside aria-label="Properties and layers" style="flex: 0 0 272px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+<div style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Text</h2>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Font</span><select style="height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; font: inherit; color: #16181D"><option>Fraunces · Brand heading</option><option>Geist</option><option>Noto Kufi Arabic</option></select></label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Size</span><input type="text" value="110" style="height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid #E3E5EB; font: inherit; font-family: 'Geist Mono', monospace; color: #16181D"></label>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Weight</span><select style="height: 38px; padding: 0 8px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; font: inherit; color: #16181D"><option>Medium</option><option>Semibold</option></select></label>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Color</span>
+<div style="display: flex; gap: 6px"><button type="button" aria-label="Primary #2E5E4E" style="width: 32px; height: 32px; border-radius: 10px; border: 0; background: #2E5E4E; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px #FF6B2C"></button><button type="button" aria-label="Secondary #D9C4A6" style="width: 32px; height: 32px; border-radius: 10px; border: 0; background: #D9C4A6"></button><button type="button" aria-label="Neutral #F2EEE8" style="width: 32px; height: 32px; border-radius: 10px; border: 0; background: #F2EEE8; box-shadow: inset 0 0 0 1px #E3E5EB"></button><button type="button" aria-label="Accent #C8643B" style="width: 32px; height: 32px; border-radius: 10px; border: 0; background: #C8643B"></button><button type="button" aria-label="Custom color" class="soft" style="width: 32px; height: 32px; border-radius: 10px; border: 1px dashed #C9CDD6; background: #FFFFFF; color: #5B606E">+</button></div>
+</div>
+<div role="group" aria-label="Alignment" style="display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: #F2F3F6"><button type="button" aria-label="Align start" aria-pressed="true" style="flex: 1; height: 30px; border-radius: 9px; border: 0; background: #FFFFFF; box-shadow: 0 1px 3px rgba(22,24,29,0.12); color: #16181D">⇤</button><button type="button" aria-label="Align center" aria-pressed="false" style="flex: 1; height: 30px; border-radius: 9px; border: 0; background: transparent; color: #5B606E">↔</button><button type="button" aria-label="Align end" aria-pressed="false" style="flex: 1; height: 30px; border-radius: 9px; border: 0; background: transparent; color: #5B606E">⇥</button></div>
+</div>
+<div style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 16px 10px; display: flex; flex-direction: column; gap: 2px; flex: 1">
+<h2 style="margin: 0 6px 8px; font-size: 15px; font-weight: 600">Layers</h2>
+<sc-for list="{{layers}}" as="l" hint-placeholder-count="5">
+<button type="button" class="layer" style="{{l.style}}"><span style="width: 28px; height: 28px; border-radius: 8px; background: #F2F3F6; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #3D414C" aria-hidden="true">{{l.icon}}</span><span style="flex: 1; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{l.name}}</span><span style="font-size: 11px; color: #6B7080">{{l.meta}}</span></button>
+</sc-for>
+</div>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"rtl":{"editor":"boolean","default":false,"section":"Preview"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { tool: 'adjust' };
+}
+renderVals() {
+const cur = this.state.tool;
+const defs = [['templates', '▦', 'Templates'], ['text', 'T', 'Text'], ['elements', '◇', 'Elements'], ['adjust', '◐', 'Adjust'], ['effects', '✦', 'Light FX'], ['ai', '✧', 'AI edit'], ['resize', '⤢', 'Resize']];
+const tools = defs.map(([k, glyph, label]) => {
+const on = k === cur;
+return { glyph, label, on, pick: () => this.setState({ tool: k }), style: 'width: 60px; height: 60px; border-radius: 14px; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: ' + (on ? '#FFF0E8' : 'transparent') + '; color: ' + (on ? '#B4410F' : '#5B606E') };
+});
+const titles = { templates: 'Brand templates', text: 'Text', elements: 'Elements', adjust: 'Adjust image', effects: 'Light effects', ai: 'AI edit', resize: 'Resize' };
+const sliders = [['Exposure', 8], ['Brightness', 4], ['Contrast', 12], ['Highlights', -10], ['Shadows', 18], ['Warmth', 14], ['Saturation', 5], ['Vignette', 20]].map(([name, v]) => ({ name, v }));
+const layer = (icon, name, meta, sel) => ({ icon, name, meta, style: 'all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 10px' + (sel ? '; background: #FFF0E8; box-shadow: inset 0 0 0 1px #FFD3BE' : '') });
+return {
+dir: this.props.rtl ? 'rtl' : 'ltr',
+tools, panelTitle: titles[cur], sliders,
+isAdjust: cur === 'adjust', isText: cur === 'text', isAi: cur === 'ai',
+isOther: !['adjust', 'text', 'ai'].includes(cur),
+shot: { shape: 'bottle', bg: '#F2EEE8', floor: '#D9C4A6', plinth: '#FFFFFF', fg: '#C98B5E', cap: '#2B2522' },
+layers: [layer('T', 'New season', 'Text', true), layer('$', 'Price badge', 'Text', false), layer('K', 'Logo', 'SVG', false), layer('✦', 'Window light', 'Screen 30%', false), layer('▣', 'Generated image', 'Locked', false)]
+};
+}
+}
+</script>
+</body>
+</html>

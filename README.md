@@ -5,7 +5,7 @@ An AI pipeline that turns plain jewelry product photos into on-brand Instagram s
 **Status:** planning. No code yet.
 
 - 📄 Full plan: [docs/PLAN.md](docs/PLAN.md)
-- 🗂️ Work tracking: milestones **M0 to M5**, each with an epic issue that links to its tickets.
+- 🗂️ Work tracking: milestones **M0 to M6**, each with an epic issue that links to its tickets.
 
 ## At a glance
 
@@ -13,4 +13,5 @@ An AI pipeline that turns plain jewelry product photos into on-brand Instagram s
 - **Image providers:** OpenAI (credits) and Codex CLI. Chosen per batch with automatic fallback, and each image shows which one made it.
 - **Vision (recipes, categories, QC):** selectable provider
 - **UI:** bilingual Arabic / English with RTL
+- **Canvas editor:** Canva-style finishing for any generated image (text, fonts, lighting, effects, AI edits, resize, brand templates applied to whole batches)
 - **Categories:** خاتم · خلخال · انسيال · Hand Chain · اسوره · سلسله · سلسله احجار طبيعيه · Brooch

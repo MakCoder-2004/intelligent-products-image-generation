@@ -28,7 +28,7 @@ Turn plain product photos of jewelry (1,000+ products, usually one phone photo e
 | Variants | Configurable **per batch** (1–6, default 4). |
 | Output format | **Instagram feed 4:5** only (more formats later). |
 | Review | **Every image needs human approval** before export. |
-| Text/logo overlays | **Later phase.** |
+| Canvas editor | **Canva-style editor** for any generated image (its own milestone after Review): text & fonts, image adjustments and light sliders, light-effect overlays, shapes/logo/stickers, AI edits & relighting, free resize, brand templates applied to whole batches. Replaces the old "text/logo overlays" idea. |
 
 ## 3. Generation approach: reference-guided re-staging
 
@@ -79,6 +79,7 @@ apps/worker     Node worker: pg-boss consumers, provider calls, image post-proce
 packages/core   Domain types, zod schemas (recipes, QC results), prompt templates, planner
 packages/db     Schema, migrations, data access
 packages/providers  ImageProvider / VisionProvider interfaces + OpenAI and Codex CLI adapters
+packages/canvas     Canvas document schema + shared Konva renderer (browser editor and server export)
 docker-compose.yml  Postgres + MinIO (+ bucket init)
 ```
 
@@ -93,6 +94,9 @@ docker-compose.yml  Postgres + MinIO (+ bucket init)
 - **Attempt**: variant, provider (`openai` | `codex`), model, estimated cost, duration, error, output
 - **SpendLedger**: every paid call; per-provider budget caps
 - **ReviewDecision**: approve / reject + reason / regenerate request
+- **CanvasDesign**: variant, canvas size, current version; **DesignVersion**: versioned document JSON (base image ref, layers, adjustments, effects), author, created_at
+- **DesignTemplate**: brand, name, document JSON with placeholders and safe areas
+- **FontAsset / ElementAsset**: brand or global fonts, stickers, light-effect overlays
 
 ### Provider fallback rules
 
@@ -114,7 +118,32 @@ docker-compose.yml  Postgres + MinIO (+ bucket init)
 | سلسله احجار طبيعيه | Natural-stone necklace | On neck, natural props (raw stones, wood, botanicals), flat lay |
 | Brooch | Brooch | On lapel / blazer / scarf, close-up on fabric, on plinth |
 
-## 6. Phases (milestones)
+## 6. Canvas editor
+
+Any generated image (approved or not) can be opened in a Canva-style canvas to finish it professionally. Editing never changes the image's approval state.
+
+### Decisions
+
+| Topic | Decision |
+|---|---|
+| Engine | **Konva (react-konva)**: free, open source; we build the editor UI. |
+| Document model | **Non-destructive**: the original image is kept; a design is versioned JSON (layers, adjustments, effects) with autosave, undo/redo and version history. |
+| Rendering | The same document renders in the browser (editing) and on the server/worker (export, apply-to-batch), so outputs match. |
+| Export | Uses the **latest edited version**; the original stays available (export or revert). |
+| Sizes | **Free resize**: 4:5, 1:1, 9:16 or custom. Resize modes: crop/reposition, fit with background (color/blur), or AI extend. Layer positions are stored relatively so they reflow. |
+| Fonts | Brand-kit fonts, a curated locally bundled set of Arabic + Latin Google Fonts, and one-off uploads from the editor. Full Arabic shaping and RTL / mixed-direction text. |
+| AI edits | **Prompt + optional mask brush**, including AI relighting. Runs through the selected provider (credits or Codex). The result becomes a new version, goes through product-fidelity QC, and shows the Credits/Codex badge and cost in the spend ledger. |
+| Templates | Save a design as a **brand template** (text styles, logo, adjustments, effects, placeholders like price/SKU) and **apply it to a whole batch or selection**; then tweak images individually. |
+
+### v1 tools
+
+- **Text:** font, size, color (brand swatches + picker), weight, alignment, line height, letter spacing, opacity, shadow, outline, gradient fill, curved text; brand text presets (heading / subheading / price).
+- **Image adjustments:** exposure, brightness, contrast, highlights, shadows, warmth, saturation, vignette; crop / rotate / flip.
+- **Light effects:** glow, sparkle on stones, light leaks, window / leaf shadow overlays with blend modes.
+- **Elements:** shapes, lines, frames, brand logo, uploaded PNG/SVG stickers, bilingual price / CTA / "New" / "Sale" badges.
+- **Workspace:** layers panel (reorder, lock, hide, group), snapping guides, align / distribute, zoom / pan, keyboard shortcuts (undo/redo, duplicate, nudge, delete, zoom).
+
+## 7. Phases (milestones)
 
 | Milestone | Outcome |
 |---|---|
@@ -123,9 +152,10 @@ docker-compose.yml  Postgres + MinIO (+ bucket init)
 | **M2 · Brands & References** | Multi-brand design systems, category shot rules, reference library with editable style recipes. |
 | **M3 · Products & Generation** | Bulk product upload, AI category suggestion + confirm, planner, prompts, batch setup, generation worker with fallback, QC, provenance, live progress. |
 | **M4 · Review & Export** | Review grid, reject/regenerate, ZIP export, spend & usage dashboard. |
-| **M5 · Later** | Text/logo overlays, auth, hosting, e-commerce integration, more output formats. |
+| **M5 · Canvas Editor** | Canva-style editor for any generated image: text & fonts, adjustments & lighting, effects, elements, AI edits, resize, versions, brand templates applied to batches, matching server-side export. |
+| **M6 · Later** | Auth, hosting, e-commerce integration, native generation of more output formats. |
 
-## 7. Risks
+## 8. Risks
 
 | Risk | Mitigation |
 |---|---|
@@ -136,8 +166,11 @@ docker-compose.yml  Postgres + MinIO (+ bucket init)
 | $100 credit runs out mid-batch | Spend ledger + cap + automatic fallback to Codex, visible per image |
 | Codex CLI is slow or rate-limited | Low per-provider concurrency, resumable jobs, progress page |
 | Pricing changes | Model IDs and per-image cost estimates live in config |
+| Browser and server renders of a canvas design differ (fonts, filters, Arabic shaping) | One render module used by both; fonts registered on the server; visual regression tests on sample designs |
+| A template covers the jewelry when applied to a batch | Templates define safe areas; product bounding box from vision is used to avoid placing layers over the piece; per-image review after apply |
+| AI edits alter the product | AI edits go through the same product-fidelity QC and create a new version that can be reverted |
 
-## 8. Open questions
+## 9. Open questions
 
 - What exactly does the $100 credit cover: an API key, or ChatGPT/Codex usage? (Spike #1)
 - Exact OpenAI image model, sizes supported for 4:5, and cost per image. (Spike #1)

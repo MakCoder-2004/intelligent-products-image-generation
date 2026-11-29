@@ -1,0 +1,9 @@
+{
+  "name": "@ipig/providers",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@ipig/core": "workspace:*"
+  }
+}

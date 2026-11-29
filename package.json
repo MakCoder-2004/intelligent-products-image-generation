@@ -1,0 +1,31 @@
+{
+  "name": "intelligent-products-image-generation",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "corepack pnpm -r --parallel --filter \"./apps/*\" run dev",
+    "build": "corepack pnpm -r --filter \"./apps/*\" run build",
+    "lint": "eslint eslint.config.mjs apps packages tests playwright.config.ts vitest.config.ts",
+    "typecheck": "tsc --noEmit && corepack pnpm --filter @ipig/web run typecheck",
+    "test": "vitest run",
+    "verify": "corepack pnpm run lint && corepack pnpm run typecheck && corepack pnpm run test",
+    "test:e2e": "playwright test --project=chromium",
+    "verify:ui": "playwright test --project=chromium-headed --headed",
+    "seed:demo": "corepack pnpm --filter @ipig/worker run seed:demo"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@playwright/test": "^1.56.1",
+    "@types/node": "^24.0.0",
+    "eslint": "^9.39.1",
+    "prettier": "^3.6.2",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.0",
+    "vitest": "^4.0.0"
+  }
+}

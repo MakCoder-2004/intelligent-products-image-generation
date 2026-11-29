@@ -1,0 +1,16 @@
+{
+  "name": "@ipig/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx --env-file-if-exists=../../.env src/index.ts",
+    "build": "tsc",
+    "start": "node --env-file-if-exists=../../.env dist/index.js",
+    "seed:demo": "tsx --env-file-if-exists=../../.env scripts/seed-demo.ts"
+  },
+  "dependencies": {
+    "@ipig/core": "workspace:*",
+    "@ipig/db": "workspace:*",
+    "@ipig/providers": "workspace:*"
+  }
+}

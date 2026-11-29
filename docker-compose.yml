@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ipig}
+      POSTGRES_USER: ${POSTGRES_USER:-ipig}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ipig-local}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-ipig-local}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-ipig-local-secret}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio-data:/data
+
+  minio-init:
+    image: cgr.dev/chainguard/minio-client:latest
+    restart: on-failure
+    depends_on:
+      minio:
+        condition: service_started
+    environment:
+      MC_HOST_local: http://${S3_ACCESS_KEY:-ipig-local}:${S3_SECRET_KEY:-ipig-local-secret}@minio:9000
+    command: ["mb", "--ignore-existing", "local/${S3_BUCKET:-ipig}"]
+
+volumes:
+  postgres-data:
+  minio-data:

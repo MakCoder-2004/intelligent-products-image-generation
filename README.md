@@ -2,7 +2,7 @@
 
 An AI pipeline that turns plain jewelry product photos into on-brand Instagram showcase images (4:5). Each image follows a curated reference style and the brand's design system.
 
-**Status:** planning. No code yet.
+**Status:** foundation scaffold.
 
 - 📄 Full plan: [docs/PLAN.md](docs/PLAN.md)
 - 🤖 For AI agents (Codex, Claude, …): start with [AGENTS.md](AGENTS.md)
@@ -17,3 +17,20 @@ An AI pipeline that turns plain jewelry product photos into on-brand Instagram s
 - **UI:** bilingual Arabic / English with RTL
 - **Canvas editor:** Canva-style finishing for any generated image (text, fonts, lighting, effects, AI edits, resize, brand templates applied to whole batches)
 - **Categories:** خاتم · خلخال · انسيال · Hand Chain · اسوره · سلسله · سلسله احجار طبيعيه · Brooch
+
+## Local setup
+
+Install Node.js 24 or newer with Corepack, and Docker with Compose. From the repository root:
+
+```text
+docker compose up -d --wait
+cp .env.example .env
+corepack pnpm i
+corepack pnpm dev
+```
+
+In PowerShell, use `Copy-Item .env.example .env` to copy the environment file.
+
+- [Web app](http://localhost:3000)
+- [Postgres and storage status](http://localhost:3000/dev/health)
+- [MinIO console](http://localhost:9001), using the S3 credentials in `.env`

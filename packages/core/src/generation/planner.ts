@@ -123,7 +123,7 @@ export function planVariants(input: PlannerInput): VariantPlan {
         [
           ...(recipe.props ?? []),
           ...(recipe.recolorSlots ?? [])
-            .filter(({ kind }) => kind === "prop")
+            .filter(({ kind, status }) => kind === "prop" && (status === undefined || status === "observed"))
             .map(({ surface }) => surface),
         ],
         shotRule.preferredProps,

@@ -10,7 +10,8 @@
     "./jobs": "./src/jobs.ts",
     "./ledger": "./src/ledger.ts",
     "./migrations": "./src/migrations.ts",
-    "./product-queries": "./src/product-queries.ts"
+    "./product-queries": "./src/product-queries.ts",
+    "./reference-queries": "./src/reference-queries.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.750.0",

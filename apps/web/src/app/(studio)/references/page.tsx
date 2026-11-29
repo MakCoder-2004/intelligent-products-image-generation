@@ -1,5 +1,9 @@
-import { SectionPage } from "../section-page";
+import { ReferenceWorkspace, type ReferenceFilters } from "./reference-workspace";
 
-export default function ReferencesPage() {
-  return <SectionPage section="references" />;
+export default function ReferencesPage({
+  searchParams,
+}: {
+  searchParams: Promise<ReferenceFilters>;
+}) {
+  return <ReferenceWorkspace searchParams={searchParams} />;
 }

@@ -501,5 +501,115 @@
     "duplicateSku": "رمز المنتج مستخدم بالفعل لهذه العلامة التجارية.",
     "invalidDetails": "تحقّق من رمز المنتج والسمات. يجب أن يكون عدد الأحجار عددًا صحيحًا يساوي صفرًا أو أكثر.",
     "saveFailed": "تعذّر حفظ تغييرات المنتج."
+  },
+  "References": {
+    "title": "المراجع",
+    "brandScope": "العلامة التجارية المحددة",
+    "upload": "رفع المراجع",
+    "dropHint": "أفلت صور JPEG أو PNG أو WebP هنا. الحدّ {size} ميغابايت لكل صورة.",
+    "uploadProgress": "جارٍ رفع {done} من {total}",
+    "uploaded": "تم رفع {count} من الصور المرجعية",
+    "uploadErrors": {
+      "type": "اختر صورة بصيغة JPEG أو PNG أو WebP.",
+      "size": "اختر صورة لا يتجاوز حجمها {size} ميغابايت.",
+      "invalidImage": "تعذّرت قراءة الملف كصورة.",
+      "wrongBrand": "تغيّرت العلامة التجارية المحددة. أعد الرفع للعلامة الحالية.",
+      "uploadFailed": "تعذّر رفع الصورة. حاول مرة أخرى."
+    },
+    "filters": "تصفية المراجع",
+    "all": "الكل",
+    "untagged": "بلا فئة",
+    "shotFilter": "التصفية حسب نوع اللقطة",
+    "allShots": "كل أنواع اللقطات",
+    "noBrand": "أنشئ علامة تجارية أو اختر واحدة لرفع المراجع.",
+    "empty": "ارفع صورة مرجعية لبدء مكتبتك.",
+    "noMatches": "لا توجد مراجع تطابق عوامل التصفية.",
+    "image": "صورة مرجعية",
+    "openOriginal": "فتح الصورة المرجعية الأصلية",
+    "used": "استُخدمت {count} مرة",
+    "listSeparator": "، ",
+    "provider": "مزوّد تحليل الصور",
+    "providers": {
+      "openai": "الرصيد",
+      "codex": "Codex"
+    },
+    "statuses": {
+      "pending": "في قائمة الانتظار",
+      "running": "جارٍ الاستخراج",
+      "completed": "جاهزة",
+      "failed": "تعذّر الاستخراج"
+    },
+    "recipe": "وصفة الأسلوب",
+    "recipePending": "ستظهر الوصفة هنا بعد اكتمال الاستخراج.",
+    "extractionFailed": "اختر مزوّدًا وأعد محاولة الاستخراج.",
+    "archive": "أرشفة المرجع",
+    "retry": "إعادة المحاولة",
+    "reextract": "إعادة الاستخراج",
+    "save": "حفظ الوصفة",
+    "feedback": {
+      "saved": "تم حفظ الوصفة.",
+      "invalidRecipe": "تحقّق من الحقول المطلوبة وزاوية الكاميرا ثم أعد الحفظ.",
+      "saveFailed": "تعذّر حفظ الوصفة. حاول مرة أخرى.",
+      "queueFailed": "تعذّر جدولة الاستخراج. حاول مرة أخرى.",
+      "archiveFailed": "تعذّرت أرشفة المرجع. حاول مرة أخرى."
+    },
+    "slot": "السطح {number}",
+    "fieldErrors": {
+      "categories": "اختر الفئات من هذه القائمة فقط.",
+      "evidence": "صِف العلامة البصرية التي تدلّ على وجود هذا السطح في الصورة المرجعية."
+    },
+    "extractedPalette": "لوحة الألوان المستخرجة",
+    "paletteHint": "· تُطبّق ألوان العلامة التجارية عند التوليد",
+    "swatchLabel": "{surface} · {slot}",
+    "addSlot": "إضافة سطح",
+    "removeSlot": "إزالة السطح",
+    "extraDetails": "تفاصيل إضافية للمشهد",
+    "slotKinds": {
+      "background": "خلفية",
+      "fabric": "قماش",
+      "prop": "عنصر في المشهد"
+    },
+    "slotStatuses": {
+      "observed": "ظاهر",
+      "uncertain": "غير مؤكّد",
+      "absent": "غير موجود"
+    },
+    "paletteSlots": {
+      "primary": "أساسي",
+      "secondary": "ثانوي",
+      "neutral": "محايد",
+      "accent": "بارز"
+    },
+    "fields": {
+      "categories": "الفئات المناسبة",
+      "shotType": "نوع اللقطة",
+      "angle": "زاوية الكاميرا",
+      "elevation": "زاوية ارتفاع الكاميرا (°)",
+      "framing": "تأطير اللقطة",
+      "depthOfField": "عمق المجال",
+      "lighting": "الإضاءة",
+      "lightingDirection": "اتجاه الضوء",
+      "lightingQuality": "طبيعة الضوء",
+      "lightingTemperature": "درجة حرارة اللون",
+      "bodyPlacement": "الموضع على الجسم",
+      "pose": "الوضعية",
+      "surface": "السطح",
+      "scene": "المشهد",
+      "composition": "التكوين",
+      "props": "عناصر المشهد (عنصر في كل سطر)",
+      "moodTags": "الطابع (وصف في كل سطر)",
+      "sceneTags": "وسوم المشهد (وسم في كل سطر)",
+      "styleTags": "وسوم الأسلوب (وسم في كل سطر)",
+      "preserveMaterials": "الخامات المطلوب الحفاظ عليها (خامة في كل سطر)",
+      "recolorSlots": "أسطح قابلة لإعادة التلوين",
+      "slotSurface": "اسم السطح",
+      "slotKind": "نوع السطح",
+      "slotStatus": "حالة الظهور",
+      "paletteSlot": "دور اللون في لوحة العلامة",
+      "slotMaterial": "الخامة",
+      "slotEvidence": "الدليل المرئي",
+      "hasText": "تحتوي الصورة على نص",
+      "hasWatermark": "تحتوي الصورة على علامة مائية"
+    }
   }
 }

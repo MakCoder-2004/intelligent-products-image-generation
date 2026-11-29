@@ -107,6 +107,10 @@ export const references = pgTable(
     extractionStatus: extractionStatus("extraction_status").default("pending").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    fileName: text("file_name"),
+    extractionProvider: provider("extraction_provider"),
+    extractionJobId: uuid("extraction_job_id").unique(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
   (table) => [index().on(table.brandId)],
 );
@@ -134,6 +138,9 @@ export const styleRecipes = pgTable("style_recipes", {
   recipe: jsonb("recipe").$type<StyleRecipe>().notNull(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
+  provider: provider("provider"),
+  model: text("model"),
+  estimatedCostUsd: numeric("estimated_cost_usd", { precision: 14, scale: 6 }),
 });
 
 export const products = pgTable(

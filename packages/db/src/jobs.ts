@@ -18,8 +18,14 @@ const fakeJobPayloadSchema = z.object({
   source: z.literal("dev"),
   provider: providerIdSchema,
 });
+export const referenceJobPayloadSchema = z.object({
+  source: z.literal("reference"),
+  brandId: z.uuid(),
+  referenceId: z.uuid(),
+  provider: providerIdSchema,
+});
 export const jobPayloadSchemas = {
-  "extract-recipe": fakeJobPayloadSchema,
+  "extract-recipe": z.union([fakeJobPayloadSchema, referenceJobPayloadSchema]),
   "suggest-category": fakeJobPayloadSchema,
   "analyze-product": z.union([fakeJobPayloadSchema, productAnalysisJobSchema]),
   "generate-variant": fakeJobPayloadSchema,
@@ -79,8 +85,8 @@ export async function createJobQueues(boss: PgBoss) {
   );
 }
 
-export async function enqueueJob(boss: PgBoss, name: JobName, input: unknown) {
-  const id = await boss.send(name, jobPayloadSchemas[name].parse(input));
+export async function enqueueJob(boss: PgBoss, name: JobName, input: unknown, options?: Parameters<PgBoss["send"]>[2]) {
+  const id = await boss.send(name, jobPayloadSchemas[name].parse(input), options);
   if (!id) throw new Error("The job could not be enqueued");
   return id;
 }

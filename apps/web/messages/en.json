@@ -501,5 +501,115 @@
     "duplicateSku": "This SKU is already in use for the selected brand.",
     "invalidDetails": "Check the SKU and attributes. Stone counts must be whole numbers of zero or more.",
     "saveFailed": "Could not save the product changes."
+  },
+  "References": {
+    "title": "References",
+    "brandScope": "Selected brand",
+    "upload": "Upload references",
+    "dropHint": "Drop JPEG, PNG or WebP here. Up to {size} MB each.",
+    "uploadProgress": "Uploading {done} of {total}",
+    "uploaded": "{count, plural, one {# reference uploaded} other {# references uploaded}}",
+    "uploadErrors": {
+      "type": "Choose a JPEG, PNG or WebP image.",
+      "size": "Choose an image no larger than {size} MB.",
+      "invalidImage": "This file could not be read as an image.",
+      "wrongBrand": "The selected brand changed. Upload again for the current brand.",
+      "uploadFailed": "The upload failed. Try again."
+    },
+    "filters": "Reference filters",
+    "all": "All",
+    "untagged": "Untagged",
+    "shotFilter": "Filter by shot type",
+    "allShots": "All shot types",
+    "noBrand": "Create or select a brand to upload references.",
+    "empty": "Upload a reference to start your library.",
+    "noMatches": "No references match these filters.",
+    "image": "Reference image",
+    "openOriginal": "Open original reference image",
+    "used": "used {count}×",
+    "listSeparator": ", ",
+    "provider": "Vision provider",
+    "providers": {
+      "openai": "Credits",
+      "codex": "Codex"
+    },
+    "statuses": {
+      "pending": "Queued",
+      "running": "Extracting",
+      "completed": "Ready",
+      "failed": "Extraction failed"
+    },
+    "recipe": "Style recipe",
+    "recipePending": "The recipe will appear here after extraction.",
+    "extractionFailed": "Choose a provider and retry extraction.",
+    "archive": "Archive reference",
+    "retry": "Retry extraction",
+    "reextract": "Re-extract",
+    "save": "Save recipe",
+    "feedback": {
+      "saved": "Recipe saved.",
+      "invalidRecipe": "Check the required fields and camera angle, then save again.",
+      "saveFailed": "The recipe could not be saved. Try again.",
+      "queueFailed": "Extraction could not be queued. Try again.",
+      "archiveFailed": "The reference could not be archived. Try again."
+    },
+    "slot": "Surface {number}",
+    "fieldErrors": {
+      "categories": "Choose only categories from this list.",
+      "evidence": "Describe what makes this surface visible in the reference."
+    },
+    "extractedPalette": "Extracted palette",
+    "paletteHint": "· recolored to brand at generation",
+    "swatchLabel": "{surface} · {slot}",
+    "addSlot": "Add surface",
+    "removeSlot": "Remove surface",
+    "extraDetails": "More staging details",
+    "slotKinds": {
+      "background": "Background",
+      "fabric": "Fabric",
+      "prop": "Prop"
+    },
+    "slotStatuses": {
+      "observed": "Observed",
+      "uncertain": "Uncertain",
+      "absent": "Absent"
+    },
+    "paletteSlots": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "neutral": "Neutral",
+      "accent": "Accent"
+    },
+    "fields": {
+      "categories": "Suitable categories",
+      "shotType": "Shot type",
+      "angle": "Camera angle",
+      "elevation": "Camera elevation (°)",
+      "framing": "Framing",
+      "depthOfField": "Depth of field",
+      "lighting": "Lighting",
+      "lightingDirection": "Light direction",
+      "lightingQuality": "Light quality",
+      "lightingTemperature": "Color temperature",
+      "bodyPlacement": "Body placement",
+      "pose": "Pose",
+      "surface": "Surface",
+      "scene": "Scene",
+      "composition": "Composition",
+      "props": "Props (one per line)",
+      "moodTags": "Mood (one per line)",
+      "sceneTags": "Scene tags (one per line)",
+      "styleTags": "Style tags (one per line)",
+      "preserveMaterials": "Materials to preserve (one per line)",
+      "recolorSlots": "Recolorable surfaces",
+      "slotSurface": "Surface name",
+      "slotKind": "Surface type",
+      "slotStatus": "Visibility",
+      "paletteSlot": "Brand palette slot",
+      "slotMaterial": "Material",
+      "slotEvidence": "Visible evidence",
+      "hasText": "Contains text",
+      "hasWatermark": "Contains a watermark"
+    }
   }
 }

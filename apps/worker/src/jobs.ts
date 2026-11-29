@@ -27,6 +27,7 @@ import { createDevOpenAIProvider } from "@ipig/providers/fixtures/dev-openai";
 import { z } from "zod";
 import { saveDevProviderPreview } from "./dev-provider-preview.ts";
 import { analyzeProduct } from "./handlers/products.ts";
+import { extractReferenceRecipe, finishFailedReferenceJob } from "./handlers/references.ts";
 
 const fixtureImages: ProviderImage[] = [
   {
@@ -105,6 +106,9 @@ export function createJobHandler(db: Database, environment: NodeJS.ProcessEnv = 
     if (name === "analyze-product" && payload.source === "product") {
       return analyzeProduct(db, payload, call, settings, registry, environment);
     }
+    if (name === "extract-recipe" && payload.source === "reference") {
+      return extractReferenceRecipe(db, registry, settings, call, payload);
+    }
 
     if (imageJob) {
       return withSpend(db, {
@@ -154,6 +158,7 @@ export async function registerJobWorkers(
   await reconcileReservations(db);
   await boss.work(terminalJobQueue, { includeMetadata: true }, async ([job]) => {
     if (!job.sourceId) return;
+    if (job.sourceName === "extract-recipe") await finishFailedReferenceJob(db, job.sourceId, job.data);
     await releaseJobReservations(db, job.sourceId);
     if (job.sourceName === "analyze-product") {
       const payload = productAnalysisJobSchema.safeParse(job.data);

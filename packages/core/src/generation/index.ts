@@ -1,5 +1,8 @@
 export * from "./types.ts";
 export * from "./reference-recipe.ts";
 export { planVariants, renderVariantReasons } from "./planner.ts";
-export { composePrompt } from "./prompt.ts";
+export { composePrompt, generationPromptPrefix } from "./prompt.ts";
 export { decide } from "./router.ts";
+export * from "./qc.ts";
+export { afterVariantQc } from "./regeneration.ts";
+export { variantCostByProvider } from "./budget.ts";

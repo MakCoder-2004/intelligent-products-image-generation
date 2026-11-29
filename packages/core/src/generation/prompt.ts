@@ -1,6 +1,8 @@
 import { promptInputSchema } from "./types.ts";
 import type { PromptInput } from "./types.ts";
 
+export const generationPromptPrefix = "Jewelry showcase prompt v1";
+
 function detail(label: string, value?: string | number | string[]) {
   const content = Array.isArray(value) ? value.join(", ") : value;
   return content === undefined || content === "" ? undefined : `${label}: ${content}`;
@@ -53,7 +55,7 @@ export function composePrompt(input: PromptInput): string {
   ];
 
   return [
-    "Jewelry showcase prompt v1",
+    generationPromptPrefix,
     provider === "codex"
       ? "Use $imagegen once to generate one image. Request 1024 × 1280 pixels."
       : undefined,

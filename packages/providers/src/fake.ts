@@ -1,10 +1,13 @@
 import { createHash } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 import {
+  generationPromptPrefix,
   productAnalysisPrompt,
+  qcPromptPrefix,
   referenceRecipePromptPrefix,
   referenceRecipeSchema,
   type ProductAnalysis,
+  type QcResult,
 } from "@ipig/core";
 import sharp from "sharp";
 import { z } from "zod";
@@ -76,12 +79,12 @@ export function createFakeProvider(
   let quotaCalls = 0;
   const admitted = admittedQuotaCalls[settings.id];
 
-  async function beforeCall({ idempotencyKey, attempt, signal }: ProviderCallContext) {
+  async function beforeCall({ idempotencyKey, attempt, signal }: ProviderCallContext, applyQuota = true) {
     signal?.throwIfAborted();
     await setTimeout(scenario.kind === "slow" ? scenario.value * 1000 : 25, undefined, {
       signal,
     });
-    if (scenario.kind === "quota_after" && !admitted.has(idempotencyKey)) {
+    if (applyQuota && scenario.kind === "quota_after" && !admitted.has(idempotencyKey)) {
       if (quotaCalls >= scenario.value) {
         throw new QuotaExceeded("Fake provider quota exhausted");
       }
@@ -97,9 +100,10 @@ export function createFakeProvider(
   return {
     id: settings.id,
     async generate(input, context) {
-      generateInputSchema.parse(input);
+      const { prompt } = generateInputSchema.parse(input);
       const started = performance.now();
-      const key = await beforeCall(context);
+      // The batch quota fixture exhausts Credits generation so Codex and its QC can finish the batch.
+      const key = await beforeCall(context, !prompt.startsWith(generationPromptPrefix) || settings.id === "openai");
       const [r, g, b] = createHash("sha256").update(key).digest();
       let bytes: Buffer;
       try {
@@ -121,13 +125,14 @@ export function createFakeProvider(
     },
     async analyze(input, context) {
       const { prompt } = visionInputSchema.parse(input);
-      const key = await beforeCall(context);
+      const batchQc = prompt.startsWith(qcPromptPrefix);
+      const key = await beforeCall(context, !batchQc);
       if (scenario.kind === "invalid_json") {
         throw new InvalidOutput("Fake vision provider returned malformed JSON");
       }
       const sample = createHash("sha256").update(key).digest().readUInt32BE() / 2 ** 32;
       const qcPassed = scenario.kind !== "qc_fail_rate" || sample >= scenario.value;
-      const fixture = prompt.startsWith(productAnalysisPrompt)
+      const fixture = batchQc ? fakeBatchQc(qcPassed) : prompt.startsWith(productAnalysisPrompt)
         ? fakeProductAnalysis(prompt.slice(productAnalysisPrompt.length).trim())
         : prompt.startsWith(referenceRecipePromptPrefix)
           ? fakeReferenceRecipe
@@ -140,6 +145,27 @@ export function createFakeProvider(
       }
       return parsed.data;
     },
+  };
+}
+
+function fakeBatchQc(passed: boolean): QcResult {
+  const pass = { status: "pass", reason: "No mismatch in this fake QC fixture." } as const;
+  const setting = { status: "uncertain", reason: "A hidden part of the setting cannot be compared." } as const;
+  const geometry = { status: "fail", reason: "The output changed the outline of the jewelry." } as const;
+  return {
+    passed,
+    fidelity: {
+      geometry: passed ? pass : geometry,
+      stones: pass,
+      setting,
+      chain: pass,
+      metalColor: pass,
+      stoneColors: pass,
+      placement: pass,
+      scale: pass,
+    },
+    scene: { artifacts: pass, unwantedMarks: pass, brandColors: pass },
+    reasons: passed ? [setting.reason] : [geometry.reason, setting.reason],
   };
 }
 

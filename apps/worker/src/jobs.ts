@@ -26,6 +26,7 @@ import { readDevProviderInputs } from "@ipig/providers/fixtures/dev-inputs";
 import { createDevOpenAIProvider } from "@ipig/providers/fixtures/dev-openai";
 import { z } from "zod";
 import { saveDevProviderPreview } from "./dev-provider-preview.ts";
+import { finishFailedBatchJob, handleBatchJob } from "./handlers/batches.ts";
 import { analyzeProduct } from "./handlers/products.ts";
 import { extractReferenceRecipe, finishFailedReferenceJob } from "./handlers/references.ts";
 
@@ -61,7 +62,11 @@ const visionJobName = jobNameSchema.exclude(["generate-variant"]);
 const maxAttempts = jobRetryLimit + 1;
 type WorkJob = { id: string; data: unknown; signal: AbortSignal };
 
-export function createJobHandler(db: Database, environment: NodeJS.ProcessEnv = process.env) {
+export function createJobHandler(
+  db: Database,
+  environment: NodeJS.ProcessEnv = process.env,
+  boss?: ReturnType<typeof createBoss>,
+) {
   const mode = envSchema.shape.PROVIDER_MODE.parse(environment.PROVIDER_MODE);
   const fake = mode === "fake";
   const devInputs = () => fake ? Promise.resolve(fixtureImages) : readDevProviderInputs();
@@ -74,6 +79,12 @@ export function createJobHandler(db: Database, environment: NodeJS.ProcessEnv = 
     job: { id: string; data: unknown; signal?: AbortSignal },
   ) {
     const payload = jobPayloadSchemas[name].parse(job.data);
+    if (payload.source === "batch") {
+      if (!boss || (name !== "generate-variant" && name !== "qc-variant")) {
+        throw new Error("Batch jobs need a batch queue");
+      }
+      return handleBatchJob({ db, boss, registry, environment }, name, payload, job);
+    }
     const { provider } = payload;
     const latest = await latestJobSpend(db, job.id, maxAttempts);
     const failure = spendFailureSchema.safeParse(latest?.outcome);
@@ -154,12 +165,15 @@ export async function registerJobWorkers(
   db: Database,
   environment: NodeJS.ProcessEnv = process.env,
 ) {
-  const handleJob = createJobHandler(db, environment);
+  const handleJob = createJobHandler(db, environment, boss);
   await reconcileReservations(db);
   await boss.work(terminalJobQueue, { includeMetadata: true }, async ([job]) => {
     if (!job.sourceId) return;
     if (job.sourceName === "extract-recipe") await finishFailedReferenceJob(db, job.sourceId, job.data);
     await releaseJobReservations(db, job.sourceId);
+    if (job.sourceName === "generate-variant" || job.sourceName === "qc-variant") {
+      await finishFailedBatchJob(db, job.sourceName, job.sourceId, job.data);
+    }
     if (job.sourceName === "analyze-product") {
       const payload = productAnalysisJobSchema.safeParse(job.data);
       if (payload.success) await failProductAnalysis(db, payload.data, job.sourceId);
@@ -172,6 +186,7 @@ export async function registerJobWorkers(
         {
           localConcurrency: jobConcurrency[name],
           perJobResults: true,
+          ...(name === "generate-variant" && { groupConcurrency: 1 }),
           ...(name === "analyze-product" && { batchSize: 4, burstWhenBatchFull: true }),
         },
         async (jobs: WorkJob[]) => {

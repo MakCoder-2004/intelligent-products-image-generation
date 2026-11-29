@@ -5,6 +5,8 @@ const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  // Specs with in-process workers share the database and job queues.
+  workers: 1,
   use: { baseURL },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },

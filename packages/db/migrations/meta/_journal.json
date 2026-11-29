@@ -36,6 +36,13 @@
       "when": 1795958089315,
       "tag": "0004_references_recipes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795968072328,
+      "tag": "0005_batch_generation",
+      "breakpoints": true
     }
   ]
 }

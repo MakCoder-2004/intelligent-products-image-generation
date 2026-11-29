@@ -29,17 +29,19 @@ function spendRefusal(reason: "cap" | "disabled") {
     : new BillingError("The selected provider is disabled");
 }
 
+type ExecuteSpend<T> = (
+  context: ProviderCallContext & { model: string; estimatedCostUsd: string },
+) => Promise<T>;
+
 // Execute returns the validated provider result. Generated images go to object storage; persist their keys.
 export async function withSpend<T>(
   db: Database,
   call: SpendCall & {
     replayable?: boolean;
     signal?: AbortSignal;
+    qc?: SpendCall;
     acquireSlot?: () => Promise<() => void>;
-    execute: (
-      context: ProviderCallContext & { model: string; estimatedCostUsd: string },
-    ) => Promise<T>;
-  },
+  } & ({ execute: ExecuteSpend<T> } | { prepare: () => Promise<ExecuteSpend<T>> }),
 ): Promise<T> {
   call.signal?.throwIfAborted();
   const reservation = await reserveSpend(db, call);
@@ -47,15 +49,22 @@ export async function withSpend<T>(
 
   const releaseSlot = reservation.status === "reserved" ? await call.acquireSlot?.() : undefined;
   try {
-    const { replayable = false, signal } = call;
-    const dispatch = await dispatchSpend(db, reservation, { replayable, signal });
+    const { replayable = false, signal, qc } = call;
+    const execute =
+      "execute" in call
+        ? call.execute
+        : reservation.status === "reserved"
+          ? await call.prepare()
+          : undefined;
+    const dispatch = await dispatchSpend(db, reservation, { replayable, signal, qc });
     if (dispatch === "disabled" || dispatch === "cap") throw spendRefusal(dispatch);
 
     const dispatchState = { dispatchedNow: dispatch === "dispatched", replayable };
     const rawOutcome = await settleSpend(db, reservation.id, dispatchState, async (entry) => {
       call.signal?.throwIfAborted();
+      if (!execute) throw new Error("A spend checkpoint is missing its result");
       try {
-        const value = await call.execute({
+        const value = await execute({
           idempotencyKey: entry.idempotencyKey,
           attempt: call.attempt,
           model: entry.model,

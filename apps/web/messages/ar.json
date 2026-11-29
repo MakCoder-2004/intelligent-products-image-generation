@@ -814,6 +814,7 @@
       "completed": "مكتملة",
       "failed": "فشلت",
       "canceled": "ملغاة",
+      "paused": "متوقفة مؤقتًا",
       "review": "جاهزة للمراجعة"
     },
     "qcStatuses": {
@@ -861,6 +862,72 @@
       "camera_direction": "يطابق اتجاه الكاميرا في صورة المنتج ({direction}).",
       "camera_elevation": "زاوية ارتفاع الكاميرا قريبة من صورة المنتج ({referenceDegrees}° مقابل {productDegrees}°).",
       "shot_diversity": "يضيف لقطة {shotType} للتنويع."
+    },
+    "progress": {
+      "title": "التقدّم",
+      "percentComplete": "اكتمل {percent, number}٪",
+      "settled": "صور انتهت معالجتها",
+      "completedCount": "انتهت معالجة {settled} من {total}",
+      "passed": "اجتازت فحص الجودة",
+      "firstTry": "{count} من المحاولة الأولى",
+      "regenerated": "أُعيد توليدها",
+      "flaggedCount": "{count} تحتاج إلى مراجعة",
+      "providerSplit": "توزيع المزوّدين",
+      "eventLog": "سجل الأحداث",
+      "switchedTo": "تم التبديل إلى {provider}",
+      "live": "مباشر",
+      "noEvents": "لا توجد أحداث بعد.",
+      "qcFailed": "لم تجتز فحص الجودة",
+      "spend": "الإنفاق وحدوده",
+      "capUsage": "استخدام ميزانية {provider}",
+      "batchSpend": "هذه الدفعة",
+      "overallSpend": "الإجمالي",
+      "reserved": "محجوز",
+      "cap": "الحد",
+      "providerFilter": "التصفية حسب المزوّد",
+      "allProviders": "كل المزوّدين",
+      "noMatchingVariants": "لا توجد صور من هذا المزوّد بعد.",
+      "product": "المنتج",
+      "position": "الصورة {position, number}",
+      "outputAlt": "صورة مولّدة للمنتج {sku}، رقم {position, number}",
+      "details": "تفاصيل الصورة",
+      "pause": "إيقاف مؤقت",
+      "resume": "استئناف",
+      "cancel": "إلغاء الدفعة",
+      "providerRefused": "تم منع استدعاء {provider}",
+      "fallbackRefusal": "{reason} المزوّد الاحتياطي {provider} — {fallbackReason}",
+      "refusalReasons": {
+        "budget_cap": "تم بلوغ سقف ميزانية المزوّد.",
+        "cost_over_cap": "سيتجاوز هذا الاستدعاء سقف ميزانية المزوّد.",
+        "provider_unavailable": "المزوّد غير متاح لهذه الدفعة.",
+        "provider_not_configured_for_route": "لم يُضبط المزوّد لهذه الدفعة."
+      },
+      "controlUnavailable": "هذا الإجراء غير متاح في حالة الدفعة الحالية.",
+      "controlFailed": "تعذّر تحديث الدفعة. حاول مرة أخرى.",
+      "attemptError": "انتهت المحاولة قبل حفظ رسالة الخطأ.",
+      "states": {
+        "queued": "في قائمة الانتظار",
+        "generating": "جارٍ التوليد",
+        "qc": "جارٍ فحص الجودة",
+        "ready": "جاهزة للمراجعة",
+        "flagged": "تحتاج إلى مراجعة",
+        "failed": "فشلت",
+        "canceled": "ملغاة"
+      }
     }
+  },
+  "ProviderBadge": {
+    "providers": {
+      "openai": "الرصيد",
+      "codex": "Codex"
+    },
+    "model": "النموذج",
+    "cost": "التكلفة المقدّرة",
+    "attempts": "المحاولات",
+    "qc": "فحص الجودة",
+    "pending": "قيد الانتظار",
+    "passed": "اجتاز",
+    "failed": "لم يجتز",
+    "unavailable": "غير متاح"
   }
 }

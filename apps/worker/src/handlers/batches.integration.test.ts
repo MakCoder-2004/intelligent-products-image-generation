@@ -426,6 +426,7 @@ test("keeps batch inputs, fallback, spend and QC provenance across interruption 
     expect(await getBatchDetails(db, first.brandId, qcBlockedBatch)).toMatchObject({
       batch: { status: "failed" },
       variants: [{ status: "failed", history: [] }],
+      events: [{ type: "provider_refused", from: "codex", reason: "budget_cap" }],
     });
   } finally {
     capture.mockRestore();

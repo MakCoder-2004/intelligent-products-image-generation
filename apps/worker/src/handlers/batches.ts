@@ -19,12 +19,14 @@ import {
 import {
   fitsBudget,
   getProviderBudget,
-  latestJobSpend,
+  latestQcSpend,
   releaseQcHold,
   usdToMicros,
+  type BatchSpendGuard,
 } from "@ipig/db/ledger";
 import { createStorage, objectKey } from "@ipig/db/storage";
 import {
+  BatchSpendBlocked,
   BillingError,
   generatedImageSchema,
   getProviderErrorKind,
@@ -37,13 +39,14 @@ import {
   type createProviderRegistry,
   type ProviderSettings,
 } from "@ipig/providers";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 
 const { attempts, batches, batchEvents, qcResults, variants } = schema;
 type Batch = typeof batches.$inferSelect;
 type Attempt = typeof attempts.$inferSelect;
+type Variant = typeof variants.$inferSelect;
 type Job = { id: string; signal?: AbortSignal };
 type Services = {
   db: Database;
@@ -73,7 +76,7 @@ async function lockBatchVariant(tx: BatchTransaction, payload: BatchJobPayload) 
     .from(batches)
     .where(eq(batches.id, payload.batchId))
     .for("update");
-  if (!batch || batch.status === "canceled") return;
+  if (!batch) return;
   const variant = await tx.query.variants.findFirst({
     where: (table, { and, eq }) =>
       and(eq(table.id, payload.variantId), eq(table.batchId, batch.id)),
@@ -150,7 +153,7 @@ async function finishVariant(
   tx: BatchTransaction,
   batchId: string,
   variantId: string,
-  status: "review" | "failed",
+  status: "review" | "failed" | "canceled",
 ) {
   await tx.update(variants).set({ status }).where(eq(variants.id, variantId));
   const remaining = await tx.query.variants.findFirst({
@@ -166,7 +169,66 @@ async function finishVariant(
   await tx
     .update(batches)
     .set({ status: reviewable ? "completed" : "failed" })
-    .where(eq(batches.id, batchId));
+    .where(and(eq(batches.id, batchId), ne(batches.status, "canceled")));
+}
+
+function generationHistory(tx: BatchTransaction, variantId: string) {
+  return tx.query.attempts.findMany({
+    where: (table, { and, eq, isNotNull }) =>
+      and(eq(table.variantId, variantId), isNotNull(table.number)),
+    orderBy: (table, { desc }) => [desc(table.number)],
+  });
+}
+
+function generationKind(variant: Variant, latest?: Attempt) {
+  if (variant.status === "running" && latest) return latest.kind;
+  return variant.selectedAttemptId ? "regeneration" : "initial";
+}
+
+function qcJobId(variant: Variant) {
+  return variant.generationInput?.qcJobId ?? variant.selectedAttemptId;
+}
+
+function guardBatchCall(
+  payload: BatchJobPayload,
+  job: Job,
+  queue: Queue,
+  attemptId: string,
+): BatchSpendGuard {
+  return async (tx, status) => {
+    const variant = await tx.query.variants.findFirst({
+      where: (table, { and, eq }) =>
+        and(eq(table.id, payload.variantId), eq(table.batchId, payload.batchId)),
+    });
+    if (variant?.status !== "running") return false;
+    const generation = queue === "generate-variant";
+    if ((generation ? variant.generationJobId : qcJobId(variant)) !== job.id) return false;
+    if (status === "paused") {
+      await tx
+        .update(variants)
+        .set({
+          status: "queued",
+          ...(!generation && variant.generationInput && {
+            generationInput: { ...variant.generationInput, qcJobId: job.id },
+          }),
+        })
+        .where(eq(variants.id, variant.id));
+      return false;
+    }
+    if (status === "canceled") {
+      if (generation) {
+        await tx.update(attempts).set({ status: "failed" }).where(eq(attempts.id, attemptId));
+      }
+      await finishVariant(
+        tx,
+        payload.batchId,
+        variant.id,
+        variant.selectedAttemptId ? "review" : "canceled",
+      );
+      return false;
+    }
+    return true;
+  };
 }
 
 function prepareGeneration({ db, environment }: Services, payload: BatchJobPayload, job: Job) {
@@ -174,18 +236,28 @@ function prepareGeneration({ db, environment }: Services, payload: BatchJobPaylo
     const context = await lockBatchVariant(tx, payload);
     if (!context || context.variant.generationJobId !== job.id) return;
     const { batch, variant } = context;
-    const history = await tx.query.attempts.findMany({
-      where: (table, { and, eq, isNotNull }) =>
-        and(eq(table.variantId, variant.id), isNotNull(table.number)),
-      orderBy: (table, { desc }) => [desc(table.number)],
-    });
-    const kind = job.id === variant.id ? "initial" : "regeneration";
+    if (variant.status === "queued" && (batch.status === "paused" || batch.status === "canceled"))
+      return;
+    const history = await generationHistory(tx, variant.id);
+    const kind = generationKind(variant, history[0]);
     const latest = history.find((attempt) => attempt.kind === kind);
     if (latest?.status === "succeeded") return;
     if (latest?.status === "running") {
+      if (variant.status === "queued") {
+        await tx.update(variants).set({ status: "running" }).where(eq(variants.id, variant.id));
+      }
       const settings = await loadProviderSettings(tx, latest.provider, environment);
       const vision = await loadProviderSettings(tx, batch.visionProvider, environment);
       return { ...context, attempt: latest, settings, vision };
+    }
+    if (batch.status === "paused") {
+      // Older retries may still have a running variant even though their call has ended.
+      await tx.update(variants).set({ status: "queued" }).where(eq(variants.id, variant.id));
+      return;
+    }
+    if (batch.status === "canceled") {
+      await finishVariant(tx, batch.id, variant.id, variant.selectedAttemptId ? "review" : "canceled");
+      return;
     }
     const { state, settings, vision } = await routingState(tx, batch, environment);
     const nextProvider = latest?.nextProvider;
@@ -196,6 +268,13 @@ function prepareGeneration({ db, environment }: Services, payload: BatchJobPaylo
     const route = decide(state, { type: "beforeCall", provider });
     await persistRoute(tx, batch, state, route);
     if (route.action === "stop") {
+      await tx.insert(batchEvents).values({
+        batchId: batch.id,
+        type: "provider_refused",
+        from: provider,
+        to: route.provider,
+        reason: route.reason,
+      });
       await finishVariant(
         tx,
         batch.id,
@@ -244,40 +323,42 @@ async function recordGenerationFailure(
     if (current?.status !== "running") return;
     await releaseQcHold(tx, attempt.id);
     const { batch, variant } = context;
-    const { state } = await routingState(tx, batch, environment);
     const provider = attempt.provider;
     const typed = providerErrorSchema.safeParse(kind);
     let route: ProviderDecision = { action: "stop", provider, reason: kind };
-    if (typed.success) {
-      const earlier = await tx.query.attempts.findMany({
-        columns: { id: true },
-        where: (table, { and, eq, inArray, lt }) =>
-          and(
-            eq(table.variantId, variant.id),
-            eq(table.kind, attempt.kind),
-            eq(table.provider, provider),
-            lt(table.number, attempt.number!),
-            inArray(table.errorCode, ["RateLimited", "Transient"]),
-          ),
-      });
-      route = decide(state, {
-        type: "failure",
-        provider,
-        error: typed.data,
-        retriesUsed: earlier.length,
-      });
-    } else if (kind === "BudgetCapReached") {
-      const budget = state.budgets[provider];
-      if (budget && budget.capMicros !== Number.MAX_SAFE_INTEGER) {
-        budget.spentMicros = Math.max(
-          budget.spentMicros,
-          budget.capMicros - budget.estimatedCallCostMicros + 1,
-        );
+    if (batch.status !== "canceled") {
+      const { state } = await routingState(tx, batch, environment);
+      if (typed.success) {
+        const earlier = await tx.query.attempts.findMany({
+          columns: { id: true },
+          where: (table, { and, eq, inArray, lt }) =>
+            and(
+              eq(table.variantId, variant.id),
+              eq(table.kind, attempt.kind),
+              eq(table.provider, provider),
+              lt(table.number, attempt.number!),
+              inArray(table.errorCode, ["RateLimited", "Transient"]),
+            ),
+        });
+        route = decide(state, {
+          type: "failure",
+          provider,
+          error: typed.data,
+          retriesUsed: earlier.length,
+        });
+      } else if (kind === "BudgetCapReached") {
+        const budget = state.budgets[provider];
+        if (budget && budget.capMicros !== Number.MAX_SAFE_INTEGER) {
+          budget.spentMicros = Math.max(
+            budget.spentMicros,
+            budget.capMicros - budget.estimatedCallCostMicros + 1,
+          );
+        }
+        route = decide(state, { type: "beforeCall", provider });
+        if (route.action === "call") route = { action: "stop", provider, reason: kind };
       }
-      route = decide(state, { type: "beforeCall", provider });
-      if (route.action === "call") route = { action: "stop", provider, reason: kind };
+      await persistRoute(tx, batch, state, route);
     }
-    await persistRoute(tx, batch, state, route);
     await tx
       .update(attempts)
       .set({
@@ -295,6 +376,8 @@ async function recordGenerationFailure(
         variant.id,
         variant.selectedAttemptId ? "review" : "failed",
       );
+    } else {
+      await tx.update(variants).set({ status: "queued" }).where(eq(variants.id, variant.id));
     }
     return route;
   });
@@ -339,6 +422,7 @@ async function generateVariant(services: Services, payload: BatchJobPayload, job
         attemptId: attempt.id,
         replayable: true,
         signal: job.signal,
+        guard: guardBatchCall(payload, job, "generate-variant", attempt.id),
         acquireSlot: () => registry.acquireSlot(settings, job.signal),
         qc: {
           jobId: attempt.id,
@@ -400,6 +484,7 @@ async function generateVariant(services: Services, payload: BatchJobPayload, job
         },
       });
     } catch (error) {
+      if (error instanceof BatchSpendBlocked) throw error;
       job.signal?.throwIfAborted();
       if (!(error instanceof Error)) throw error;
       const route = await recordGenerationFailure(
@@ -442,18 +527,19 @@ async function qcVariant(
   const context = await db.transaction((tx) => lockBatchVariant(tx, payload));
   if (
     !context ||
-    context.variant.selectedAttemptId !== job.id ||
+    qcJobId(context.variant) !== job.id ||
+    !context.variant.selectedAttemptId ||
     context.variant.status !== "running"
   )
     return;
   const { batch, variant, input } = context;
   const attempt = await db.query.attempts.findFirst({
-    where: (table, { eq }) => eq(table.id, job.id),
+    where: eq(attempts.id, context.variant.selectedAttemptId),
   });
   if (!attempt?.output || attempt.variantId !== variant.id) return;
   const output = attempt.output;
   const settings = await loadProviderSettings(db, batch.visionProvider, environment);
-  const latest = await latestJobSpend(db, job.id, maxJobAttempts);
+  const latest = await latestQcSpend(db, attempt.id);
   const failure = spendFailureSchema.safeParse(latest?.outcome);
   const number = latest
     ? latest.attempt +
@@ -471,6 +557,7 @@ async function qcVariant(
       estimatedCostUsd: settings.estimatedVisionCostUsd,
       replayable: true,
       signal: job.signal,
+      guard: guardBatchCall(payload, job, "qc-variant", attempt.id),
       acquireSlot: () => registry.acquireSlot(settings, job.signal),
       prepare: async () => {
         const images = await loadImages(batch.brandId, environment, [
@@ -497,7 +584,7 @@ async function qcVariant(
 
   await db.transaction(async (tx) => {
     const current = await lockBatchVariant(tx, payload);
-    if (current?.variant.selectedAttemptId !== attempt.id || current.variant.status !== "running")
+    if (!current || qcJobId(current.variant) !== job.id || current.variant.status !== "running")
       return;
     const saved = await tx
       .insert(qcResults)
@@ -509,13 +596,22 @@ async function qcVariant(
       .onConflictDoNothing({ target: qcResults.attemptId })
       .returning({ id: qcResults.id });
     if (!saved.length) return;
-    if (afterVariantQc(qc.passed, attempt.kind === "regeneration") === "regenerate") {
+    if (
+      current.batch.status !== "canceled" &&
+      afterVariantQc(qc.passed, attempt.kind === "regeneration") === "regenerate"
+    ) {
       const nextJobId = regenerationJobId(variant.id);
       await tx
         .update(variants)
-        .set({ generationJobId: nextJobId, status: "queued" })
+        .set({
+          generationJobId: nextJobId,
+          status: "queued",
+          generationInput: { ...current.input, qcJobId: undefined },
+        })
         .where(eq(variants.id, variant.id));
-      await enqueueBatchJob(tx, boss, "generate-variant", payload, nextJobId);
+      if (current.batch.status !== "paused") {
+        await enqueueBatchJob(tx, boss, "generate-variant", payload, nextJobId);
+      }
     } else {
       await finishVariant(tx, batch.id, variant.id, "review");
     }
@@ -523,7 +619,7 @@ async function qcVariant(
   return { attemptId: attempt.id };
 }
 
-export function handleBatchJob(
+export async function handleBatchJob(
   services: Services,
   name: Queue,
   payload: BatchJobPayload,
@@ -532,9 +628,13 @@ export function handleBatchJob(
   if ((services.environment.PROVIDER_MODE ?? "fake") !== "fake") {
     throw new BillingError("Batch providers are available in fake mode for this workflow");
   }
-  return name === "generate-variant"
-    ? generateVariant(services, payload, job)
-    : qcVariant(services, payload, job);
+  try {
+    return await (name === "generate-variant"
+      ? generateVariant(services, payload, job)
+      : qcVariant(services, payload, job));
+  } catch (error) {
+    if (!(error instanceof BatchSpendBlocked)) throw error;
+  }
 }
 
 export async function finishFailedBatchJob(db: Database, name: Queue, id: string, data: unknown) {
@@ -546,26 +646,27 @@ export async function finishFailedBatchJob(db: Database, name: Queue, id: string
     const { batch, variant } = context;
     if (name === "generate-variant") {
       if (variant.generationJobId !== id) return;
-      const kind = id === variant.id ? "initial" : "regeneration";
-      const succeeded = await tx.query.attempts.findFirst({
-        where: (table, { and, eq }) =>
-          and(eq(table.variantId, variant.id), eq(table.kind, kind), eq(table.status, "succeeded")),
-      });
-      if (succeeded) return;
+      if (variant.status === "queued" && batch.status === "paused") return;
+      const history = await generationHistory(tx, variant.id);
+      const kind = generationKind(variant, history[0]);
+      if (history.some((attempt) => attempt.kind === kind && attempt.status === "succeeded"))
+        return;
       await tx
         .update(attempts)
         .set({ status: "failed", errorCode: "JobFailed" })
         .where(and(eq(attempts.variantId, variant.id), eq(attempts.status, "running")));
     } else {
-      if (variant.selectedAttemptId !== id || variant.status !== "running") return;
-      const latest = await latestJobSpend(tx, id, maxJobAttempts);
+      if (qcJobId(variant) !== id || !variant.selectedAttemptId || variant.status !== "running") return;
+      const latest = await latestQcSpend(tx, variant.selectedAttemptId);
       const failure = spendFailureSchema.safeParse(latest?.outcome);
       const saved = await tx
         .insert(qcResults)
         .values({
-          attemptId: id,
+          attemptId: variant.selectedAttemptId,
           status: "failed",
-          details: { errorCode: failure.success ? failure.data.kind : "QcUnavailable" },
+          details: failure.success
+            ? { errorCode: failure.data.kind, errorMessage: failure.data.message }
+            : { errorCode: "QcUnavailable" },
         })
         .onConflictDoNothing({ target: qcResults.attemptId })
         .returning({ id: qcResults.id });

@@ -1,0 +1,55 @@
+.badge {
+  position: relative;
+  display: inline-flex;
+  max-inline-size: 100%;
+}
+
+.trigger {
+  padding: var(--space-4) var(--space-8);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--type-micro-size);
+  font-weight: var(--type-section-weight);
+  overflow-wrap: anywhere;
+  cursor: help;
+}
+
+.trigger[data-provider="openai"] {
+  background: var(--color-credits-soft);
+  color: var(--color-credits-text);
+}
+
+.trigger[data-provider="codex"] {
+  background: var(--color-codex-soft);
+  color: var(--color-codex-text);
+}
+
+.trigger:focus-visible {
+  outline: thin solid var(--color-accent);
+  box-shadow: var(--shadow-focus);
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  inline-size: max-content;
+  max-inline-size: calc(var(--size-inspector) - var(--space-40));
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-control);
+  background: var(--color-chrome);
+  color: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+  font-size: var(--type-caption-size);
+  overflow-wrap: anywhere;
+}
+
+.tooltip > span {
+  display: block;
+}
+
+.tooltip bdi {
+  font-family: var(--font-mono);
+}

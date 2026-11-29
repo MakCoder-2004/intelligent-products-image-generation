@@ -43,6 +43,13 @@
       "when": 1795968072328,
       "tag": "0005_batch_generation",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795976547630,
+      "tag": "0006_batch_pause",
+      "breakpoints": true
     }
   ]
 }

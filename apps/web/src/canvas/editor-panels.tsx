@@ -5,6 +5,7 @@ import type { CanvasProvenance } from "@ipig/db/canvas-queries";
 import { Contrast, Diamond, Grid2X2, Maximize2, Sparkle, Sparkles, Type } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { ProviderBadge } from "../components/provider-badge";
 import type { CanvasKit } from "./asset-types";
 import { LayerPanel } from "./layer-panel";
 import { NumberField, OpacityField, ShapeProperties, TextProperties } from "./layer-properties";
@@ -226,9 +227,7 @@ export function CanvasInspector({
         <section className={styles.panel}>
           <h2>{t("provenance")}</h2>
           <div className={styles.badges}>
-            <span className={styles.provider} data-provider={provenance.provider}>
-              {t(`providers.${provenance.provider}`)}
-            </span>
+            <ProviderBadge provenance={provenance} />
             {approval && (
               <span className={styles.provider} data-approval={approval}>
                 {t(`approval.${approval}`)}

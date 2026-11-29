@@ -40,7 +40,6 @@
 
 .step,
 .preview,
-.variant,
 .batchList li {
   border: thin solid var(--color-divider);
   border-radius: var(--radius-card);
@@ -170,8 +169,7 @@
   accent-color: var(--color-accent);
 }
 
-.preview summary,
-.variant summary {
+.preview summary {
   cursor: pointer;
 }
 
@@ -435,8 +433,6 @@
 }
 
 .batchList,
-.variantList,
-.events,
 .variantDetails {
   display: grid;
   gap: var(--space-12);
@@ -450,13 +446,6 @@
 }
 .batchList a {
   color: var(--color-accent-text);
-}
-.events time {
-  margin-inline-start: auto;
-}
-/* Space the items that follow: the leading <bdi> is LTR-isolated, so its inline end points the wrong way in RTL. */
-.variant summary > * + * {
-  margin-inline-start: var(--space-10);
 }
 .variantDetails {
   padding-block-start: var(--space-16);
@@ -474,21 +463,13 @@
   overflow-wrap: anywhere;
 }
 
-.badge,
-.flag {
+.badge {
   display: inline-block;
   padding: var(--space-4) var(--space-8);
   border-radius: var(--radius-pill);
   font-size: var(--type-label-size);
-}
-
-.badge {
   background: var(--provider-soft);
   color: var(--provider-text);
-}
-.flag {
-  background: var(--color-warning-soft);
-  color: var(--color-warning-text);
 }
 .attempt + .attempt {
   margin-block-start: var(--space-16);

@@ -1,0 +1,521 @@
+.workspace {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--size-gutter);
+  min-inline-size: 0;
+}
+
+.main {
+  flex: 999 1 calc(var(--size-inspector) + var(--size-rail) * 3);
+  gap: calc(var(--space-10) + var(--space-8));
+}
+
+.header,
+.variants,
+.sidebar,
+.sidebar section {
+  display: grid;
+  align-content: start;
+  gap: var(--space-12);
+  min-inline-size: 0;
+}
+
+.header {
+  gap: var(--space-4);
+}
+
+.heading,
+.sidebarHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+.heading {
+  flex: 1;
+}
+
+.heading h1 {
+  flex: initial;
+}
+
+.back,
+.control,
+.runStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  text-decoration: none;
+}
+
+.back {
+  justify-self: start;
+  color: var(--color-ink-subtle);
+  font-size: var(--type-label-size);
+}
+
+.back svg,
+.control svg {
+  flex: none;
+  inline-size: var(--space-16);
+  block-size: var(--space-16);
+}
+
+.directional:dir(rtl) {
+  scale: -1 1;
+}
+
+.control {
+  min-block-size: var(--size-control);
+  box-sizing: border-box;
+  padding-inline: var(--space-14);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: var(--type-label-weight);
+  cursor: pointer;
+}
+
+.control[data-variant="danger"] {
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-text);
+}
+
+.control:hover {
+  background: var(--color-fill-muted);
+}
+
+.control:disabled {
+  background: var(--color-fill-muted);
+  color: var(--color-ink-disabled);
+  cursor: wait;
+}
+
+.controlError {
+  margin: 0;
+  color: var(--color-danger-text);
+}
+
+.runStatus {
+  padding: var(--space-4) var(--space-10);
+  border-radius: var(--radius-pill);
+  background: var(--color-fill-muted);
+  color: var(--color-ink-muted);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+}
+
+.runStatus[data-state="running"] {
+  --state-dot: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.runStatus[data-state="paused"] {
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
+}
+
+.runStatus[data-state="completed"] {
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
+}
+
+.runStatus[data-state="failed"] {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+}
+
+.dot {
+  flex: none;
+  inline-size: var(--space-6);
+  aspect-ratio: 1;
+  border-radius: var(--radius-pill);
+  background: var(--state-dot, var(--color-control-off));
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: auto repeat(4, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+
+.completion,
+.metric {
+  border-radius: var(--radius-card);
+  padding: var(--space-14) var(--space-16);
+  font-size: var(--type-label-size);
+}
+
+.completion {
+  display: flex;
+  align-items: center;
+  gap: var(--space-14);
+  background: var(--color-chrome);
+  color: var(--color-chrome-ink-muted);
+}
+
+.completion > span,
+.metric {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.completion svg {
+  flex: none;
+  inline-size: var(--size-rail);
+  fill: var(--color-surface);
+  font: var(--type-section-weight) var(--type-micro-size) var(--font-mono);
+}
+
+.completion circle {
+  fill: none;
+  stroke-width: var(--space-4);
+}
+
+.ringTrack {
+  stroke: var(--color-chrome-raised);
+}
+
+.ringFill {
+  stroke: var(--color-accent);
+  stroke-linecap: round;
+  transform-origin: center;
+  rotate: -90deg;
+}
+
+.metric {
+  background: var(--color-surface-subtle);
+  color: var(--color-ink-muted);
+}
+
+.metricValue {
+  color: var(--color-ink);
+  font: var(--type-kpi-weight) var(--type-kpi-size) var(--font-mono);
+}
+
+.completion .metricValue {
+  color: var(--color-surface);
+}
+
+.metric small,
+.sidebar small {
+  font-size: var(--type-caption-size);
+}
+
+.splitBar {
+  display: flex;
+  gap: calc(var(--space-4) / 2);
+  block-size: var(--space-8);
+  border-radius: var(--space-4);
+  overflow: hidden;
+  background: var(--color-fill-muted);
+}
+
+.splitBar span {
+  background: var(--provider-color);
+}
+
+.providerCounts,
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.providerCounts span {
+  color: var(--provider-ink);
+}
+
+.providerCounts bdi,
+.smallMoney,
+.spend dd,
+.log time,
+.product bdi {
+  font-family: var(--font-mono);
+}
+
+.workspace [data-provider="openai"] {
+  --provider-color: var(--color-credits);
+  --provider-ink: var(--color-credits-text);
+  --provider-tint: var(--color-credits-tint);
+}
+
+.workspace [data-provider="codex"] {
+  --provider-color: var(--color-codex-chart);
+  --provider-ink: var(--color-codex-text);
+  --provider-tint: var(--color-codex-tint);
+}
+
+.filters a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--size-control-sm);
+  padding-inline: var(--space-12);
+  border-radius: var(--radius-small);
+  background: var(--color-fill-muted);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.filters a[aria-current] {
+  background: var(--color-chrome);
+  color: var(--color-surface);
+}
+
+.matrix {
+  border: thin solid var(--color-divider);
+  border-radius: var(--radius-card);
+}
+
+.columnHeadings,
+.productRow {
+  display: grid;
+  grid-template-columns: minmax(calc(var(--size-rail) * 3 + var(--space-8)), 1.1fr) repeat(
+      var(--variant-count),
+      minmax(0, 1fr)
+    );
+  align-items: start;
+  gap: var(--space-10);
+  padding: var(--space-10) var(--space-16);
+}
+
+.columnHeadings {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+  background: var(--color-surface-hover);
+  color: var(--color-ink-muted);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+}
+
+.productRow {
+  border-block-start: thin solid var(--color-divider-soft);
+}
+
+.product,
+.slotSummary,
+.slotStatus {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.product {
+  margin: 0;
+  font-size: var(--type-body-size);
+  font-weight: var(--type-label-weight);
+}
+
+.product small {
+  display: block;
+  color: var(--color-ink-subtle);
+  font-size: var(--type-caption-size);
+}
+
+.product img,
+.slot img {
+  flex: none;
+  inline-size: calc(var(--space-20) + var(--space-16));
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--space-8);
+  background: var(--color-fill-muted);
+}
+
+.slot {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  padding: var(--space-6) var(--space-8);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-subtle);
+  color: var(--color-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.slot[data-state="ready"] {
+  --state-dot: var(--provider-color);
+  background: var(--provider-tint, var(--color-success-soft));
+  color: var(--provider-ink, var(--color-success-text));
+}
+
+.slot[data-state="generating"],
+.slot[data-state="qc"] {
+  --state-dot: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text-strong);
+}
+
+.slot[data-state="flagged"],
+.slot[data-state="failed"] {
+  --state-dot: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+}
+
+.slotSummary {
+  flex-wrap: wrap;
+}
+
+.slotText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.slotStatus {
+  inline-size: 100%;
+  font-weight: var(--type-label-weight);
+}
+
+.slotPosition {
+  display: none;
+  font-size: var(--type-caption-size);
+}
+
+.smallMoney,
+.details summary,
+.log span {
+  font-size: var(--type-caption-size);
+}
+
+.details summary {
+  cursor: pointer;
+}
+
+.sidebar {
+  flex: 1 1 var(--size-inspector);
+  box-sizing: border-box;
+  padding: calc(var(--space-10) + var(--space-8));
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.sidebarHeading {
+  justify-content: space-between;
+}
+
+.sidebar h2 {
+  margin: 0;
+  font-size: var(--type-section-size);
+  font-weight: var(--type-section-weight);
+}
+
+.sidebar small,
+.muted {
+  margin: 0;
+  color: var(--color-ink-subtle);
+}
+
+.log {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.log li,
+.budget {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-12);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-subtle);
+  overflow-wrap: anywhere;
+}
+
+.log li[data-tone="switch"] {
+  background: var(--color-codex-soft);
+  color: var(--color-codex-text-strong);
+}
+
+.log li[data-tone="error"] {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+}
+
+.log time {
+  font-size: var(--type-micro-size);
+}
+
+.budget {
+  background: var(--provider-tint);
+}
+
+.budget h3 {
+  margin: 0;
+  color: var(--provider-ink);
+  font-size: var(--type-body-size);
+}
+
+.budget dl,
+.budget dd {
+  margin: 0;
+}
+
+.budget dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.budget progress {
+  inline-size: 100%;
+  accent-color: var(--provider-color);
+}
+
+.back:focus-visible,
+.filters a:focus-visible,
+.control:focus-visible,
+.details summary:focus-visible {
+  outline: thin solid var(--color-accent);
+  box-shadow: var(--shadow-focus);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .runStatus[data-state="running"] .dot,
+  .slot[data-state="generating"] .dot,
+  .slot[data-state="qc"] .dot {
+    animation: pulse var(--motion-pulse);
+  }
+}
+
+@media (width <= 64rem) {
+  .metrics {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--size-rail) * 2.5)), 1fr));
+  }
+
+  .columnHeadings,
+  .emptySlot {
+    display: none;
+  }
+
+  .productRow {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--size-rail) * 2.5)), 1fr));
+  }
+
+  .product {
+    grid-column: 1 / -1;
+  }
+
+  .slotPosition {
+    display: inline;
+  }
+}

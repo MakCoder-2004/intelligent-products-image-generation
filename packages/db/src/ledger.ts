@@ -1,9 +1,9 @@
 import { providerIdSchema, variantCostByProvider, type ProviderId } from "@ipig/core";
-import { and, eq, inArray, lt, ne, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, ne, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "./index.ts";
 import { getProviderSetting, getSpendEntry } from "./queries.ts";
-import { providerSettings, spendLedger } from "./schema.ts";
+import { batches, providerSettings, spendLedger } from "./schema.ts";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type LedgerRead = Pick<Database, "select">;
@@ -15,6 +15,46 @@ const dispatchStateSchema = z.object({
 });
 const reservationMaxAgeMs = 5 * 60 * 1000;
 const qcHoldSchema = z.object({ qc_held: z.literal(true) });
+const batchBlockedSchema = z.object({ batch_blocked: z.literal(true) });
+type BatchStatus = typeof batches.$inferSelect.status;
+export type BatchSpendGuard = (tx: Transaction, status: BatchStatus) => Promise<boolean>;
+
+async function lockSpendBatch(tx: Transaction, id: string | null | undefined) {
+  if (!id) return;
+  // Take this lock before provider/ledger locks, in the same order as batch controls.
+  const [batch] = await tx
+    .select({ status: batches.status })
+    .from(batches)
+    .where(eq(batches.id, id))
+    .for("update");
+  return batch?.status;
+}
+
+function isPendingSpend(entry: SpendEntry) {
+  return (
+    entry.status === "reserved" &&
+    (entry.outcome === null || qcHoldSchema.safeParse(entry.outcome).success)
+  );
+}
+
+async function batchSpendBlocked(
+  tx: Transaction,
+  status: BatchStatus | undefined,
+  entry: SpendEntry | undefined,
+  guard: BatchSpendGuard | undefined,
+) {
+  if (batchBlockedSchema.safeParse(entry?.outcome).success) return true;
+  if (status === undefined || (entry && !isPendingSpend(entry))) return false;
+  const allowed = guard ? await guard(tx, status) : status !== "paused" && status !== "canceled";
+  if (allowed) return false;
+  if (entry) {
+    await tx
+      .update(spendLedger)
+      .set({ status: "released", outcome: { batch_blocked: true } })
+      .where(eq(spendLedger.id, entry.id));
+  }
+  return true;
+}
 
 export const usdSchema = z.string().regex(/^\d{1,6}(?:\.\d{1,6})?$/);
 const microsPerDollar = 1_000_000;
@@ -124,6 +164,24 @@ export async function latestJobSpend(db: Database, jobId: string, maxAttempts: n
   return latest && { attempt: keys.indexOf(latest.idempotencyKey) + 1, outcome: latest.outcome };
 }
 
+export async function latestQcSpend(db: Database, attemptId: string) {
+  // Resuming QC changes its queue job ID. Count calls across those deliveries.
+  const attempt = sql<number>`split_part(${spendLedger.idempotencyKey}, ':', 2)::int`;
+  const [latest] = await db
+    .select({ attempt, outcome: spendLedger.outcome })
+    .from(spendLedger)
+    .where(
+      and(
+        eq(spendLedger.attemptId, attemptId),
+        eq(spendLedger.operation, "qc-variant"),
+        sql`(${spendLedger.outcome} @> '{"batch_blocked":true}'::jsonb) is not true`,
+      ),
+    )
+    .orderBy(desc(attempt))
+    .limit(1);
+  return latest;
+}
+
 const spendCallSchema = z.object({
   jobId: z.uuid(),
   attempt: z.int().positive(),
@@ -136,11 +194,12 @@ const spendCallSchema = z.object({
 });
 export type SpendCall = z.infer<typeof spendCallSchema>;
 
-export async function reserveSpend(db: Database, input: SpendCall) {
+export async function reserveSpend(db: Database, input: SpendCall, guard?: BatchSpendGuard) {
   const { jobId, attempt, ...call } = spendCallSchema.parse(input);
   const idempotencyKey = spendKey(jobId, attempt);
 
   return db.transaction(async (tx) => {
+    const batchStatus = await lockSpendBatch(tx, call.batchId);
     await lockProvider(tx, call.provider);
     const existing = await getSpendEntry(tx, idempotencyKey);
     if (existing) {
@@ -152,8 +211,9 @@ export async function reserveSpend(db: Database, input: SpendCall) {
       ) {
         throw new Error("A spend key was reused for a different call");
       }
-      return existing;
     }
+    if (await batchSpendBlocked(tx, batchStatus, existing, guard)) return "batch_blocked";
+    if (existing) return existing;
 
     const setting = await getProviderSetting(tx, call.provider);
     if (setting?.enabled === false) return "disabled";
@@ -180,19 +240,19 @@ export async function dispatchSpend(
     replayable = false,
     signal,
     qc,
-  }: { replayable?: boolean; signal?: AbortSignal; qc?: SpendCall } = {},
+    guard,
+  }: { replayable?: boolean; signal?: AbortSignal; qc?: SpendCall; guard?: BatchSpendGuard } = {},
 ) {
-  if (
-    reservation.status !== "reserved" ||
-    (reservation.outcome !== null && !qcHoldSchema.safeParse(reservation.outcome).success)
-  ) return;
+  if (!isPendingSpend(reservation)) return;
   return db.transaction(async (tx) => {
+    const batchStatus = await lockSpendBatch(tx, reservation.batchId);
     const providers = new Set([reservation.provider, ...(qc ? [qc.provider] : [])]);
     for (const provider of [...providers].sort()) await lockProvider(tx, provider);
     const entry = await lockSpendEntry(tx, reservation.id);
     signal?.throwIfAborted();
+    if (await batchSpendBlocked(tx, batchStatus, entry, guard)) return "batch_blocked";
+    if (!isPendingSpend(entry)) return;
     const held = qcHoldSchema.safeParse(entry.outcome).success;
-    if (entry.status !== "reserved" || (entry.outcome !== null && !held)) return;
 
     const setting = await getProviderSetting(tx, entry.provider);
     if (held && setting?.enabled === false) return "disabled";

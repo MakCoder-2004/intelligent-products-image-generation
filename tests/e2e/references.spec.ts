@@ -25,6 +25,11 @@ test("uploads references, extracts recipes, and supplies saved edits to the plan
   );
   const main = page.getByRole("main");
   const ring = defaultCategories[0].nameAr;
+  const browserErrors: string[] = [];
+  page.on("pageerror", (error) => browserErrors.push(error.stack ?? error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") browserErrors.push(message.text());
+  });
 
   try {
     await seedDefaultCategories(db);
@@ -135,7 +140,10 @@ test("uploads references, extracts recipes, and supplies saved edits to the plan
     await editor.getByRole("button", { name: en.References.archive }).click();
     await expect(main.getByRole("link", { name: /paper\.png/ })).toHaveCount(0);
     expect(await listPlannerReferences(db, brand.id)).toHaveLength(1);
+    expect(browserErrors).toEqual([]);
   } finally {
+    // Print browser errors so a run that times out still shows what broke.
+    if (browserErrors.length) console.error(browserErrors.join("\n"));
     try {
       await boss.stop({ graceful: false });
       const storage = createStorage(brand.id);

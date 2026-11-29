@@ -39,8 +39,10 @@ export async function ReferenceWorkspace({
     searchParams,
   ]);
   const [library, categories] = brandId
-    ? await withDatabase((db) =>
-        Promise.all([listReferenceLibrary(db, brandId), listReferenceCategories(db)]),
+    ? // One pg client runs one query at a time.
+      await withDatabase(
+        async (db) =>
+          [await listReferenceLibrary(db, brandId), await listReferenceCategories(db)] as const,
       )
     : ([[], []] as const);
   const category =

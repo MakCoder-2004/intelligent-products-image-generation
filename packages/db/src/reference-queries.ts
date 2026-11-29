@@ -80,7 +80,9 @@ export async function listReferenceCategories(db: Database) {
 
 export async function listReferenceShotRules(db: Database) {
   const seeded = await listReferenceCategories(db);
-  const rules = await Promise.all(seeded.map(({ slug }) => getPlannerCategoryRule(db, slug)));
+  const rules = [];
+  // Sequential: the caller may hold a single pg client.
+  for (const { slug } of seeded) rules.push(await getPlannerCategoryRule(db, slug));
   return rules.filter((rule) => rule !== undefined);
 }
 

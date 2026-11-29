@@ -1,19 +1,13 @@
 "use client";
 
-import type { CanvasLayer, ImageAdjustments } from "@ipig/canvas/schema";
+import type { CanvasLayer, ImageAdjustments, ShapeLayer, TextLayer } from "@ipig/canvas/schema";
 import type { CanvasProvenance } from "@ipig/db/canvas-queries";
-import {
-  Contrast,
-  Diamond,
-  Grid2X2,
-  Image as ImageIcon,
-  LockKeyhole,
-  Maximize2,
-  Sparkle,
-  Sparkles,
-  Type,
-} from "lucide-react";
+import { Contrast, Diamond, Grid2X2, Maximize2, Sparkle, Sparkles, Type } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+import type { CanvasKit } from "./asset-types";
+import { LayerPanel } from "./layer-panel";
+import { NumberField, OpacityField, ShapeProperties, TextProperties } from "./layer-properties";
 import styles from "./editor.module.css";
 
 const tools = [
@@ -34,7 +28,7 @@ export function ToolPanel({
   adjustments,
   onAdjust,
   onReset,
-  onAdd,
+  children,
   ready,
   disabled,
 }: {
@@ -43,7 +37,7 @@ export function ToolPanel({
   adjustments: ImageAdjustments;
   onAdjust: (key: keyof ImageAdjustments, value: number) => void;
   onReset: () => void;
-  onAdd: (kind: "text" | "shape") => void;
+  children: ReactNode;
   ready: boolean;
   disabled: boolean;
 }) {
@@ -90,25 +84,10 @@ export function ToolPanel({
             </button>
           </>
         )}
-        {tool === "text" && (
-          <button
-            type="button"
-            className={styles.button}
-            disabled={disabled}
-            onClick={() => onAdd("text")}
-          >
-            {t("addText")}
-          </button>
-        )}
-        {tool === "elements" && (
-          <button
-            type="button"
-            className={styles.button}
-            disabled={disabled}
-            onClick={() => onAdd("shape")}
-          >
-            {t("addShape")}
-          </button>
+        {(tool === "text" || tool === "elements") && (
+          <fieldset disabled={disabled} className={styles.controls}>
+            {children}
+          </fieldset>
         )}
         {tool !== "adjust" && tool !== "text" && tool !== "elements" && (
           <p className={styles.muted}>{t("toolUnavailable")}</p>
@@ -121,119 +100,128 @@ export function ToolPanel({
 export function CanvasInspector({
   layers,
   selected,
+  item,
+  kit,
+  width,
+  layerControls,
   onSelect,
-  onOpacity,
-  onText,
-  onAlign,
+  onReorder,
+  onAccess,
+  onUpdate,
   provenance,
   approval,
   disabled,
 }: {
   layers: CanvasLayer[];
   selected: ReadonlySet<string>;
-  onSelect: (id: string, extend: boolean) => void;
-  onOpacity: (id: string, value: number) => void;
-  onText: (id: string, text: string) => void;
-  onAlign: (id: string, align: "start" | "center" | "end") => void;
+  item?: CanvasLayer;
+  kit: CanvasKit;
+  width: number;
+  layerControls: ReactNode;
+  onSelect: (id: string, extend?: boolean) => void;
+  onReorder: (id: string, target: string) => void;
+  onAccess: (id: string, patch: { locked?: boolean; hidden?: boolean; visible?: boolean }) => void;
+  onUpdate: (id: string, update: (layer: CanvasLayer) => CanvasLayer) => void;
   provenance?: CanvasProvenance;
   approval?: Approval;
   disabled: boolean;
 }) {
   const t = useTranslations("Canvas");
+  const c = useTranslations("Canvas.content");
   const format = useFormatter();
-  const item = selected.size === 1 ? layers.find((layer) => selected.has(layer.id)) : undefined;
 
   return (
     <aside className={styles.inspector} aria-label={t("inspector")}>
       <section className={styles.panel}>
-        <h2>{item ? t(`layerTypes.${item.type}`) : t("properties")}</h2>
+        <h2>
+          {item
+            ? item.type === "group"
+              ? c("group")
+              : t(`layerTypes.${item.type}`)
+            : t("properties")}
+        </h2>
         {item ? (
-          <>
+          <fieldset disabled={disabled} className={styles.controls}>
             {item.type === "text" && (
-              <>
-                <label className={styles.field}>
-                  {t("textContent")}
-                  <textarea
-                    dir="auto"
-                    rows={2}
-                    maxLength={2000}
-                    value={item.text}
-                    disabled={disabled}
-                    onChange={(event) => onText(item.id, event.currentTarget.value)}
-                  />
-                </label>
-                <div className={styles.segment} role="group" aria-label={t("alignment")}>
-                  {(["start", "center", "end"] as const).map((align) => (
-                    <button
-                      type="button"
-                      key={align}
-                      aria-pressed={item.align === align}
-                      disabled={disabled}
-                      onClick={() => onAlign(item.id, align)}
-                    >
-                      {t(`align.${align}`)}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            <label className={styles.field}>
-              <span className={styles.fieldHeading}>
-                {t("opacity")}{" "}
-                <bdi className={styles.number}>
-                  {format.number(item.opacity, { style: "percent" })}
-                </bdi>
-              </span>
-              <input
-                type="range"
-                dir="ltr"
-                min={0}
-                max={100}
-                value={Math.round(item.opacity * 100)}
-                disabled={disabled}
-                onChange={(event) => onOpacity(item.id, event.currentTarget.valueAsNumber / 100)}
+              <TextProperties
+                item={item}
+                kit={kit}
+                width={width}
+                update={(patch: Partial<TextLayer>) =>
+                  onUpdate(item.id, (layer) =>
+                    layer.type === "text" ? { ...layer, ...patch } : layer,
+                  )
+                }
               />
-            </label>
-          </>
+            )}
+            {item.type === "shape" && (
+              <ShapeProperties
+                item={item}
+                kit={kit}
+                width={width}
+                update={(patch: Partial<ShapeLayer>) =>
+                  onUpdate(item.id, (layer) =>
+                    layer.type === "shape" ? { ...layer, ...patch } : layer,
+                  )
+                }
+              />
+            )}
+            <OpacityField
+              item={item}
+              update={(opacity) => onUpdate(item.id, (layer) => ({ ...layer, opacity }))}
+            />
+            <details className={styles.details}>
+              <summary>{c("layerDetails")}</summary>
+              <label className={styles.field}>
+                {c("layerName")}
+                <input
+                  key={`${item.id}:${item.name}`}
+                  dir="auto"
+                  maxLength={100}
+                  defaultValue={item.name ?? ""}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") event.currentTarget.blur();
+                  }}
+                  onBlur={(event) => {
+                    const name = event.currentTarget.value.trim() || undefined;
+                    if (name !== item.name) onUpdate(item.id, (layer) => ({ ...layer, name }));
+                  }}
+                />
+              </label>
+              <div className={styles.fieldGrid}>
+                <NumberField
+                  label={c("rotation")}
+                  min={-360}
+                  max={360}
+                  value={item.rotation}
+                  onChange={(rotation) => onUpdate(item.id, (layer) => ({ ...layer, rotation }))}
+                />
+                <NumberField
+                  label={c("scale")}
+                  min={1}
+                  max={10000}
+                  value={item.scale * 100}
+                  onChange={(scale) =>
+                    onUpdate(item.id, (layer) => ({ ...layer, scale: scale / 100 }))
+                  }
+                />
+              </div>
+            </details>
+          </fieldset>
         ) : (
           <p className={styles.muted}>{t(selected.size > 1 ? "multipleLayers" : "selectLayer")}</p>
         )}
+        {layerControls}
       </section>
-      <section className={styles.layerPanel}>
-        <h2>{t("layers")}</h2>
-        {[...layers].reverse().map((layer) => (
-          <button
-            type="button"
-            className={styles.layer}
-            key={layer.id}
-            aria-pressed={selected.has(layer.id)}
-            disabled={disabled || layer.locked || !layer.visible}
-            onClick={(event) => onSelect(layer.id, event.shiftKey)}
-          >
-            <span className={styles.layerIcon}>
-              {layer.type === "text" ? <Type aria-hidden="true" /> : <Diamond aria-hidden="true" />}
-            </span>
-            <bdi className={styles.layerName}>
-              {layer.name || (layer.type === "text" && layer.text) || t(`layerTypes.${layer.type}`)}
-            </bdi>
-            <span className={styles.layerMeta}>
-              {t(layer.locked ? "locked" : !layer.visible ? "hidden" : `layerTypes.${layer.type}`)}
-            </span>
-          </button>
-        ))}
-        <div className={styles.layer}>
-          <span className={styles.layerIcon}>
-            <ImageIcon aria-hidden="true" />
-          </span>
-          <span className={styles.layerName}>
-            {t(provenance ? "generatedImage" : "originalImage")}
-          </span>
-          <span className={styles.layerMeta}>
-            <LockKeyhole aria-hidden="true" />
-            {t("locked")}
-          </span>
-        </div>
-      </section>
+      <LayerPanel
+        layers={layers}
+        selected={selected}
+        onSelect={onSelect}
+        onReorder={onReorder}
+        onAccess={onAccess}
+        disabled={disabled}
+        original={provenance ? "generatedImage" : "originalImage"}
+      />
       {provenance && (
         <section className={styles.panel}>
           <h2>{t("provenance")}</h2>

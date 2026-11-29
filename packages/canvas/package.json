@@ -7,11 +7,23 @@
     "./render": "./src/render.ts",
     "./node": "./src/node.ts",
     "./image": "./src/image.ts",
-    "./samples": "./src/samples.ts"
+    "./samples": "./src/samples.ts",
+    "./fonts": "./src/fonts.ts",
+    "./layout": "./src/layout.ts",
+    "./font-node": "./src/font-node.ts"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^1.1.1",
+    "@fontsource/cairo": "^5.1.0",
+    "@fontsource/tajawal": "^5.1.0",
+    "@fontsource/noto-naskh-arabic": "^5.1.0",
+    "@fontsource/inter": "^5.1.0",
+    "@fontsource/playfair-display": "^5.1.0",
+    "@fontsource/montserrat": "^5.1.0",
+    "bidi-js": "^1.0.3",
+    "wawoff2": "^2.0.1",
     "canvas": "^3.2.0",
-    "konva": "^10.0.0",
+    "konva": "^10.11.0",
     "sharp": "^0.35.5",
     "zod": "^4.1.0"
   }

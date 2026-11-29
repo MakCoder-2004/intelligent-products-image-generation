@@ -10,6 +10,8 @@ if (existsSync(rootEnvPath)) {
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // Native Skia bindings must load from node_modules, not the server bundle.
+  serverExternalPackages: ["@napi-rs/canvas"],
   transpilePackages: ["@ipig/core", "@ipig/db"],
 };
 

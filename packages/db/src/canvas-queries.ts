@@ -139,23 +139,24 @@ export async function getCanvasProvenance(db: Database, attemptId: string) {
     .where(eq(attempts.id, attemptId));
   if (!attempt) return;
 
-  const [totals, decisions] = await Promise.all([
-    db.select({ value: count() }).from(attempts).where(eq(attempts.variantId, attempt.variantId)),
-    db
-      .select({ action: reviewDecisions.action })
-      .from(reviewDecisions)
-      .where(
-        and(
-          eq(reviewDecisions.variantId, attempt.variantId),
-          or(
-            eq(reviewDecisions.attemptId, attemptId),
-            attempt.selected === attemptId ? isNull(reviewDecisions.attemptId) : undefined,
-          ),
+  const totals = await db
+    .select({ value: count() })
+    .from(attempts)
+    .where(eq(attempts.variantId, attempt.variantId));
+  const decisions = await db
+    .select({ action: reviewDecisions.action })
+    .from(reviewDecisions)
+    .where(
+      and(
+        eq(reviewDecisions.variantId, attempt.variantId),
+        or(
+          eq(reviewDecisions.attemptId, attemptId),
+          attempt.selected === attemptId ? isNull(reviewDecisions.attemptId) : undefined,
         ),
-      )
-      .orderBy(desc(reviewDecisions.createdAt), desc(reviewDecisions.id))
-      .limit(1),
-  ]);
+      ),
+    )
+    .orderBy(desc(reviewDecisions.createdAt), desc(reviewDecisions.id))
+    .limit(1);
   const provenance = canvasProvenanceSchema.parse({
     provider: attempt.provider,
     model: attempt.model,

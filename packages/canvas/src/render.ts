@@ -1,21 +1,50 @@
 import Konva from "konva";
 import {
-  imageKeys,
+  isHidden,
+  layerImageKey,
   neutralAdjustments,
   type CanvasDocument,
   type CanvasLayer,
   type ImageAdjustments,
 } from "./schema.ts";
+import { makeText } from "./text.ts";
 
 export type SceneImage = { source: CanvasImageSource; width: number; height: number };
 export type SceneImages = ReadonlyMap<string, SceneImage>;
+export type RasterSize = { width: number; height: number };
+
+export function sceneImageSizes(document: CanvasDocument, outputScale = 1) {
+  const dimensions = new Map<string, RasterSize>([[document.baseImage.key, document.size]]);
+  function visit(items: readonly CanvasLayer[], scale: number) {
+    for (const item of items) {
+      if (isHidden(item)) continue;
+      const factor = scale * item.scale;
+      if (item.type === "group") visit(item.children, factor);
+      const key = layerImageKey(item);
+      if (!key) continue;
+      const previous = dimensions.get(key);
+      dimensions.set(key, {
+        width: Math.max(previous?.width ?? 0, Math.ceil(item.width * document.size.width * factor)),
+        height: Math.max(
+          previous?.height ?? 0,
+          Math.ceil(item.height * document.size.height * factor),
+        ),
+      });
+    }
+  }
+  visit(document.layers, outputScale);
+  return dimensions;
+}
 
 export async function loadSceneImages(
   document: CanvasDocument,
-  load: (key: string) => Promise<SceneImage>,
+  load: (key: string, size: RasterSize) => Promise<SceneImage>,
+  outputScale = 1,
 ): Promise<SceneImages> {
   const entries = await Promise.all(
-    imageKeys(document).map(async (key) => [key, await load(key)] as const),
+    [...sceneImageSizes(document, outputScale)].map(
+      async ([key, size]) => [key, await load(key, size)] as const,
+    ),
   );
   return new Map(entries);
 }
@@ -100,35 +129,59 @@ function makeLayerContent(
       const image = images.get(item.key);
       return image && new Konva.Image({ ...config, image: image.source });
     }
-    case "text": {
-      const align = {
-        start: item.direction === "rtl" ? "right" : "left",
-        end: item.direction === "rtl" ? "left" : "right",
-        center: "center",
-      };
-      return new Konva.Text({
-        ...config,
-        text: item.text,
-        direction: item.direction,
-        fontFamily: item.fontFamily,
-        fontSize: item.fontSize * fontScale,
-        fontStyle: item.weight,
-        align: align[item.align],
+    case "text":
+      return makeText(item, width, height, fontScale);
+    case "shape": {
+      const paint = {
         fill: item.color,
-        lineHeight: 1.2,
+        stroke: item.strokeWidth ? item.stroke : undefined,
+        strokeWidth: item.strokeWidth * fontScale,
+        globalCompositeOperation: item.blendMode,
+      };
+      if (item.shape === "circle") {
+        return new Konva.Circle({
+          ...paint,
+          x: width / 2,
+          y: height / 2,
+          radius: Math.min(width, height) / 2,
+        });
+      }
+      if (item.shape === "ellipse") {
+        return new Konva.Ellipse({
+          ...paint,
+          x: width / 2,
+          y: height / 2,
+          radiusX: width / 2,
+          radiusY: height / 2,
+        });
+      }
+      if (item.shape === "line") {
+        return new Konva.Line({
+          ...paint,
+          points: [0, height / 2, width, height / 2],
+          lineCap: "round",
+          hitStrokeWidth: Math.max(height, paint.strokeWidth),
+        });
+      }
+      const rect = new Konva.Rect({
+        ...config,
+        ...paint,
+        cornerRadius: Math.min(width / 2, height / 2, item.radius * fontScale),
       });
+      const placeholder = item.placeholderKey && images.get(item.placeholderKey);
+      if (item.shape !== "frame" || !placeholder) return rect;
+      const frame = new Konva.Group();
+      frame.add(
+        new Konva.Image({
+          ...config,
+          fill: item.color,
+          image: placeholder.source,
+          cornerRadius: rect.cornerRadius(),
+        }),
+        rect.fillEnabled(false),
+      );
+      return frame;
     }
-    case "shape":
-      return item.shape === "ellipse"
-        ? new Konva.Ellipse({
-            globalCompositeOperation: item.blendMode,
-            x: width / 2,
-            y: height / 2,
-            radiusX: width / 2,
-            radiusY: height / 2,
-            fill: item.color,
-          })
-        : new Konva.Rect({ ...config, fill: item.color });
     case "effect":
       return new Konva.Rect({
         ...config,
@@ -151,20 +204,35 @@ export function buildScene(document: CanvasDocument, images: SceneImages) {
   const base = images.get(document.baseImage.key);
   if (base) artboard.add(makeBaseImage(document, base));
 
-  for (const item of document.layers) {
-    if (!item.visible) continue;
-    const node = new Konva.Group({
-      x: item.x * width,
-      y: item.y * height,
-      rotation: item.rotation,
-      opacity: item.opacity,
-      listening: !item.locked,
-    });
-    const content = makeLayerContent(item, item.width * width, item.height * height, width, images);
-    if (!content) continue;
-    node.add(content);
-    artboard.add(node);
-    layers.set(item.id, node);
+  function addLayers(items: readonly CanvasLayer[], parent: Konva.Group) {
+    for (const item of items) {
+      if (isHidden(item)) continue;
+      const node = new Konva.Group({
+        x: item.x * width,
+        y: item.y * height,
+        scaleX: item.scale * (item.flipX ? -1 : 1),
+        scaleY: item.scale * (item.flipY ? -1 : 1),
+        rotation: item.rotation,
+        opacity: item.opacity,
+        listening: !item.locked,
+      });
+      if (item.type === "group") {
+        addLayers(item.children, node);
+      } else {
+        const content = makeLayerContent(
+          item,
+          item.width * width,
+          item.height * height,
+          width,
+          images,
+        );
+        if (!content) continue;
+        node.add(content);
+      }
+      parent.add(node);
+      layers.set(item.id, node);
+    }
   }
+  addLayers(document.layers, artboard);
   return { artboard, layers };
 }

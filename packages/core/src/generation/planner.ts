@@ -47,6 +47,8 @@ export function renderVariantReasons(reasons: readonly VariantReason[]): string 
           return `Shares the product style (${values.tags.join(", ")}).`;
         case "product_mood":
           return `Shares the product mood (${values.tags.join(", ")}).`;
+        case "category_prop_preference":
+          return `Uses props preferred for this shot (${values.tags.join(", ")}).`;
         case "brand_mood":
           return `Fits the mood for ${values.brand} (${values.tags.join(", ")}).`;
         case "brand_preference":
@@ -77,11 +79,13 @@ export function planVariants(input: PlannerInput): VariantPlan {
 
   const category = normalize(product.confirmedCategory);
   const ruleApplies = normalize(categoryRule.category) === category;
-  const categoryShots = tagSet(categoryRule.allowedShotTypes);
+  const categoryShots = new Map(
+    categoryRule.shots.map(({ shotType, allowedBodyPlacements, preferredProps }) => [
+      normalize(shotType),
+      { placements: tagSet(allowedBodyPlacements), preferredProps: tagSet(preferredProps) },
+    ]),
+  );
   const batchShots = allowedShotTypes && tagSet(allowedShotTypes);
-  const placements =
-    categoryRule.allowedBodyPlacements && tagSet(categoryRule.allowedBodyPlacements);
-  const allowedProps = categoryRule.allowedProps && tagSet(categoryRule.allowedProps);
   const productTags = tagSet(product.compatibilityTags);
   const productStyles = tagSet(product.styleTags);
   const productMoods = tagSet(product.moodTags);
@@ -93,6 +97,7 @@ export function planVariants(input: PlannerInput): VariantPlan {
     .flatMap((reference) => {
       const { recipe } = reference;
       const shot = normalize(recipe.shotType);
+      const shotRule = categoryShots.get(shot);
       const recipeTags = [
         ...(recipe.styleTags ?? []),
         ...(recipe.moodTags ?? []),
@@ -100,14 +105,11 @@ export function planVariants(input: PlannerInput): VariantPlan {
       ];
       if (
         !tagSet(reference.categories).has(category) ||
-        !categoryShots.has(shot) ||
+        !shotRule ||
         (batchShots && !batchShots.has(shot)) ||
-        (placements && recipe.bodyPlacement && !placements.has(normalize(recipe.bodyPlacement))) ||
-        (allowedProps &&
-          (recipe.props?.some((prop) => !allowedProps.has(normalize(prop))) ||
-            recipe.recolorSlots?.some(
-              ({ kind, surface }) => kind === "prop" && !allowedProps.has(normalize(surface)),
-            ))) ||
+        (recipe.bodyPlacement
+          ? !shotRule.placements.has(normalize(recipe.bodyPlacement))
+          : shotRule.placements.size > 0) ||
         recipe.requiredProductTags?.some((tag) => !productTags.has(normalize(tag))) ||
         matchingTags(recipe.excludedProductTags, productTags).length > 0 ||
         matchingTags(recipeTags, brandAvoided).length > 0
@@ -117,6 +119,15 @@ export function planVariants(input: PlannerInput): VariantPlan {
 
       const styles = matchingTags(recipe.styleTags, productStyles);
       const moods = matchingTags(recipe.moodTags, productMoods);
+      const preferredProps = matchingTags(
+        [
+          ...(recipe.props ?? []),
+          ...(recipe.recolorSlots ?? [])
+            .filter(({ kind }) => kind === "prop")
+            .map(({ surface }) => surface),
+        ],
+        shotRule.preferredProps,
+      );
       const brandMood = matchingTags(recipe.moodTags, brandMoods);
       const brandTags = matchingTags(recipeTags, brandPreferred);
       const camera = cameraFit(product, reference);
@@ -130,6 +141,8 @@ export function planVariants(input: PlannerInput): VariantPlan {
         reasons.push({ code: "product_features", values: { tags: recipe.requiredProductTags } });
       if (styles.length) reasons.push({ code: "product_style", values: { tags: styles } });
       if (moods.length) reasons.push({ code: "product_mood", values: { tags: moods } });
+      if (preferredProps.length)
+        reasons.push({ code: "category_prop_preference", values: { tags: preferredProps } });
       if (brandMood.length)
         reasons.push({ code: "brand_mood", values: { brand: brand.name, tags: brandMood } });
       if (brandTags.length)
@@ -141,7 +154,13 @@ export function planVariants(input: PlannerInput): VariantPlan {
           reference,
           shot,
           reasons,
-          score: styles.length + moods.length + brandMood.length + brandTags.length + camera.score,
+          score:
+            styles.length +
+            moods.length +
+            preferredProps.length +
+            brandMood.length +
+            brandTags.length +
+            camera.score,
         },
       ];
     })

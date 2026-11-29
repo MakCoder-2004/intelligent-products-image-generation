@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./storage": "./src/storage.ts",
-    "./canvas-queries": "./src/canvas-queries.ts"
+    "./canvas-queries": "./src/canvas-queries.ts",
+    "./seed/categories": "./src/seed/categories.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.750.0",

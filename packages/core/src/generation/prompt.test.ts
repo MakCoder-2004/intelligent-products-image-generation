@@ -206,7 +206,10 @@ describe("composePrompt", () => {
       product,
       brand,
       references: [withRecipe({ shotType }).reference],
-      categoryRule: { category: product.confirmedCategory, allowedShotTypes: [shotType] },
+      categoryRule: {
+        category: product.confirmedCategory,
+        shots: [{ shotType }],
+      },
       variantCount: 1,
     });
     const variant = variants[0];

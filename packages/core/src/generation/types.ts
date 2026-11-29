@@ -83,9 +83,13 @@ export const brandIdentitySchema = z.object({
 
 export const categoryShotRuleSchema = z.object({
   category: text,
-  allowedShotTypes: tags,
-  allowedBodyPlacements: tags.optional(),
-  allowedProps: tags.optional(),
+  shots: z.array(
+    z.object({
+      shotType: text,
+      allowedBodyPlacements: tags.optional(),
+      preferredProps: tags.optional(),
+    }),
+  ),
 });
 
 export const plannerInputSchema = z.object({
@@ -105,6 +109,7 @@ const variantReasonSchema = z.discriminatedUnion("code", [
   z.object({ code: z.literal("product_features"), values: z.object({ tags }) }),
   z.object({ code: z.literal("product_style"), values: z.object({ tags }) }),
   z.object({ code: z.literal("product_mood"), values: z.object({ tags }) }),
+  z.object({ code: z.literal("category_prop_preference"), values: z.object({ tags }) }),
   z.object({ code: z.literal("brand_mood"), values: z.object({ brand: text, tags }) }),
   z.object({ code: z.literal("brand_preference"), values: z.object({ brand: text, tags }) }),
   z.object({ code: z.literal("camera_direction"), values: z.object({ direction: text }) }),

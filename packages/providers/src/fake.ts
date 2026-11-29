@@ -99,9 +99,21 @@ export function createFakeProvider(
 
   return {
     id: settings.id,
+    supportsMask: settings.id === "openai",
     async generate(input, context) {
-      const { prompt } = generateInputSchema.parse(input);
+      const { prompt, edit, inputImages, size } = generateInputSchema.parse(input);
       const started = performance.now();
+      if (edit) {
+        await beforeCall(context);
+        const bytes = await fakeCanvasEdit(inputImages[0], edit.mask, size, edit.operation);
+        context.signal?.throwIfAborted();
+        return generatedImageSchema.parse({
+          image: { bytes, contentType: "image/png" },
+          model: settings.imageModel,
+          estimatedCostUsd: Number(settings.estimatedImageCostUsd),
+          durationMs: Math.round(performance.now() - started),
+        });
+      }
       // The batch quota fixture exhausts Credits generation so Codex and its QC can finish the batch.
       const key = await beforeCall(context, !prompt.startsWith(generationPromptPrefix) || settings.id === "openai");
       const [r, g, b] = createHash("sha256").update(key).digest();
@@ -146,6 +158,34 @@ export function createFakeProvider(
       return parsed.data;
     },
   };
+}
+
+async function fakeCanvasEdit(
+  source: import("./types.ts").ProviderImage,
+  mask: import("./types.ts").ProviderImage | undefined,
+  outputSize: z.infer<typeof generateInputSchema>["size"],
+  operation: "edit" | "relight" | "extend",
+) {
+  const size = outputSize === "4:5" ? { width: 1080, height: 1350 } : outputSize;
+  try {
+    const image = sharp(source.bytes).flatten({ background: "#ffffff" }).toColourspace("srgb");
+    if (operation === "extend") {
+      const center = await image.clone().resize({ ...size, fit: "inside" }).png().toBuffer();
+      return image.resize({ ...size, fit: "cover" }).blur(24)
+        .composite([{ input: center, gravity: "centre" }]).png().toBuffer();
+    }
+    const original = await image.resize({ ...size, fit: "fill" }).png().toBuffer();
+    const tint = sharp(original).modulate({ brightness: 1.08, saturation: 0.92, hue: 12 });
+    if (!mask) return tint.png().toBuffer();
+    const alpha = await sharp(mask.bytes).resize({ ...size, fit: "fill" }).extractChannel("alpha")
+      .negate({ alpha: false }).raw().toBuffer();
+    const rgb = await tint.removeAlpha().raw().toBuffer();
+    const edited = await sharp(rgb, { raw: { ...size, channels: 3 } })
+      .joinChannel(alpha, { raw: { ...size, channels: 1 } }).png().toBuffer();
+    return sharp(original).composite([{ input: edited }]).png().toBuffer();
+  } catch (cause) {
+    throw new InvalidOutput("Could not render the fake edit", { cause });
+  }
 }
 
 function fakeBatchQc(passed: boolean): QcResult {

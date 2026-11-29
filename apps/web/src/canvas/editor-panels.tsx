@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { ProviderBadge } from "../components/provider-badge";
 import type { CanvasKit } from "./asset-types";
 import { LayerPanel } from "./layer-panel";
+import { EffectBlend } from "./image-tools";
 import { NumberField, OpacityField, ShapeProperties, TextProperties } from "./layer-properties";
 import styles from "./editor.module.css";
 
@@ -85,12 +86,12 @@ export function ToolPanel({
             </button>
           </>
         )}
-        {(tool === "text" || tool === "elements") && (
+        {tool !== "templates" && (
           <fieldset disabled={disabled} className={styles.controls}>
             {children}
           </fieldset>
         )}
-        {tool !== "adjust" && tool !== "text" && tool !== "elements" && (
+        {tool === "templates" && (
           <p className={styles.muted}>{t("toolUnavailable")}</p>
         )}
       </aside>
@@ -171,6 +172,8 @@ export function CanvasInspector({
               item={item}
               update={(opacity) => onUpdate(item.id, (layer) => ({ ...layer, opacity }))}
             />
+            {item.type === "effect" && <EffectBlend value={item.blendMode}
+              update={(blendMode) => onUpdate(item.id, (layer) => ({ ...layer, blendMode }))} />}
             <details className={styles.details}>
               <summary>{c("layerDetails")}</summary>
               <label className={styles.field}>
@@ -275,8 +278,16 @@ export function CanvasInspector({
               </>
             )}
           </dl>
+          <QualityReasons reasons={provenance.qc?.reasons} />
         </section>
       )}
     </aside>
   );
+}
+
+export function QualityReasons({ reasons }: { reasons?: string[] }) {
+  if (!reasons?.length) return null;
+  return <ul className={styles.qualityReasons}>
+    {reasons.map((reason, index) => <li key={index} dir="auto">{reason}</li>)}
+  </ul>;
 }

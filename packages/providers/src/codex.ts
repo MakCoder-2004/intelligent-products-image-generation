@@ -3,7 +3,7 @@ import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { z } from "zod";
 import { codexRunner, needsCodexLogin, type CodexSpawn } from "./codex-process.ts";
-import { preparePortraitPng } from "./image-output.ts";
+import { prepareEditPng, preparePortraitPng } from "./image-output.ts";
 import {
   BillingError,
   generateInputSchema,
@@ -159,9 +159,11 @@ export function createCodexProvider(
 
   return {
     id: "codex",
+    supportsMask: false,
     async generate(input, context) {
       const started = performance.now();
-      const { inputImages, prompt } = generateInputSchema.parse(input);
+      const { inputImages, prompt, size, edit } = generateInputSchema.parse(input);
+      const requestedSize = size === "4:5" ? "1024x1280" : `${size.width}x${size.height}`;
       const result = await execute(
         inputImages,
         context,
@@ -170,9 +172,13 @@ export function createCodexProvider(
           prompt: [
             "$imagegen",
             prompt,
-            "Use the built-in image generation tool exactly once. Use the first image as the product and any subsequent images as style references.",
+            edit
+              ? "Use the built-in image generation tool exactly once to edit the first image."
+              : "Use the built-in image generation tool exactly once. Use the first image as the product and any subsequent images as style references.",
             `Use these referenced_image_paths in order: ${JSON.stringify(paths)}.`,
-            "Request portrait 4:5 (1024x1280) with room around the product for a center crop.",
+            size === "4:5"
+              ? "Request portrait 4:5 (1024x1280) with room around the product for a center crop."
+              : `Request ${requestedSize} with room around the product for a center crop.`,
             "Preserve the product's stones, shape, setting, chain type and metal color. Do not render text or logos.",
             `Copy the generated PNG unchanged to ${JSON.stringify(join(cwd, "output.png"))}.`,
           ].join("\n"),
@@ -184,12 +190,12 @@ export function createCodexProvider(
           if (!bytes || inputImages.some((image) => bytes.equals(image.bytes))) {
             throw new InvalidOutput("Codex CLI did not produce a new image");
           }
-          return preparePortraitPng(bytes);
+          return size === "4:5" ? preparePortraitPng(bytes) : prepareEditPng(bytes, size);
         },
       );
       return generatedImageSchema.parse({
         ...result,
-        metadata: { ...result.metadata, requestedSize: "1024x1280" },
+        metadata: { ...result.metadata, requestedSize },
         model: settings.imageModel,
         estimatedCostUsd: 0,
         durationMs: Math.round(performance.now() - started),

@@ -1,9 +1,8 @@
-import { documentFontKeys, imageKeySchema } from "@ipig/canvas/schema";
-import { getBrand } from "@ipig/db";
+import { imageKeySchema } from "@ipig/canvas/schema";
 import { getCanvasDesign } from "@ipig/db/canvas-queries";
-import { createStorage } from "@ipig/db/storage";
 import { z } from "zod";
 import { getCanvasBrand, saveCanvasFont } from "../../../../../canvas/asset-server";
+import { readCanvasFont } from "../../../../../canvas/font-server";
 import { withCanvasDatabase } from "../../../../../canvas/server";
 
 export async function GET(request: Request, { params }: { params: Promise<{ designId: string }> }) {
@@ -12,34 +11,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ desi
   if (!id.success || !key.success) return new Response(null, { status: 400 });
   const design = await withCanvasDatabase((db) => getCanvasDesign(db, id.data));
   if (!design) return new Response(null, { status: 404 });
-  const [owner] = key.data.split("/");
-  const currentBrand = await getCanvasBrand(design.sourceKey);
-  const historicalDevFont =
-    design.sourceKey.split("/")[1] === "dev-storage" &&
-    documentFontKeys(design.document).includes(key.data) &&
-    z.uuid().safeParse(owner).success;
-  const brand =
-    currentBrand?.id === owner
-      ? currentBrand
-      : historicalDevFont
-        ? await withCanvasDatabase((db) => getBrand(db, owner))
-        : undefined;
-  const font = brand?.fonts.find((item) => item.key === key.data);
-  if (!font || !brand || !font.contentType.startsWith("font/"))
-    return new Response(null, { status: 404 });
-  const storage = createStorage(brand.id);
-  try {
-    const file = await storage.get(font.key);
-    return new Response(Uint8Array.from(file.bytes), {
-      headers: {
-        "Content-Type": font.contentType,
-        "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "private, max-age=3600",
-      },
-    });
-  } finally {
-    storage.close();
-  }
+  const font = await readCanvasFont(design.sourceKey, design.document, key.data);
+  if (!font) return new Response(null, { status: 404 });
+  return new Response(Uint8Array.from(font.bytes), {
+    headers: {
+      "Content-Type": font.contentType,
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, max-age=3600",
+    },
+  });
 }
 
 export async function POST(

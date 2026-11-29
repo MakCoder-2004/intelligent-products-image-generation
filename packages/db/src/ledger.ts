@@ -8,13 +8,17 @@ import { batches, providerSettings, spendLedger } from "./schema.ts";
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type LedgerRead = Pick<Database, "select">;
 type SpendEntry = typeof spendLedger.$inferSelect;
-const dispatchStateSchema = z.object({
+const imageJobSchema = z.object({ image_job_id: z.uuid().optional() });
+const dispatchStateSchema = imageJobSchema.extend({
   dispatched: z.literal(true),
   replayable: z.literal(false).optional(),
   needs_reconciliation: z.literal(true).optional(),
 });
 const reservationMaxAgeMs = 5 * 60 * 1000;
-const qcHoldSchema = z.object({ qc_held: z.literal(true) });
+const qcReservationSchema = z.strictObject({
+  image_job_id: z.uuid(),
+  qc_held: z.literal(true).optional(),
+});
 const batchBlockedSchema = z.object({ batch_blocked: z.literal(true) });
 type BatchStatus = typeof batches.$inferSelect.status;
 export type BatchSpendGuard = (tx: Transaction, status: BatchStatus) => Promise<boolean>;
@@ -33,7 +37,7 @@ async function lockSpendBatch(tx: Transaction, id: string | null | undefined) {
 function isPendingSpend(entry: SpendEntry) {
   return (
     entry.status === "reserved" &&
-    (entry.outcome === null || qcHoldSchema.safeParse(entry.outcome).success)
+    (entry.outcome === null || qcReservationSchema.safeParse(entry.outcome).success)
   );
 }
 
@@ -184,6 +188,7 @@ export async function latestQcSpend(db: Database, attemptId: string) {
 
 const spendCallSchema = z.object({
   jobId: z.uuid(),
+  imageJobId: z.uuid().optional(),
   attempt: z.int().positive(),
   provider: providerIdSchema,
   model: z.string().min(1),
@@ -195,7 +200,7 @@ const spendCallSchema = z.object({
 export type SpendCall = z.infer<typeof spendCallSchema>;
 
 export async function reserveSpend(db: Database, input: SpendCall, guard?: BatchSpendGuard) {
-  const { jobId, attempt, ...call } = spendCallSchema.parse(input);
+  const { jobId, imageJobId, attempt, ...call } = spendCallSchema.parse(input);
   const idempotencyKey = spendKey(jobId, attempt);
 
   return db.transaction(async (tx) => {
@@ -221,7 +226,7 @@ export async function reserveSpend(db: Database, input: SpendCall, guard?: Batch
 
     const [row] = await tx
       .insert(spendLedger)
-      .values({ ...call, idempotencyKey })
+      .values({ ...call, idempotencyKey, outcome: imageJobId ? { image_job_id: imageJobId } : null })
       .returning();
     return row;
   });
@@ -252,7 +257,8 @@ export async function dispatchSpend(
     signal?.throwIfAborted();
     if (await batchSpendBlocked(tx, batchStatus, entry, guard)) return "batch_blocked";
     if (!isPendingSpend(entry)) return;
-    const held = qcHoldSchema.safeParse(entry.outcome).success;
+    const qcReservation = qcReservationSchema.safeParse(entry.outcome);
+    const held = qcReservation.data?.qc_held === true;
 
     const setting = await getProviderSetting(tx, entry.provider);
     if (held && setting?.enabled === false) return "disabled";
@@ -275,16 +281,20 @@ export async function dispatchSpend(
         }
       }
       if (qc) {
-        const { jobId, attempt, ...call } = spendCallSchema.parse(qc);
+        const { jobId, imageJobId, attempt, ...call } = spendCallSchema.parse(qc);
         await tx.insert(spendLedger).values({
           ...call,
           idempotencyKey: spendKey(jobId, attempt),
-          outcome: { qc_held: true, image_job_id: entry.idempotencyKey.split(":")[0] },
+          outcome: { qc_held: true, image_job_id: imageJobId ?? entry.idempotencyKey.split(":")[0] },
         });
       }
     }
 
-    const outcome = { dispatched: true, ...(replayable ? {} : { replayable: false }) };
+    const outcome = {
+      dispatched: true,
+      ...(replayable ? {} : { replayable: false }),
+      image_job_id: qcReservation.data?.image_job_id,
+    };
     await tx.update(spendLedger).set({ outcome }).where(eq(spendLedger.id, entry.id));
     return "dispatched";
   });
@@ -350,7 +360,7 @@ export async function settleSpend(
   { dispatchedNow, replayable }: { dispatchedNow: boolean; replayable: boolean },
   execute: (entry: SpendEntry) => Promise<{
     status: "recorded" | "released";
-    outcome: unknown;
+    outcome: Record<string, unknown>;
   }>,
 ) {
   return db.transaction(async (tx) => {
@@ -368,8 +378,10 @@ export async function settleSpend(
       }
     }
 
-    const result = await execute(entry);
-    await tx.update(spendLedger).set(result).where(eq(spendLedger.id, id));
-    return result.outcome;
+    const { status, outcome } = await execute(entry);
+    const imageJobId = state.data?.image_job_id;
+    const storedOutcome = imageJobId ? { ...outcome, image_job_id: imageJobId } : outcome;
+    await tx.update(spendLedger).set({ status, outcome: storedOutcome }).where(eq(spendLedger.id, id));
+    return storedOutcome;
   });
 }

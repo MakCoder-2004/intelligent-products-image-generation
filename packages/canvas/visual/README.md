@@ -10,3 +10,7 @@ layer-anchored gradients, locked and hidden layers, and a filled frame with a ve
 Install the canvas package
 dependencies before capturing the sample. The Node renderer unpacks WOFF/WOFF2
 font outlines to SFNT and registers them directly through Konva's Skia-based backend.
+
+The image-tool samples cover each adjustment on its own, crop with rotation and both flips,
+all bundled effects in each blend mode, and Arabic heading and logo placement in square and
+Story formats. Capture their PNGs through the same browser baseline command.

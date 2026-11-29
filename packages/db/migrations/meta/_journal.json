@@ -50,6 +50,13 @@
       "when": 1795976547630,
       "tag": "0006_batch_pause",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795979876304,
+      "tag": "0007_canvas_edit_jobs",
+      "breakpoints": true
     }
   ]
 }

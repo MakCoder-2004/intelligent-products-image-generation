@@ -1,6 +1,7 @@
 "use client";
 
 import { canvasDocumentSchema, type CanvasDocument } from "@ipig/canvas/schema";
+import { canvasProvenanceSchema } from "@ipig/canvas/ai-edit";
 import type { CanvasMutation } from "@ipig/db/canvas-queries";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
@@ -13,6 +14,7 @@ const versionResponse = saveResponse.extend({
       number: z.number().int().positive(),
       name: z.string().nullable(),
       updatedAt: z.iso.datetime(),
+      provenance: canvasProvenanceSchema.nullable(),
     }),
   ),
 });
@@ -241,5 +243,6 @@ export function useDesign(initial: {
       window.location.reload();
     },
     flush,
+    flushRevision: async () => (await flush()) ? serverRevision.current : null,
   };
 }

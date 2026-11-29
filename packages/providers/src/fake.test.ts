@@ -5,6 +5,7 @@ import {
   referenceRecipeSchema,
 } from "@ipig/core";
 import { describe, expect, it } from "vitest";
+import sharp from "sharp";
 import { z } from "zod";
 import { providerContract } from "./contract.ts";
 import { createFakeProvider } from "./fake.ts";
@@ -45,6 +46,24 @@ for (const provider of ["openai", "codex"] as const) {
 }
 
 describe("fake provider scenarios", () => {
+  it("tints the transparent mask region and preserves pixels outside it", async () => {
+    const size = { width: 2, height: 1 };
+    const original = Buffer.from([140, 110, 90, 140, 110, 90]);
+    const source = await sharp(original, { raw: { ...size, channels: 3 } }).png().toBuffer();
+    const mask = await sharp(Buffer.from([0, 0, 0, 0, 0, 0, 0, 255]), {
+      raw: { ...size, channels: 4 },
+    }).png().toBuffer();
+    const result = await createFakeProvider(settings).generate({
+      inputImages: [{ bytes: source, contentType: "image/png" }],
+      prompt: "Relight the selected area",
+      size,
+      edit: { operation: "relight", mask: { bytes: mask, contentType: "image/png" } },
+    }, { idempotencyKey: "canvas-mask:1", attempt: 1 });
+    const pixels = await sharp(result.image.bytes).removeAlpha().raw().toBuffer();
+    expect(pixels.subarray(0, 3)).not.toEqual(original.subarray(0, 3));
+    expect(pixels.subarray(3)).toEqual(original.subarray(3));
+  });
+
   it("returns a valid analysis for a clear unsupported product", async () => {
     await expect(
       createFakeProvider(settings).analyze(

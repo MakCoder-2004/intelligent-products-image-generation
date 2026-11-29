@@ -1,8 +1,9 @@
-import { getCanvasDesign, getCanvasProvenance, listCanvasVersions } from "@ipig/db/canvas-queries";
+import { getCanvasDesign, getCanvasEditImages, getCanvasEditStatus, getCanvasProvenance, listCanvasVersions } from "@ipig/db/canvas-queries";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { CanvasEditor } from "../../../../canvas/editor";
 import { getCanvasKit } from "../../../../canvas/asset-server";
+import { getCanvasEditEstimates } from "../../../../canvas/ai-server";
 import { withCanvasDatabase } from "../../../../canvas/server";
 
 const returnRoutes = {
@@ -29,7 +30,10 @@ export default async function CanvasPage({
     const generation = design.attemptId
       ? await getCanvasProvenance(db, design.attemptId)
       : undefined;
-    return { design, versions, generation };
+    const editImages = await getCanvasEditImages(db, design.id);
+    const editStatus = await getCanvasEditStatus(db, design.id);
+    const estimates = await getCanvasEditEstimates(db);
+    return { design, versions, generation, editImages, editStatus, estimates };
   });
   if (!data) notFound();
 
@@ -56,7 +60,10 @@ export default async function CanvasPage({
       backHref={backHref}
       initialKit={await getCanvasKit(design.sourceKey)}
       provenance={generation?.provenance ?? design.provenance ?? undefined}
-      approval={generation?.approval}
+      editImages={data.editImages}
+      initialEditStatus={data.editStatus}
+      estimates={data.estimates}
+      approval={design.variantId ? generation?.approval ?? "pending" : undefined}
     />
   );
 }

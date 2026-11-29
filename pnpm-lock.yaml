@@ -248,6 +248,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@ipig/canvas':
+        specifier: workspace:*
+        version: link:../../packages/canvas
       '@ipig/core':
         specifier: workspace:*
         version: link:../../packages/core

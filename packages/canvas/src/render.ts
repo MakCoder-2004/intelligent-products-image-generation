@@ -1,4 +1,6 @@
 import Konva from "konva";
+import { baseImageGeometry } from "./base-image.ts";
+import { makeEffect } from "./effects.ts";
 import {
   isHidden,
   layerImageKey,
@@ -78,38 +80,39 @@ function imageFilter(settings: ImageAdjustments) {
   };
 }
 
-function makeBaseImage(document: CanvasDocument, image: SceneImage) {
+function makeBaseImage(document: CanvasDocument, image: SceneImage, blurred = false) {
   const { width, height } = document.size;
-  const { fit, adjustments } = document.baseImage;
-  const ratio =
-    fit === "contain"
-      ? Math.min(width / image.width, height / image.height)
-      : Math.max(width / image.width, height / image.height);
-  const imageWidth = image.width * ratio;
-  const imageHeight = image.height * ratio;
+  const base = blurred
+    ? { ...document.baseImage, fit: "cover" as const, zoom: 1, offsetX: 0, offsetY: 0 }
+    : document.baseImage;
+  const { adjustments, rotation, flipX, flipY } = base;
+  const geometry = baseImageGeometry(document.size, image, base);
   const node = new Konva.Image({
+    ...geometry,
     image: image.source,
-    x: (width - imageWidth) / 2,
-    y: (height - imageHeight) / 2,
-    width: imageWidth,
-    height: imageHeight,
+    offsetX: geometry.width / 2,
+    offsetY: geometry.height / 2,
+    rotation,
+    scaleX: flipX ? -1 : 1,
+    scaleY: flipY ? -1 : 1,
     listening: false,
   });
-  if (
-    Object.entries(neutralAdjustments).some(
-      ([key, value]) => adjustments[key as keyof ImageAdjustments] !== value,
-    )
-  ) {
-    const visibleWidth = Math.min(width, imageWidth);
-    const visibleHeight = Math.min(height, imageHeight);
-    node.cache({
-      x: (imageWidth - visibleWidth) / 2,
-      y: (imageHeight - visibleHeight) / 2,
-      width: visibleWidth,
-      height: visibleHeight,
-      pixelRatio: 1,
-    });
-    node.filters([imageFilter(adjustments)]);
+  const adjusted = (Object.keys(neutralAdjustments) as (keyof ImageAdjustments)[])
+    .some((key) => adjustments[key] !== neutralAdjustments[key]);
+  if (adjusted || blurred) {
+    // Quarter turns keep the visible portion axis-aligned in source coordinates.
+    const inverse = node.getTransform().copy().invert();
+    const a = inverse.point({ x: 0, y: 0 });
+    const b = inverse.point({ x: width, y: height });
+    const x = Math.max(0, Math.min(a.x, b.x));
+    const y = Math.max(0, Math.min(a.y, b.y));
+    const visibleWidth = Math.min(geometry.width, Math.max(a.x, b.x)) - x;
+    const visibleHeight = Math.min(geometry.height, Math.max(a.y, b.y)) - y;
+    if (visibleWidth > 0 && visibleHeight > 0) {
+      node.cache({ x, y, width: visibleWidth, height: visibleHeight, pixelRatio: blurred ? 0.25 : 1 });
+      node.blurRadius(Math.max(2, Math.round(Math.min(width, height) * 0.012)));
+      node.filters([...(adjusted ? [imageFilter(adjustments)] : []), ...(blurred ? [Konva.Filters.Blur] : [])]);
+    }
   }
   return node;
 }
@@ -183,14 +186,7 @@ function makeLayerContent(
       return frame;
     }
     case "effect":
-      return new Konva.Rect({
-        ...config,
-        fillRadialGradientStartPoint: { x: width / 2, y: height / 2 },
-        fillRadialGradientEndPoint: { x: width / 2, y: height / 2 },
-        fillRadialGradientStartRadius: 0,
-        fillRadialGradientEndRadius: Math.max(width, height) / 2,
-        fillRadialGradientColorStops: [0, item.color, 1, item.edgeColor],
-      });
+      return makeEffect(item, width, height);
   }
 }
 
@@ -202,7 +198,10 @@ export function buildScene(document: CanvasDocument, images: SceneImages) {
   const layers = new Map<string, Konva.Group>();
   artboard.add(new Konva.Rect({ width, height, fill: document.background, listening: false }));
   const base = images.get(document.baseImage.key);
-  if (base) artboard.add(makeBaseImage(document, base));
+  if (base) {
+    if (document.baseImage.resizeMode === "blur") artboard.add(makeBaseImage(document, base, true));
+    artboard.add(makeBaseImage(document, base));
+  }
 
   function addLayers(items: readonly CanvasLayer[], parent: Konva.Group) {
     for (const item of items) {

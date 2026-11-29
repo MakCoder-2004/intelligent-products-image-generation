@@ -1,6 +1,20 @@
 import sharp from "sharp";
 import { InvalidOutput } from "./types.ts";
 
+export async function prepareEditPng(bytes: Buffer, size: { width: number; height: number }) {
+  try {
+    const source = sharp(bytes);
+    const { width, height, format } = await source.metadata();
+    if (!width || !height || format !== "png") throw new Error("Expected a PNG image");
+    return {
+      image: { bytes: await source.resize({ ...size, fit: "cover" }).png().toBuffer(), contentType: "image/png" as const },
+      metadata: { nativeWidth: width, nativeHeight: height },
+    };
+  } catch (cause) {
+    throw new InvalidOutput("The provider did not return a decodable edit PNG", { cause });
+  }
+}
+
 export async function preparePortraitPng(bytes: Buffer) {
   try {
     const source = sharp(bytes);

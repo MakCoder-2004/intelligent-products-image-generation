@@ -1,14 +1,17 @@
 import { envSchema, productAnalysisJobSchema, styleRecipeSchema } from "@ipig/core";
 import type { Database } from "@ipig/db";
 import {
+  canvasEditJobPayloadSchema,
   jobConcurrency,
   jobNameSchema,
   jobPayloadSchemas,
   jobRetryLimit,
   terminalJobQueue,
+  workerJobNameSchema,
   type createBoss,
   type JobName,
 } from "@ipig/db/jobs";
+import { failCanvasEdit } from "@ipig/db/canvas-queries";
 import { latestJobSpend, reconcileReservations, releaseJobReservations } from "@ipig/db/ledger";
 import { failProductAnalysis } from "@ipig/db/product-queries";
 import {
@@ -27,6 +30,7 @@ import { createDevOpenAIProvider } from "@ipig/providers/fixtures/dev-openai";
 import { z } from "zod";
 import { saveDevProviderPreview } from "./dev-provider-preview.ts";
 import { finishFailedBatchJob, handleBatchJob } from "./handlers/batches.ts";
+import { handleCanvasEdit } from "./handlers/canvas-edits.ts";
 import { analyzeProduct } from "./handlers/products.ts";
 import { extractReferenceRecipe, finishFailedReferenceJob } from "./handlers/references.ts";
 
@@ -78,6 +82,10 @@ export function createJobHandler(
     name: JobName,
     job: { id: string; data: unknown; signal?: AbortSignal },
   ) {
+    if (name === "canvas-ai-edit") {
+      const payload = canvasEditJobPayloadSchema.parse(job.data);
+      return handleCanvasEdit({ db, registry, environment }, payload.designId, job);
+    }
     const payload = jobPayloadSchemas[name].parse(job.data);
     if (payload.source === "batch") {
       if (!boss || (name !== "generate-variant" && name !== "qc-variant")) {
@@ -178,9 +186,13 @@ export async function registerJobWorkers(
       const payload = productAnalysisJobSchema.safeParse(job.data);
       if (payload.success) await failProductAnalysis(db, payload.data, job.sourceId);
     }
+    if (job.sourceName === "canvas-ai-edit") {
+      const payload = canvasEditJobPayloadSchema.safeParse(job.data);
+      if (payload.success) await failCanvasEdit(db, job.sourceId, payload.data.designId, "JobFailed");
+    }
   });
   await Promise.all(
-    jobNameSchema.options.map((name) =>
+    workerJobNameSchema.options.map((name) =>
       boss.work(
         name,
         {

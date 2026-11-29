@@ -1,6 +1,7 @@
 "use client";
 
 import { canvasFontStack } from "@ipig/canvas/fonts";
+import { safeArea } from "@ipig/canvas/formats";
 import { snapBounds, unionBounds, type Bounds, type Point } from "@ipig/canvas/layout";
 import {
   buildScene,
@@ -12,12 +13,13 @@ import {
 import type { CanvasDocument, CanvasLayer, TextLayer } from "@ipig/canvas/schema";
 import type Konva from "konva";
 import { useTranslations } from "next-intl";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { Group, Layer, Line, Rect, Stage, Transformer } from "react-konva";
-import { canvasAssetUrl } from "./asset-types";
+import { canvasAssetUrl, loadCanvasImage } from "./asset-types";
 import styles from "./editor.module.css";
 import { containsLock, indexLayers } from "./layer-actions";
 import { useFonts, type FontStatus } from "./use-fonts";
+import { ArtboardGestures } from "./artboard-gestures";
 
 type ImageState = { signature: string; images: SceneImages | null };
 type ResolveUrl = (key: string, size: RasterSize) => string;
@@ -36,12 +38,7 @@ function useImages(document: CanvasDocument, resolveUrl: ResolveUrl, outputScale
     const { document, urls, outputScale } = request.current;
     loadSceneImages(
       document,
-      async (key) => {
-        const source = new Image();
-        source.src = urls[key];
-        await source.decode();
-        return { source, width: source.naturalWidth, height: source.naturalHeight };
-      },
+      (key) => loadCanvasImage(urls[key]),
       outputScale,
     ).then(
       (images) => {
@@ -109,6 +106,9 @@ type SurfaceProps = {
   ink: string;
   metrics: { minimum: number; snap: number; anchor: number; turn: number };
   disabled: boolean;
+  cropMode?: boolean;
+  onReposition?: (offset: Point) => void;
+  brush?: { canvas: RefObject<HTMLCanvasElement | null>; onPaint: () => void };
 };
 
 type Drag = {
@@ -147,12 +147,24 @@ export function CanvasSurface(props: SurfaceProps) {
   } = props;
   const t = useTranslations("Canvas");
   const c = useTranslations("Canvas.content");
+  const [offset, setOffset] = useState<Point | null>(null);
+  const { cropMode, brush, onReposition } = props;
+  const editingBase = !!brush || !!cropMode;
+  const editGesture = editingBase || !!onReposition;
+  const preview = useMemo(() => {
+    if (!offset && !editingBase) return document;
+    return {
+      ...document,
+      layers: editingBase ? [] : document.layers,
+      baseImage: offset ? { ...document.baseImage, offsetX: offset.x, offsetY: offset.y } : document.baseImage,
+    };
+  }, [document, editingBase, offset]);
   const images = useImages(
-    document,
+    preview,
     (key, size) => canvasAssetUrl(designId, key, size),
     Math.max(1, scale),
   );
-  const { host, scene } = useScene(document, images, fonts);
+  const { host, scene } = useScene(preview, images, fonts);
   const stage = useRef<Konva.Stage>(null);
   const transformer = useRef<Konva.Transformer>(null);
   const callbacks = useRef(props);
@@ -170,7 +182,7 @@ export function CanvasSurface(props: SurfaceProps) {
     const selected = new Set<string>(JSON.parse(selectionKey));
     const index = indexLayers(document.layers);
     const active = [...selected].flatMap((id) => layers.get(id) ?? []);
-    border.nodes(!inlineItem && !panning && !disabled ? active : []);
+    border.nodes(!inlineItem && !panning && !disabled && !editGesture ? active : []);
     let drag: Drag | undefined;
     for (const [id, node] of layers) {
       const entry = index.get(id);
@@ -178,9 +190,9 @@ export function CanvasSurface(props: SurfaceProps) {
       const { item, parentId } = entry;
       const isTarget = (target: Konva.Node) => target === node;
       const selectable = !parentId || selected.has(id);
-      node.draggable(selectable && !containsLock(item) && !panning && !disabled && !inlineItem);
+      node.draggable(selectable && !containsLock(item) && !panning && !disabled && !inlineItem && !editGesture);
       node.on("click.selection tap.selection", (event) => {
-        if (!selectable || panning || disabled) return;
+        if (!selectable || panning || disabled || editGesture) return;
         event.cancelBubble = true;
         const extend =
           event.evt instanceof MouseEvent &&
@@ -189,7 +201,7 @@ export function CanvasSurface(props: SurfaceProps) {
       });
       if (item.type === "text")
         node.on("dblclick.selection dbltap.selection", (event) => {
-          if (panning || disabled) return;
+          if (panning || disabled || editGesture) return;
           event.cancelBubble = true;
           callbacks.current.onEditText(id);
         });
@@ -292,6 +304,8 @@ export function CanvasSurface(props: SurfaceProps) {
   }, [
     scene,
     document,
+    preview,
+    editGesture,
     images,
     selectionKey,
     panning,
@@ -306,6 +320,7 @@ export function CanvasSurface(props: SurfaceProps) {
 
   const x = (viewport.width - width * scale) / 2;
   const y = (viewport.height - height * scale) / 2;
+  const guide = safeArea(document.size);
 
   useLayoutEffect(() => {
     const item = inlineItem && scene.current?.layers.get(inlineItem.id);
@@ -382,12 +397,9 @@ export function CanvasSurface(props: SurfaceProps) {
                 />
               )}
               <Group ref={host} />
-              {images && (
+              {images && !editingBase && (
                 <Rect
-                  x={width * 0.08}
-                  y={height * 0.08}
-                  width={width * 0.84}
-                  height={height * 0.84}
+                  {...guide}
                   stroke={accent}
                   strokeScaleEnabled={false}
                   opacity={0.5}
@@ -435,6 +447,20 @@ export function CanvasSurface(props: SurfaceProps) {
             </Group>
           </Layer>
         </Stage>
+        {images && editGesture && (
+          <ArtboardGestures
+            position={{ x: x + pan.x, y: y + pan.y }}
+            size={{ width: width * scale, height: height * scale }}
+            accent={accent}
+            brush={brush}
+            reposition={onReposition && {
+              offset: { x: document.baseImage.offsetX, y: document.baseImage.offsetY },
+              onMove: setOffset,
+              onFinish: (point) => { onReposition(point); setOffset(null); },
+            }}
+            disabled={disabled || panning}
+          />
+        )}
         {inlineItem && inlineMatrix && (
           <InlineText
             key={inlineItem.id}

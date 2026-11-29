@@ -2,12 +2,18 @@
 
 import {
   allLayers,
+  canvasFormatId,
   canvasDocumentSchema,
   isHidden,
   neutralAdjustments,
   type CanvasDocument,
   type CanvasLayer,
+  type CanvasSize,
+  type ResizeMode,
 } from "@ipig/canvas/schema";
+import { availableFormats, canvasFormats, resizeCanvas, switchCanvasFormat } from "@ipig/canvas/formats";
+import { lightEffectLayer } from "@ipig/canvas/effects";
+import type { CanvasEditStatus } from "@ipig/canvas/ai-edit";
 import {
   alignBounds,
   composePose,
@@ -25,7 +31,8 @@ import dynamic from "next/dynamic";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { setLocale } from "../i18n/set-locale";
-import { CanvasInspector, ToolPanel, type Approval, type Tool } from "./editor-panels";
+import { ProviderBadge } from "../components/provider-badge";
+import { CanvasInspector, QualityReasons, ToolPanel, type Approval, type Tool } from "./editor-panels";
 import styles from "./editor.module.css";
 import { useDesign, type VersionInfo } from "./use-design";
 import type { CanvasKit } from "./asset-types";
@@ -45,6 +52,9 @@ import { insertImage, insertShape, insertText, type Preset } from "./presets";
 import { canvasFontUrl, useFonts } from "./use-fonts";
 import { useLibrary } from "./use-library";
 import type { LayerTransform } from "./canvas-surface";
+import { encodeMask } from "./artboard-gestures";
+import { AiControls, CropControls, EditStatus, LightEffects, ResizeControls, formatLabel, type EditEstimates, type EditProvider } from "./image-tools";
+import { useCanvasEdit } from "./use-canvas-edit";
 
 const CanvasSurface = dynamic(
   () => import("./canvas-surface").then((module) => module.CanvasSurface),
@@ -54,6 +64,10 @@ const editable = (layer: CanvasLayer) => !isHidden(layer) && !containsLock(layer
 const layoutActions = ["left", "center", "right", "top", "middle", "bottom"] as const;
 const axes = ["x", "y"] as const;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+const presetTarget = (size: CanvasSize) => {
+  const id = canvasFormatId(size);
+  return canvasFormats.some((preset) => canvasFormatId(preset) === id) ? id : "custom";
+};
 const shortcutGroups = [
   "undo",
   "redo",
@@ -77,6 +91,9 @@ export function CanvasEditor({
   initialKit,
   provenance,
   approval,
+  editImages,
+  initialEditStatus,
+  estimates,
 }: {
   id: string;
   document: CanvasDocument;
@@ -88,14 +105,35 @@ export function CanvasEditor({
   initialKit: CanvasKit;
   provenance?: CanvasProvenance;
   approval?: Approval;
+  editImages: { key: string; provenance: CanvasProvenance }[];
+  initialEditStatus: CanvasEditStatus | null;
+  estimates?: EditEstimates;
 }) {
   const t = useTranslations("Canvas");
   const c = useTranslations("Canvas.content");
+  const tools = useTranslations("Canvas.imageTools");
   const shell = useTranslations("Shell");
   const locale = useLocale();
   const format = useFormatter();
   const design = useDesign({ id, document: initialDocument, revision, version, versions });
-  const { document, edit, busy } = design;
+  const { document, edit } = design;
+  const ai = useCanvasEdit(id, initialEditStatus, design.flushRevision, design.reload);
+  const busy = design.busy || ai.busy;
+  const mask = useRef<HTMLCanvasElement>(null);
+  const [hasMask, setHasMask] = useState(false);
+  const [brushing, setBrushing] = useState(false);
+  const [cropMode, setCropMode] = useState(false);
+  const [provider, setProvider] = useState<EditProvider>(
+    estimates?.openai.enabled === false && estimates.codex.enabled ? "codex" : "openai",
+  );
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState(false);
+  const [exportDenied, setExportDenied] = useState(false);
+  const exportBlocked = exportDenied || (approval !== undefined && approval !== "approved");
+  const [resizeTarget, setResizeTarget] = useState(() => presetTarget(initialDocument.size));
+  const savedFormats = availableFormats(document);
+  const activeFormat = canvasFormatId(document.size);
+  const currentProvenance = editImages.find(({ key }) => key === document.baseImage.key)?.provenance ?? provenance;
   const library = useLibrary(id, initialKit);
   const { kit, pending, error: libraryError } = library;
   const stage = useRef<HTMLElement>(null);
@@ -110,7 +148,9 @@ export function CanvasEditor({
   } | null>(null);
   const ready = colors !== null;
   const [padding, setPadding] = useState(0);
-  const [tool, setTool] = useState<Tool>("adjust");
+  const [tool, setTool] = useState<Tool>(() => initialEditStatus && initialEditStatus.status !== "completed"
+    ? initialEditStatus.operation === "extend" ? "resize" : "ai"
+    : "adjust");
   const [selection, setSelection] = useState<ReadonlySet<string>>(() => new Set());
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState<number | null>(null);
@@ -156,6 +196,85 @@ export function CanvasEditor({
     Math.min((viewport.width - padding * 2) / width, (viewport.height - padding * 2) / height, 1),
   );
   const scale = zoom ?? Math.min(fit, 0.4);
+
+  function clearMask() {
+    const canvas = mask.current;
+    canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+    setHasMask(false);
+  }
+
+  function chooseTool(next: Tool) {
+    if (next !== "ai") {
+      clearMask();
+      setBrushing(false);
+    }
+    if (next !== "adjust") setCropMode(false);
+    if (next === "resize" && next !== tool) setResizeTarget(presetTarget(document.size));
+    setTool(next);
+  }
+
+  function updateBase(patch: Partial<CanvasDocument["baseImage"]>) {
+    edit((current) => ({ ...current, baseImage: { ...current.baseImage, ...patch } }));
+  }
+
+  function resetViewport() {
+    setPan({ x: 0, y: 0 });
+    setZoom(null);
+    setInlineId(undefined);
+  }
+
+  function selectFormat(value: string) {
+    const saved = savedFormats.find(({ size }) => canvasFormatId(size) === value);
+    if (saved) {
+      if (value === activeFormat) return;
+      clearMask();
+      setCropMode(false);
+      setResizeTarget(presetTarget(saved.size));
+      resetViewport();
+      edit((current) => switchCanvasFormat(current, saved));
+      return;
+    }
+    chooseTool("resize");
+    setResizeTarget(value);
+  }
+
+  function applyFormat(size: CanvasSize, mode: ResizeMode, background: string) {
+    if (mode === "extend") {
+      void ai.submit({ provider, operation: "extend", size });
+      return;
+    }
+    const target = canvasFormatId(size);
+    const saved = savedFormats.find((format) => canvasFormatId(format.size) === target);
+    edit((current) => resizeCanvas(saved ? switchCanvasFormat(current, saved) : current, size, mode, background));
+    resetViewport();
+  }
+
+  async function exportFormat(formatId: string) {
+    if (exportBlocked || exporting || busy) return;
+    setExportError(false);
+    setExporting(true);
+    try {
+      const revision = await design.flushRevision();
+      if (!revision) throw new Error("Canvas save failed");
+      const query = new URLSearchParams({ revision, format: formatId });
+      const response = await fetch(`/canvas/${id}/export?${query}`);
+      if (response.status === 403) {
+        setExportDenied(true);
+        return;
+      }
+      if (!response.ok) throw new Error("Canvas export failed");
+      const url = URL.createObjectURL(await response.blob());
+      const link = window.document.createElement("a");
+      link.href = url;
+      link.download = `canvas-${formatId}.png`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setExportError(true);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   useEffect(() => {
     const host = stage.current;
@@ -528,12 +647,18 @@ export function CanvasEditor({
           {t("history")}
         </button>
         <div className={styles.topActions}>
-          <span className={styles.zoomControl}>
+          <label className={styles.zoomControl}>
             <span>{t("canvasSize")}</span>{" "}
-            <bdi className={styles.number} dir="ltr">
-              {width} × {height}
-            </bdi>
-          </span>
+            <select className={styles.sizeSelect} value={activeFormat} disabled={!ready || busy}
+              onChange={(event) => selectFormat(event.currentTarget.value)}>
+              {canvasFormats.map((size) => <option key={canvasFormatId(size)} value={canvasFormatId(size)} dir="ltr">
+                {formatLabel(size)}
+              </option>)}
+              {savedFormats.filter(({ size }) => presetTarget(size) === "custom").map(({ size }) =>
+                <option key={canvasFormatId(size)} value={canvasFormatId(size)} dir="ltr">{formatLabel(size)}</option>)}
+              <option value="custom">{tools("custom")}</option>
+            </select>
+          </label>
           <div className={styles.zoomControl} role="group" aria-label={t("zoom")}>
             <button
               type="button"
@@ -589,7 +714,7 @@ export function CanvasEditor({
           <button type="button" className={styles.button} disabled title={t("toolUnavailable")}>
             {t("saveTemplate")}
           </button>
-          <button type="button" className={styles.primary} popoverTarget="canvas-export">
+          <button type="button" className={styles.primary} disabled={busy} popoverTarget="canvas-export">
             {t("export")}
           </button>
         </div>
@@ -615,7 +740,17 @@ export function CanvasEditor({
         </dl>
       </div>
       <div id="canvas-export" popover="auto" className={styles.popover}>
-        <p>{t("exportUnavailable")}</p>
+        <h2>{t("export")}</h2>
+        <div className={styles.controls}>
+          {savedFormats.map(({ size }) => <button type="button" key={canvasFormatId(size)}
+            className={styles.button} disabled={exporting || busy || exportBlocked}
+            onClick={() => void exportFormat(canvasFormatId(size))}>
+            {tools("download", { format: formatLabel(size) })}
+          </button>)}
+          {exportBlocked && <p role="status">{tools("exportApprovalRequired")}</p>}
+          {exporting && <p role="status">{tools("exporting")}</p>}
+          {exportError && <p role="alert" className={styles.toolError}>{tools("exportFailed")}</p>}
+        </div>
       </div>
       {(design.state === "failed" || design.state === "conflict") && (
         <div className={styles.saveError} role="alert">
@@ -636,7 +771,7 @@ export function CanvasEditor({
       <div className={styles.workspace}>
         <ToolPanel
           tool={tool}
-          onTool={setTool}
+          onTool={chooseTool}
           adjustments={document.baseImage.adjustments}
           ready={ready}
           disabled={busy || !ready || pending}
@@ -656,6 +791,23 @@ export function CanvasEditor({
             }))
           }
         >
+          {tool === "adjust" && <CropControls base={document.baseImage} editing={cropMode}
+            toggle={() => setCropMode(!cropMode)} update={updateBase} />}
+          {tool === "effects" && <LightEffects insert={(effect, name) =>
+            addLayers([lightEffectLayer(effect, crypto.randomUUID(), name)])} />}
+          {tool === "ai" && <AiControls brushing={brushing}
+            onBrush={(enabled) => { if (!enabled) clearMask(); setBrushing(enabled); }}
+            hasMask={hasMask} clearMask={clearMask} provider={provider} onProvider={setProvider}
+            estimates={estimates}
+            submit={(operation, instruction) => {
+              const payload = brushing && mask.current ? encodeMask(mask.current) : undefined;
+              if (brushing && !payload) return;
+              void ai.submit({ operation, instruction, provider, mask: payload });
+            }} />}
+          {tool === "resize" && <ResizeControls key={activeFormat} document={document} target={resizeTarget}
+            onTarget={setResizeTarget} estimates={estimates} provider={provider} onProvider={setProvider}
+            apply={applyFormat} updateBase={updateBase} />}
+          <EditStatus status={ai.status} requestError={ai.requestError} />
           {tool === "text" && (
             <TextInserts kit={kit} onText={addText} onFont={(file) => void library.upload(file)} />
           )}
@@ -731,9 +883,13 @@ export function CanvasEditor({
               ink={colors.ink}
               metrics={colors.metrics}
               disabled={busy}
+              cropMode={tool === "adjust" && cropMode}
+              onReposition={(tool === "adjust" && cropMode) || (tool === "resize" && document.baseImage.resizeMode === "crop")
+                ? ({ x, y }) => updateBase({ offsetX: x, offsetY: y }) : undefined}
+              brush={tool === "ai" && brushing ? { canvas: mask, onPaint: () => setHasMask(true) } : undefined}
             />
           )}
-          <span className={styles.safeArea}>{t("safeArea")}</span>
+          {!cropMode && !(tool === "ai" && brushing) && <span className={styles.safeArea}>{tools("safeArea")}</span>}
         </section>
         <CanvasInspector
           layers={document.layers}
@@ -818,7 +974,7 @@ export function CanvasEditor({
               </fieldset>
             )
           }
-          provenance={provenance}
+          provenance={currentProvenance}
           approval={approval}
           disabled={busy || !ready}
         />
@@ -879,6 +1035,11 @@ export function CanvasEditor({
                       timeZone: "UTC",
                     })}
                   </time>
+                  {item.provenance && <span className={styles.badges}>
+                    <ProviderBadge provenance={item.provenance} />
+                    {item.provenance.qc && t(`qc.${item.provenance.qc.status}`)}
+                  </span>}
+                  <QualityReasons reasons={item.provenance?.qc?.reasons} />
                 </span>
                 <button
                   type="button"

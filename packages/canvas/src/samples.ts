@@ -1,4 +1,6 @@
-import { migrateDocument, neutralAdjustments } from "./schema.ts";
+import { lightEffectLayer } from "./effects.ts";
+import { canvasFormats, resizeCanvas } from "./formats.ts";
+import { effectBlendModeSchema, lightEffectSchema, migrateDocument, neutralAdjustments, type CanvasDocument, type ImageAdjustments } from "./schema.ts";
 
 // A small synthetic RGB image with no color profile, shared verbatim by the two renderers.
 export const sampleSourcePng =
@@ -22,7 +24,7 @@ const fixture = {
   baseImage: { key: "fixtures/canvas/synthetic-ring.png", fit: "cover" },
 };
 
-export const canvasSamples = {
+const originalSamples = {
   "arabic-text": migrateDocument({
     ...fixture,
     layers: [
@@ -188,4 +190,50 @@ export const canvasSamples = {
       },
     ],
   }),
+};
+
+const filterValues: ImageAdjustments = {
+  exposure: 36, brightness: -25, contrast: 40, highlights: -30,
+  shadows: 50, warmth: 48, saturation: -40, vignette: 75,
+};
+const filters = Object.fromEntries(
+  (Object.entries(filterValues) as [keyof ImageAdjustments, number][]).map(([filter, value]) =>
+    [`adjustment-${filter}`, migrateDocument({
+      ...fixture, baseImage: { ...fixture.baseImage, adjustments: { ...neutralAdjustments, [filter]: value } },
+      layers: [],
+    })]),
+);
+
+const effectLayers = lightEffectSchema.options.flatMap((effect, row) =>
+  (["source-over", ...effectBlendModeSchema.options] as const).map((blendMode, column) => ({
+    ...lightEffectLayer(effect, `${effect}-${blendMode}`),
+    x: 0.015 + column * 0.2, y: 0.015 + row * 0.2, width: 0.17, height: 0.17,
+    scale: effect === "sparkle" ? 0.76 : 1, rotation: effect === "leak" ? 12 : 0, blendMode,
+  })),
+);
+
+const anchored = migrateDocument({
+  ...fixture,
+  size: canvasFormats[0],
+  layers: [
+    originalSamples["arabic-text"].layers[0],
+    { id: "logo", type: "logo", key: sampleStickerKey, x: 0.8, y: 0.83, width: 0.12, height: 0.09 },
+  ],
+});
+
+export const canvasSamples: Record<string, CanvasDocument> = {
+  ...originalSamples,
+  ...filters,
+  "base-transforms": migrateDocument({
+    ...fixture,
+    baseImage: {
+      ...fixture.baseImage, crop: { x: 0.15, y: 0.05, width: 0.56, height: 0.74 },
+      rotation: 90, flipX: true, flipY: true, zoom: 1.1, offsetX: 0.06, offsetY: -0.05,
+      adjustments: { ...neutralAdjustments, warmth: 16, vignette: 28 },
+    },
+    layers: [],
+  }),
+  "light-effects": migrateDocument({ ...fixture, layers: effectLayers }),
+  "square-reflow": resizeCanvas(anchored, canvasFormats[1], "color", fixture.background),
+  "story-reflow": resizeCanvas(anchored, canvasFormats[2], "blur", fixture.background),
 };

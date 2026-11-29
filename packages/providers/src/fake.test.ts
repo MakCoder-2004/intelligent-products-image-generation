@@ -1,3 +1,4 @@
+import { productAnalysisPromptForFake, productAnalysisSchema } from "@ipig/core";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { providerContract } from "./contract.ts";
@@ -39,6 +40,23 @@ for (const provider of ["openai", "codex"] as const) {
 }
 
 describe("fake provider scenarios", () => {
+  it("returns a valid analysis for a clear unsupported product", async () => {
+    await expect(
+      createFakeProvider(settings).analyze(
+        {
+          images: [inputImage],
+          prompt: productAnalysisPromptForFake("sample-unsupported.png"),
+          schema: productAnalysisSchema,
+        },
+        { idempotencyKey: "unsupported-product:1", attempt: 1 },
+      ),
+    ).resolves.toMatchObject({
+      target: { ambiguous: false },
+      category: { suggested: "unsupported", confidence: 0.97 },
+      attributes: { metalColor: "Silver-toned", stones: null },
+    });
+  });
+
   it.each(["quota_after:1.5", "slow:-1", "qc_fail_rate:1.1"])(
     "rejects an out-of-range scenario parameter (%s)",
     (scenario) => {

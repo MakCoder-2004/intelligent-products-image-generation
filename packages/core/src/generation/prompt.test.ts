@@ -60,6 +60,14 @@ function withRecipe(recipe: Partial<StyleRecipe>): PromptInput["variant"] {
 }
 
 describe("composePrompt", () => {
+  it("states when no stones are visible and leaves unknown stone details uncertain", () => {
+    const empty = composePrompt({ ...input, product: { ...input.product, stones: [] } });
+    const unknown = composePrompt({ ...input, product: { ...input.product, stones: undefined } });
+    expect(empty).toContain("Stones: No stones visible.");
+    expect(unknown).not.toContain("No stones visible");
+    expect(unknown).toContain("Do not guess hidden features or unknown stone counts");
+  });
+
   it.each(["openai", "codex"] as const)(
     "retains fidelity, uncertainty and output constraints for %s",
     (provider) => {

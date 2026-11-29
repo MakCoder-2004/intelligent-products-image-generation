@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
+import { productAnalysisPrompt, type ProductAnalysis } from "@ipig/core";
 import sharp from "sharp";
 import { z } from "zod";
 import {
@@ -97,7 +98,11 @@ export function createFakeProvider(
       }
       const sample = createHash("sha256").update(key).digest().readUInt32BE() / 2 ** 32;
       const qcPassed = scenario.kind !== "qc_fail_rate" || sample >= scenario.value;
-      const parsed = await input.schema.safeParseAsync(visionFixture({ prompt, qcPassed }));
+      const parsed = await input.schema.safeParseAsync(
+        prompt.startsWith(productAnalysisPrompt)
+          ? fakeProductAnalysis(prompt.slice(productAnalysisPrompt.length).trim())
+          : visionFixture({ prompt, qcPassed }),
+      );
       if (!parsed.success) {
         throw new InvalidOutput("Fake vision output did not match its schema", {
           cause: parsed.error,
@@ -106,4 +111,72 @@ export function createFakeProvider(
       return parsed.data;
     },
   };
+}
+
+function fakeProductAnalysis(fixture: string): ProductAnalysis {
+  const common: ProductAnalysis = {
+    target: {
+      description: "A ring centered in the photo",
+      confidence: 0.98,
+      evidence: ["The ring is centered and in sharp focus."],
+      ambiguous: false,
+    },
+    category: { suggested: "ring", confidence: 0.95 },
+    attributes: {
+      metalColor: "Gold-toned",
+      stones: [{ type: null, color: "Clear", count: 1 }],
+      style: "Solitaire",
+      dominantColors: ["Gold", "Clear"],
+      description: "A gold-toned ring with a single clear stone.",
+    },
+    incidental: [{ kind: "prop", description: "Display cloth beneath the ring" }],
+    uncertainties: ["The stone material cannot be determined from appearance."],
+  };
+  if (fixture === "Fake fixture: unsupported") {
+    return {
+      ...common,
+      target: {
+        description: "A matching pair of earrings",
+        confidence: 0.96,
+        evidence: ["Both earrings are centered and equally sharp."],
+        ambiguous: false,
+      },
+      category: { suggested: "unsupported", confidence: 0.97 },
+      attributes: {
+        metalColor: "Silver-toned",
+        stones: null,
+        style: "Drop",
+        dominantColors: ["Silver"],
+        description: "A pair of silver-toned drop earrings.",
+      },
+      incidental: [{ kind: "prop", description: "Display card behind the earrings" }],
+      uncertainties: ["The settings are partly hidden."],
+    };
+  }
+  if (fixture === "Fake fixture: ambiguous") {
+    return {
+      ...common,
+      target: {
+        description: "The slim ring in the foreground",
+        confidence: 0.45,
+        evidence: ["The foreground ring is larger, but both pieces are equally sharp."],
+        ambiguous: true,
+        competingTargets: ["The wide bangle beside the foreground ring"],
+      },
+      category: { suggested: "uncertain", confidence: 0.5 },
+      attributes: {
+        metalColor: null,
+        stones: null,
+        style: null,
+        dominantColors: null,
+        description: "A slim ring with a partly obscured setting.",
+      },
+      incidental: [{ kind: "prop", description: "Display cloth behind both pieces" }],
+      uncertainties: [
+        "The photo does not clearly distinguish the intended piece.",
+        "The stone count is unavailable.",
+      ],
+    };
+  }
+  return common;
 }

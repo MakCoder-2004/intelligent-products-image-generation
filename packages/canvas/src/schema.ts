@@ -26,6 +26,18 @@ const span = z.number().gt(0).max(4);
 const unit = z.number().min(0).max(1);
 const signedUnit = z.number().min(-1).max(1);
 const adjustment = z.number().min(-100).max(100);
+export const canvasSizeSchema = z.strictObject({ width: dimension, height: dimension });
+export type CanvasSize = z.infer<typeof canvasSizeSchema>;
+export const canvasFormatId = ({ width, height }: CanvasSize) => `${width}x${height}`;
+export const resizeModeSchema = z.enum(["crop", "color", "blur", "extend"]);
+export type ResizeMode = z.infer<typeof resizeModeSchema>;
+export const lightEffectSchema = z.enum(["glow", "sparkle", "leak", "window", "leaf"]);
+export type LightEffect = z.infer<typeof lightEffectSchema>;
+export const effectBlendModeSchema = z.enum(["screen", "overlay", "multiply", "soft-light"]);
+export const fullImageCrop = { x: 0, y: 0, width: 1, height: 1 };
+const cropSchema = z.strictObject({
+  x: unit, y: unit, width: z.number().min(0.05).max(1), height: z.number().min(0.05).max(1),
+}).refine(({ x, y, width, height }) => x + width <= 1.000001 && y + height <= 1.000001);
 
 export const adjustmentsSchema = z.strictObject({
   exposure: adjustment,
@@ -120,7 +132,7 @@ const leafSchema = z.discriminatedUnion("type", [
     radius: unit.default(0),
     placeholderKey: imageKeySchema.optional(),
   }),
-  layer.extend({ type: z.literal("effect"), color, edgeColor: color }),
+  layer.extend({ type: z.literal("effect"), color, edgeColor: color, effect: lightEffectSchema.optional() }),
 ]);
 
 export type CanvasGroup = z.infer<typeof layer> & { type: "group"; children: CanvasLayer[] };
@@ -167,18 +179,34 @@ function validTree(input: unknown) {
   return true;
 }
 
-export const canvasDocumentSchema = z.custom(validTree, "Invalid canvas layer tree").pipe(
-  z.strictObject({
-    version: z.literal(1),
-    size: z.strictObject({ width: dimension, height: dimension }),
+const canvasSnapshotSchema = z.strictObject({
+    size: canvasSizeSchema,
     background: color.default("#ffffff"),
     baseImage: z.strictObject({
       key: imageKeySchema,
       fit: z.enum(["contain", "cover"]).default("contain"),
       adjustments: adjustmentsSchema.default(neutralAdjustments),
+      crop: cropSchema.default(fullImageCrop),
+      rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).default(0),
+      flipX: z.boolean().default(false),
+      flipY: z.boolean().default(false),
+      zoom: z.number().min(1).max(4).default(1),
+      offsetX: signedUnit.default(0),
+      offsetY: signedUnit.default(0),
+      resizeMode: resizeModeSchema.optional(),
     }),
     layers: z.array(canvasLayerSchema).max(100),
-  }),
+});
+
+export type CanvasSnapshot = z.infer<typeof canvasSnapshotSchema>;
+const snapshotSchema = z.custom(validTree, "Invalid canvas layer tree").pipe(canvasSnapshotSchema);
+export const canvasDocumentSchema = z.custom(validTree, "Invalid canvas layer tree").pipe(
+  canvasSnapshotSchema.extend({
+    version: z.literal(1),
+    formats: z.array(snapshotSchema).default([]),
+  }).refine(({ size, formats }) =>
+    new Set([size, ...formats.map((format) => format.size)].map(canvasFormatId)).size === formats.length + 1,
+  "Canvas formats must have unique dimensions"),
 );
 
 export type CanvasDocument = z.infer<typeof canvasDocumentSchema>;
@@ -216,7 +244,7 @@ export function layerImageKey(item: CanvasLayer) {
   if (item.type === "shape" && item.shape === "frame") return item.placeholderKey;
 }
 
-export function imageKeys(document: CanvasDocument) {
+export function imageKeys(document: CanvasSnapshot) {
   return [
     ...new Set([
       document.baseImage.key,
@@ -225,7 +253,11 @@ export function imageKeys(document: CanvasDocument) {
   ];
 }
 
-export function documentFontKeys(document: CanvasDocument) {
+export function formatImageKeys(document: CanvasDocument) {
+  return [...new Set([document, ...document.formats].flatMap(imageKeys))];
+}
+
+export function documentFontKeys(document: CanvasSnapshot) {
   return [
     ...new Set(
       allLayers(document.layers).flatMap((item) =>

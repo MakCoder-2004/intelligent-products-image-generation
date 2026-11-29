@@ -12,7 +12,8 @@ export const jobNameSchema = z.enum([
   "generate-variant",
   "qc-variant",
 ]);
-export type JobName = z.infer<typeof jobNameSchema>;
+export const workerJobNameSchema = z.enum([...jobNameSchema.options, "canvas-ai-edit"]);
+export type JobName = z.infer<typeof workerJobNameSchema>;
 
 const fakeJobPayloadSchema = z.object({
   source: z.literal("dev"),
@@ -30,12 +31,17 @@ export const batchJobPayloadSchema = z.object({
   variantId: z.uuid(),
 });
 export type BatchJobPayload = z.infer<typeof batchJobPayloadSchema>;
+export const canvasEditJobPayloadSchema = z.strictObject({
+  source: z.literal("canvas"),
+  designId: z.uuid(),
+});
 export const jobPayloadSchemas = {
   "extract-recipe": z.union([fakeJobPayloadSchema, referenceJobPayloadSchema]),
   "suggest-category": fakeJobPayloadSchema,
   "analyze-product": z.union([fakeJobPayloadSchema, productAnalysisJobSchema]),
   "generate-variant": z.union([batchJobPayloadSchema, fakeJobPayloadSchema]),
   "qc-variant": z.union([batchJobPayloadSchema, fakeJobPayloadSchema]),
+  "canvas-ai-edit": canvasEditJobPayloadSchema,
 } satisfies Record<JobName, z.ZodType>;
 
 export const jobConcurrency = {
@@ -44,6 +50,7 @@ export const jobConcurrency = {
   "analyze-product": 2,
   "generate-variant": 1,
   "qc-variant": 2,
+  "canvas-ai-edit": 1,
 } satisfies Record<JobName, number>;
 
 export const jobRetryLimit = 5;
@@ -74,7 +81,7 @@ export function openJobDatabase(connectionString: string) {
 export async function createJobQueues(boss: PgBoss) {
   await boss.createQueue(terminalJobQueue);
   await Promise.all(
-    jobNameSchema.options.map(async (name) => {
+    workerJobNameSchema.options.map(async (name) => {
       await boss.createQueue(name, {
         retryLimit: jobRetryLimit,
         retryDelay: 2,

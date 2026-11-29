@@ -1,6 +1,7 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import messages from "../../apps/web/messages/ar.json" with { type: "json" };
 import english from "../../apps/web/messages/en.json" with { type: "json" };
 import { readBundledFont } from "../../packages/canvas/src/font-node.ts";
@@ -73,6 +74,8 @@ test("opens a stored image, saves an Arabic edit, and restores canvas versions",
   page,
   arabicBrand,
 }) => {
+  // Font upload, two format exports, and version history can take over 30 seconds.
+  test.setTimeout(120_000);
   await uploadSample(page);
   const id = new URL(page.url()).searchParams.get("id");
   expect(id).toBeTruthy();
@@ -85,6 +88,10 @@ test("opens a stored image, saves an Arabic edit, and restores canvas versions",
   const status = page.locator("main > header").getByRole("status");
 
   const rail = page.getByRole("navigation", { name: ar.toolRail });
+  const exposure = page.getByRole("slider", { name: new RegExp(ar.adjustments.exposure) });
+  await expect(exposure).toBeEnabled();
+  await autosave(page, () => exposure.press("ArrowRight"));
+  await expect(exposure).toHaveValue("1");
   const textTool = rail.getByRole("button", { name: ar.tools.text, exact: true });
   await expect(textTool).toBeEnabled();
   await textTool.click();
@@ -155,6 +162,28 @@ test("opens a stored image, saves an Arabic edit, and restores canvas versions",
       ),
     )
     .toBe(true);
+
+  const size = page.locator("main > header").getByRole("combobox", { name: ar.canvasSize });
+  await size.selectOption("1080x1920");
+  await autosave(page, () => page.getByRole("button", { name: ar.imageTools.saveFormat, exact: true }).click());
+  await expect(size).toHaveValue("1080x1920");
+  await expect(originalLayer).toBeVisible();
+  await page.getByRole("button", { name: ar.export, exact: true }).click();
+  for (const height of [1920, 1350]) {
+    const request = page.waitForEvent("download");
+    await page.getByRole("button", { name: new RegExp(`PNG.*1080.*${height}`) }).click();
+    const download = await request;
+    expect(download.suggestedFilename()).toBe(`canvas-1080x${height}.png`);
+    const path = await download.path();
+    expect(path).toBeTruthy();
+    const png = await readFile(path!);
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, height]);
+  }
+  await page.keyboard.press("Escape");
+  await autosave(page, async () => {
+    await size.selectOption("1080x1350");
+  });
+  await originalLayer.click();
 
   await page.getByRole("button", { name: ar.history, exact: true }).click();
   const history = page.getByRole("dialog", { name: ar.history });

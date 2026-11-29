@@ -1,4 +1,5 @@
 import { imageKeySchema, maxCanvasDimension } from "@ipig/canvas/schema";
+import type { SceneImage } from "@ipig/canvas/render";
 import { z } from "zod";
 
 export const imageAsset = z.object({
@@ -37,3 +38,10 @@ export const canvasAssetUrl = (id: string, key: string, size?: { width: number; 
       height: String(Math.min(maxCanvasDimension, size.height)),
     }),
   })}`;
+
+export async function loadCanvasImage(url: string): Promise<SceneImage> {
+  const source = new Image();
+  source.src = url;
+  await source.decode();
+  return { source, width: source.naturalWidth, height: source.naturalHeight };
+}

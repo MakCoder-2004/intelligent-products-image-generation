@@ -2,36 +2,29 @@ import {
   canvasDocumentSchema,
   createBaseDocument,
   imageKeySchema,
-  imageKeys,
+  formatImageKeys,
   migrateDocument,
   type CanvasDocument,
 } from "@ipig/canvas/schema";
-import { and, count, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { canvasEditStatusSchema, canvasProvenanceSchema, storedCanvasEditSchema, type CanvasEditStatus, type CanvasProvenance, type StoredCanvasEdit } from "@ipig/canvas/ai-edit";
+import { availableFormats } from "@ipig/canvas/formats";
+import { qcResultSchema, type QcResult } from "@ipig/core";
+import { and, count, desc, eq, isNull, max, ne, or, sql } from "drizzle-orm";
+import { fromDrizzle } from "pg-boss";
 import { z } from "zod";
 import type { Database } from "./index.ts";
+import { enqueueJob, type createBoss } from "./jobs.ts";
 import {
   attempts,
   canvasDesigns,
+  canvasEditJobs,
   designVersions,
   qcResults,
   reviewDecisions,
   variants,
 } from "./schema.ts";
 
-export const canvasProvenanceSchema = z.strictObject({
-  provider: z.enum(["openai", "codex"]),
-  model: z.string().trim().min(1).max(200).optional(),
-  estimatedCostUsd: z.number().nonnegative().optional(),
-  attempts: z.number().int().positive().optional(),
-  qc: z
-    .strictObject({
-      status: z.enum(["passed", "failed"]),
-      score: z.number().int().min(0).max(100).optional(),
-    })
-    .optional(),
-});
-
-export type CanvasProvenance = z.infer<typeof canvasProvenanceSchema>;
+export { canvasProvenanceSchema, type CanvasProvenance };
 
 type CanvasSource = {
   key: string;
@@ -178,9 +171,14 @@ export async function listCanvasVersions(db: Database, designId: string, current
       number: designVersions.number,
       name: designVersions.name,
       updatedAt: designVersions.updatedAt,
+      provenance: canvasEditJobs.provenance,
     })
     .from(designVersions)
-    .where(and(eq(designVersions.designId, designId), lt(designVersions.number, currentVersion)))
+    .leftJoin(canvasEditJobs, and(
+      eq(canvasEditJobs.designId, designVersions.designId),
+      eq(canvasEditJobs.outputKey, sql`${designVersions.document}->'baseImage'->>'key'`),
+    ))
+    .where(and(eq(designVersions.designId, designId), ne(designVersions.number, currentVersion)))
     .orderBy(desc(designVersions.number));
 }
 
@@ -242,17 +240,20 @@ export function updateCanvasDesign(db: Database, designId: string, input: Canvas
 
     const { document } = input;
     const brandPrefix = design.sourceKey.split("/")[0] + "/";
-    if (
-      document.baseImage.key !== design.sourceKey ||
-      imageKeys(document).some((key) => !key.startsWith(brandPrefix))
-    ) {
+    if (formatImageKeys(document).some((key) => !key.startsWith(brandPrefix))) {
       return { status: "invalid" } as const;
+    }
+    for (const snapshot of availableFormats(document)) {
+      const key = snapshot.baseImage.key;
+      if (key !== design.sourceKey && !(await hasCanvasEditImage(tx, designId, key))) {
+        return { status: "invalid" } as const;
+      }
     }
 
     let nextDocument: CanvasDocument = document;
     if (input.action === "revert") nextDocument = migrateDocument(design.baseDocument);
     if (input.action === "restore") {
-      if (input.version >= design.currentVersion) return { status: "invalid" } as const;
+      if (input.version === design.currentVersion) return { status: "invalid" } as const;
       const [target] = await tx
         .select({ document: designVersions.document })
         .from(designVersions)
@@ -272,7 +273,7 @@ export function updateCanvasDesign(db: Database, designId: string, input: Canvas
           eq(designVersions.number, design.currentVersion),
         ),
       );
-    const version = design.currentVersion + (input.action === "save" ? 0 : 1);
+    const version = input.action === "save" ? design.currentVersion : await nextCanvasVersion(tx, designId);
     if (version !== design.currentVersion) {
       await tx.insert(designVersions).values({ designId, number: version, document: nextDocument });
     }
@@ -282,4 +283,117 @@ export function updateCanvasDesign(db: Database, designId: string, input: Canvas
       .where(eq(canvasDesigns.id, designId));
     return { status: "ok", version, revision: input.revision, document: nextDocument } as const;
   });
+}
+
+async function nextCanvasVersion(db: Pick<Database, "select">, designId: string) {
+  const [row] = await db.select({ version: max(designVersions.number) }).from(designVersions)
+    .where(eq(designVersions.designId, designId));
+  return (row.version ?? 0) + 1;
+}
+
+export async function hasCanvasEditImage(db: Pick<Database, "select">, designId: string, key: string) {
+  const [row] = await db.select({ id: canvasEditJobs.id }).from(canvasEditJobs)
+    .where(and(eq(canvasEditJobs.designId, designId), eq(canvasEditJobs.outputKey, key)));
+  return !!row;
+}
+
+export async function getCanvasEditImages(db: Database, designId: string) {
+  const images = await db.select({ key: canvasEditJobs.outputKey, provenance: canvasEditJobs.provenance })
+    .from(canvasEditJobs).where(and(eq(canvasEditJobs.designId, designId), eq(canvasEditJobs.status, "completed")));
+  return images.flatMap(({ key, provenance }) =>
+    key && provenance ? [{ key, provenance: canvasProvenanceSchema.parse(provenance) }] : []);
+}
+
+export async function getCanvasEditStatus(db: Database, designId: string, id?: string) {
+  const [job] = await db.select({
+    id: canvasEditJobs.id,
+    status: canvasEditJobs.status,
+    error: canvasEditJobs.error,
+    operation: sql`${canvasEditJobs.request}->>'operation'`,
+  }).from(canvasEditJobs)
+    .where(and(eq(canvasEditJobs.designId, designId), id ? eq(canvasEditJobs.id, id) : undefined))
+    .orderBy(desc(canvasEditJobs.createdAt), desc(canvasEditJobs.id)).limit(1);
+  return job ? canvasEditStatusSchema.parse(job) : null;
+}
+
+export function queueCanvasEdit(
+  db: Database,
+  boss: ReturnType<typeof createBoss>,
+  input: { designId: string; id: string; revision: string; scope: string; request: StoredCanvasEdit },
+  saveMask?: () => Promise<void>,
+) {
+  return db.transaction(async (tx) => {
+    const [design] = await tx.select().from(canvasDesigns)
+      .where(eq(canvasDesigns.id, input.designId)).for("update");
+    if (!design?.sourceKey.startsWith(`${input.scope}/`)) return "missing";
+    const existing = await getCanvasEditStatus(tx, input.designId, input.id);
+    if (existing) return existing;
+    if (design.revision !== input.revision) return "conflict";
+    const [pending] = await tx.select({ id: canvasEditJobs.id }).from(canvasEditJobs)
+      .where(and(eq(canvasEditJobs.designId, input.designId), eq(canvasEditJobs.status, "queued"))).limit(1);
+    if (pending) return "conflict";
+
+    const requested = storedCanvasEditSchema.parse(input.request);
+    const [row] = await tx.select({ document: designVersions.document }).from(designVersions).where(and(
+      eq(designVersions.designId, input.designId), eq(designVersions.number, design.currentVersion),
+    ));
+    const document = migrateDocument(row.document);
+    const [claimed] = await tx.insert(canvasEditJobs).values({
+      id: input.id, designId: input.designId, revision: input.revision, document, request: requested,
+    }).onConflictDoNothing({ target: canvasEditJobs.id }).returning({ id: canvasEditJobs.id });
+    if (!claimed) return "conflict";
+    await saveMask?.();
+    await enqueueJob(boss, "canvas-ai-edit", { source: "canvas", designId: input.designId }, {
+      id: input.id, db: fromDrizzle(tx, sql),
+    });
+    return { id: input.id, status: "queued", error: null, operation: requested.operation } satisfies CanvasEditStatus;
+  });
+}
+
+export async function getCanvasEditJob(db: Database, designId: string, id: string) {
+  const [row] = await db.select({
+    job: canvasEditJobs, sourceKey: canvasDesigns.sourceKey,
+    productKey: sql<unknown>`${variants.generationInput}->>'productImageKey'`,
+  }).from(canvasEditJobs)
+    .innerJoin(canvasDesigns, eq(canvasEditJobs.designId, canvasDesigns.id))
+    .leftJoin(variants, eq(canvasDesigns.variantId, variants.id))
+    .where(and(eq(canvasEditJobs.id, id), eq(canvasEditJobs.designId, designId)));
+  if (!row) return;
+  const key = imageKeySchema.safeParse(row.productKey);
+  return {
+    ...row.job,
+    sourceKey: row.sourceKey,
+    productKey: key.success && key.data.split("/")[0] === row.sourceKey.split("/")[0] ? key.data : row.sourceKey,
+    document: migrateDocument(row.job.document),
+    request: storedCanvasEditSchema.parse(row.job.request),
+  };
+}
+
+export function completeCanvasEdit(db: Database, input: {
+  id: string; designId: string; document: CanvasDocument; provenance: CanvasProvenance; quality: QcResult;
+}) {
+  return db.transaction(async (tx) => {
+    const [design] = await tx.select().from(canvasDesigns).where(eq(canvasDesigns.id, input.designId)).for("update");
+    if (!design) return;
+    const [job] = await tx.select().from(canvasEditJobs)
+      .where(and(eq(canvasEditJobs.id, input.id), eq(canvasEditJobs.designId, input.designId))).for("update");
+    if (job?.status !== "queued") return job?.version;
+    const number = await nextCanvasVersion(tx, input.designId);
+    const document = canvasDocumentSchema.parse(input.document);
+    await tx.insert(designVersions).values({ designId: design.id, number, document });
+    if (design.revision === job.revision) {
+      await tx.update(canvasDesigns).set({ currentVersion: number, revision: job.id })
+        .where(eq(canvasDesigns.id, design.id));
+    }
+    await tx.update(canvasEditJobs).set({
+      status: "completed", outputKey: document.baseImage.key, version: number,
+      provenance: canvasProvenanceSchema.parse(input.provenance), quality: qcResultSchema.parse(input.quality),
+    }).where(eq(canvasEditJobs.id, input.id));
+    return number;
+  });
+}
+
+export async function failCanvasEdit(db: Database, id: string, designId: string, error: CanvasEditStatus["error"]) {
+  await db.update(canvasEditJobs).set({ status: "failed", error })
+    .where(and(eq(canvasEditJobs.id, id), eq(canvasEditJobs.designId, designId), eq(canvasEditJobs.status, "queued")));
 }

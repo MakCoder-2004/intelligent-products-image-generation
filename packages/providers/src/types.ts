@@ -74,10 +74,15 @@ export const providerImageSchema = z.object({
 });
 export type ProviderImage = z.infer<typeof providerImageSchema>;
 
+const editDimension = z.int().min(1).max(4096);
 export const generateInputSchema = z.object({
   inputImages: z.array(providerImageSchema).min(1),
   prompt: z.string().trim().min(1),
-  size: z.literal("4:5"),
+  size: z.union([z.literal("4:5"), z.strictObject({ width: editDimension, height: editDimension })]),
+  edit: z.strictObject({
+    operation: z.enum(["edit", "relight", "extend"]),
+    mask: providerImageSchema.extend({ contentType: z.literal("image/png") }).optional(),
+  }).optional(),
 });
 export const generatedImageSchema = z.object({
   image: providerImageSchema,
@@ -97,6 +102,7 @@ export const visionInputSchema = z.object({
 
 export interface ImageProvider {
   readonly id: ProviderId;
+  readonly supportsMask?: boolean;
   generate(
     input: z.input<typeof generateInputSchema>,
     context: ProviderCallContext,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createBaseDocument,
+  fullImageCrop,
   documentFontKeys,
   imageKeys,
   migrateDocument,
@@ -31,7 +32,11 @@ const base = {
 describe("canvas documents", () => {
   it("migrates v1 input into a normalized document and preserves Arabic content", () => {
     const document = migrateDocument(base);
-    expect(document.baseImage).toEqual({ key, fit: "contain", adjustments: neutralAdjustments });
+    expect(document.baseImage).toEqual({
+      key, fit: "contain", adjustments: neutralAdjustments, crop: fullImageCrop, rotation: 0,
+      flipX: false, flipY: false, zoom: 1, offsetX: 0, offsetY: 0,
+    });
+    expect(document.formats).toEqual([]);
     expect(document.layers[0]).toMatchObject({
       ...text,
       visible: true,

@@ -23,6 +23,9 @@ import {
   type PgTableExtraConfigValue,
 } from "drizzle-orm/pg-core";
 import type { StoredImage, StoredObject } from "./storage.ts";
+import type { StoredCanvasEdit } from "@ipig/canvas/ai-edit";
+import type { CanvasDocument } from "@ipig/canvas/schema";
+import type { QcResult } from "@ipig/core";
 
 export const provider = pgEnum("provider", ["openai", "codex"]);
 export const extractionStatus = pgEnum("extraction_status", [
@@ -352,7 +355,7 @@ type CanvasProvenance = {
   model?: string;
   estimatedCostUsd?: number;
   attempts?: number;
-  qc?: { status: "passed" | "failed"; score?: number };
+  qc?: { status: "passed" | "failed"; score?: number; reasons?: string[] };
 };
 
 export const canvasDesigns = pgTable("canvas_designs", {
@@ -436,3 +439,18 @@ export const batchEvents = pgTable("batch_events", {
   reason: text("reason").notNull(),
   at: timestamp("at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [index().on(table.batchId, table.at)]);
+
+export const canvasEditJobs = pgTable("canvas_edit_jobs", {
+  id: id(),
+  designId: uuid("design_id").notNull().references(() => canvasDesigns.id, { onDelete: "cascade" }),
+  revision: uuid("revision").notNull(),
+  document: jsonb("document").$type<CanvasDocument>().notNull(),
+  request: jsonb("request").$type<StoredCanvasEdit>().notNull(),
+  status: text("status", { enum: ["queued", "completed", "failed"] }).default("queued").notNull(),
+  error: text("error"),
+  outputKey: text("output_key").unique(),
+  provenance: jsonb("provenance").$type<CanvasProvenance>(),
+  quality: jsonb("quality").$type<QcResult>(),
+  version: integer("version"),
+  createdAt: createdAt(),
+}, (table) => [index().on(table.designId, table.createdAt)]);

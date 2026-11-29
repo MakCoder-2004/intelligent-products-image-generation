@@ -30,11 +30,11 @@ function loadFace(alias: string, url: string, weight: string) {
 export const canvasFontUrl = (id: string, key: string) =>
   `/canvas/${id}/font?${new URLSearchParams({ key })}`;
 
-export function useFonts(
+function fontFiles(
   canvas: CanvasDocument,
   resolveFont: (key: string) => string,
   preview?: CanvasKit["fonts"],
-): FontStatus {
+) {
   const { faces, keys } = documentFonts(canvas);
   const files = (preview ? bundledFaces : faces).map(({ alias, filename, weight }) => ({
     alias,
@@ -44,6 +44,19 @@ export function useFonts(
   for (const key of new Set([...keys, ...(preview?.map((item) => item.key) ?? [])])) {
     files.push({ alias: customFontAlias(key), url: resolveFont(key), weight: "400" });
   }
+  return files;
+}
+
+export function loadCanvasFonts(canvas: CanvasDocument, resolveFont: (key: string) => string) {
+  return Promise.all(fontFiles(canvas, resolveFont).map(({ alias, url, weight }) => loadFace(alias, url, weight)));
+}
+
+export function useFonts(
+  canvas: CanvasDocument,
+  resolveFont: (key: string) => string,
+  preview?: CanvasKit["fonts"],
+): FontStatus {
+  const files = fontFiles(canvas, resolveFont, preview);
   const signature = JSON.stringify(files);
   const [state, setState] = useState<{ signature: string; success: boolean }>();
   useEffect(() => {

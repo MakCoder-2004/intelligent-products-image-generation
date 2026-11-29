@@ -10,7 +10,10 @@
     "./samples": "./src/samples.ts",
     "./fonts": "./src/fonts.ts",
     "./layout": "./src/layout.ts",
-    "./font-node": "./src/font-node.ts"
+    "./font-node": "./src/font-node.ts",
+    "./formats": "./src/formats.ts",
+    "./effects": "./src/effects.ts",
+    "./ai-edit": "./src/ai-edit.ts"
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.1.1",

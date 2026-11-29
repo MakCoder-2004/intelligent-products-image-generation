@@ -1,7 +1,7 @@
 import { rasterizeSceneImage } from "@ipig/canvas/image";
-import { imageKeys, imageKeySchema, maxCanvasDimension } from "@ipig/canvas/schema";
+import { formatImageKeys, imageKeySchema, maxCanvasDimension } from "@ipig/canvas/schema";
 import { hasCanvasSticker } from "@ipig/db/canvas-asset-queries";
-import { getCanvasDesign } from "@ipig/db/canvas-queries";
+import { getCanvasDesign, hasCanvasEditImage } from "@ipig/db/canvas-queries";
 import { z } from "zod";
 import { readCanvasImage, withCanvasDatabase } from "../../../../../canvas/server";
 import { isSafeStickerSvg } from "../../../../../canvas/sticker-files";
@@ -22,12 +22,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ desi
   const brand = design.sourceKey.split("/")[0];
   const [owner, collection] = key.data.split("/");
   if (owner !== brand) return new Response(null, { status: 404 });
-  if (!imageKeys(design.document).includes(key.data) && collection !== "canvas-logos") {
+  if (key.data !== design.sourceKey && !formatImageKeys(design.document).includes(key.data) && collection !== "canvas-logos") {
+    const edited = collection === "canvas-edits" &&
+      (await withCanvasDatabase((db) => hasCanvasEditImage(db, design.id, key.data)));
     const sticker =
       collection === "canvas-stickers" &&
       z.uuid().safeParse(brand).success &&
       (await withCanvasDatabase((db) => hasCanvasSticker(db, brand, key.data)));
-    if (!sticker) return new Response(null, { status: 404 });
+    if (!edited && !sticker) return new Response(null, { status: 404 });
   }
   const image = await readCanvasImage(key.data);
   if (!image) return new Response(null, { status: 404 });

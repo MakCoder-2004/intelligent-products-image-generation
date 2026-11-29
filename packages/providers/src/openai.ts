@@ -1,6 +1,6 @@
 import { usdSchema } from "@ipig/db/ledger";
 import { z } from "zod";
-import { preparePortraitPng } from "./image-output.ts";
+import { prepareEditPng, preparePortraitPng } from "./image-output.ts";
 import {
   BillingError,
   generateInputSchema,
@@ -127,19 +127,25 @@ export function createOpenAIProvider(
 
   return {
     id: "openai",
+    supportsMask: true,
     async generate(input, context) {
       const started = performance.now();
-      const { inputImages, prompt } = editOrGenerateSchema.parse(input);
+      const { inputImages, prompt, size, edit } = editOrGenerateSchema.parse(input);
+      const requestedSize = size === "4:5" ? config.OPENAI_IMAGE_SIZE
+        : size.width === size.height ? "1024x1024"
+        : size.width > size.height ? "1536x1024"
+        : size.width / size.height < 0.8 ? "1024x1536" : config.OPENAI_IMAGE_SIZE;
       const options = {
         model: settings.imageModel,
         prompt: [
           prompt,
-          "Portrait 4:5. Preserve the product's stones, shape, setting, chain type and metal color. Do not render text or logos.",
-          ...(config.OPENAI_IMAGE_SIZE === "1024x1536"
+          ...(size === "4:5" ? ["Portrait 4:5."] : [`Compose for the central ${size.width}:${size.height} framing.`]),
+          "Preserve the product's stones, shape, setting, chain type and metal color. Do not render text or logos.",
+          ...(size === "4:5" && requestedSize === "1024x1536"
             ? ["Keep the product within the central 4:5 crop."]
             : []),
         ].join("\n"),
-        size: config.OPENAI_IMAGE_SIZE,
+        size: requestedSize,
         quality: "medium",
         output_format: "png",
         n: "1",
@@ -156,16 +162,20 @@ export function createOpenAIProvider(
             `input-${index + 1}.${extension}`,
           );
         });
+        if (edit?.mask) {
+          form.set("mask", new Blob([new Uint8Array(edit.mask.bytes)], { type: "image/png" }), "mask.png");
+        }
         body = await post("images/edits", form, context);
       } else {
         body = await post("images/generations", { ...options, n: 1 }, context);
       }
       const parsed = imageResponseSchema.safeParse(body);
       if (!parsed.success) throw new InvalidOutput("OpenAI returned an invalid image response");
-      const result = await preparePortraitPng(Buffer.from(parsed.data.data[0].b64_json, "base64"));
+      const bytes = Buffer.from(parsed.data.data[0].b64_json, "base64");
+      const result = size === "4:5" ? await preparePortraitPng(bytes) : await prepareEditPng(bytes, size);
       return generatedImageSchema.parse({
         ...result,
-        metadata: { ...result.metadata, requestedSize: config.OPENAI_IMAGE_SIZE },
+        metadata: { ...result.metadata, requestedSize },
         model: settings.imageModel,
         estimatedCostUsd: Number(settings.estimatedImageCostUsd),
         durationMs: Math.round(performance.now() - started),

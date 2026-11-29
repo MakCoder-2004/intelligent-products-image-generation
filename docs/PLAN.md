@@ -161,20 +161,20 @@ Any generated image (approved or not) can be opened in a Canva-style canvas to f
 
 | Milestone | Outcome |
 |---|---|
-| **M0 · Spikes & Validation** | Done: #7 and #8 accepted in ADR 0001/0002, respectively. Quality and vision checking moved to the non-blocking live check #94. |
-| **M1 · Foundations** | #77–#81: monorepo, Docker (Postgres + MinIO), schema, storage, AR/EN RTL shell, queue + worker, provider interfaces + adapters, spend ledger. |
-| **M2 · Brands & References** | #82, #83: multi-brand design systems, category shot rules, reference library with editable style recipes. |
-| **M3 · Products & Generation** | #84–#87: bulk product upload, AI category suggestion + confirm, planner, prompts, batch setup, generation worker with fallback, QC, provenance, live progress. #94: non-blocking live check with Codex CLI only (~10 real products, tune prompt), with the owner present; never use the OpenAI API key. |
-| **M4 · Review & Export** | #88, #89: review grid, reject/regenerate, ZIP export, spend & usage dashboard, feedback loop. |
-| **M5 · Canvas Editor** | #90–#93: Canva-style editor for any generated image: text & fonts, adjustments & lighting, effects, elements, AI edits, resize, versions, brand templates applied to batches, matching server-side export. |
-| **M6 · Later** | #95: auth, hosting, e-commerce integration, native generation of more output formats. |
+| **M0 · Spikes & Validation** | API-key funding premise settled in ADR 0001 (#7); Windows Codex sample accepted with closure-only waivers in ADR 0002 (#8). Image fidelity (#9) and vision reliability (#10) remain unresolved. |
+| **M1 · Foundations** | Monorepo, Docker (Postgres + MinIO), schema, storage, AR/EN RTL shell, queue + worker, provider interfaces + adapters, spend ledger. |
+| **M2 · Brands & References** | Multi-brand design systems, category shot rules, reference library with editable style recipes. |
+| **M3 · Products & Generation** | Bulk product upload, AI category suggestion + confirm, planner, prompts, batch setup, generation worker with fallback, QC, provenance, live progress. |
+| **M4 · Review & Export** | Review grid, reject/regenerate, ZIP export, spend & usage dashboard. |
+| **M5 · Canvas Editor** | Canva-style editor for any generated image: text & fonts, adjustments & lighting, effects, elements, AI edits, resize, versions, brand templates applied to batches, matching server-side export. |
+| **M6 · Later** | Auth, hosting, e-commerce integration, native generation of more output formats. |
 
 ## 8. Risks
 
 | Risk | Mitigation |
 |---|---|
 | Using a ChatGPT/Codex subscription for bulk client work may conflict with OpenAI terms or hit usage limits | ADR 0002's accepted Windows sample and closure waivers do not authorize bulk/client use. Account-specific terms/usage authorization and deployment evidence remain required (§2). |
-| The model changes product details (stones, chain, setting) | Strict preservation prompt, category-matched references, QC, regeneration, mandatory review; non-blocking live quality/vision check #94 using Codex CLI only with the owner present, never the OpenAI API key |
+| The model changes product details (stones, chain, setting) | Strict preservation prompt, category-matched references, QC, regeneration, mandatory review |
 | Wrong scale on worn shots | Category placement rules; QC checks scale; reject reasons feed back into recipes |
 | Only one product angle | The model sees one view; prefer references with a similar viewing angle (recipe stores camera angle) |
 | API funds or application budget cap run out mid-batch | Spend ledger + cap + intended fallback to an authorized provider, visible per image; automatic Codex fallback remains gated by §2. $100 is illustrative. |
@@ -187,6 +187,6 @@ Any generated image (approved or not) can be opened in a Canva-style canvas to f
 ## 9. Open questions
 
 - Actual API funds, effective limits and model entitlement before live use; the API-key classification and illustrative $100 premise are settled by [ADR 0001](decisions/0001-openai-access.md) (spike #7).
-- Final OpenAI image model and measured fidelity/cost: ADR 0001 records candidate models, documented native 4:5 sizes and unmeasured planning estimates. Quality and vision structured-output checking moved to non-blocking #94, using Codex CLI only with the owner present, never the OpenAI API key; OpenAI adapter development uses mocks only. These checks do not block development.
+- Final OpenAI image model and measured fidelity/cost: ADR 0001 records candidate models, documented native 4:5 sizes and unmeasured planning estimates; quality evaluation remains #9. Vision structured-output reliability remains #10. Both require separate live-call approval.
 - Codex deployment readiness: [ADR 0002](decisions/0002-codex-cli-provider.md) (spike #8) records the accepted Windows invocation/output path. Reliable collection, native aspect-ratio treatment, platform/timeout evidence, sustained throughput/parallel behavior and account-specific terms/usage authorization remain deployment questions; Linux/parallel measurements were waived for #8 closure only.
 - E-commerce platform for later integration.

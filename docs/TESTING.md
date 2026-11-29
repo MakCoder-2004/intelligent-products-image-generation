@@ -1,6 +1,6 @@
 # Testing standards
 
-> Scope of this document: **standards only.** The test tooling and scripts listed here are built as part of the foundation tickets (#77, #80, #90) and the tickets that need them. Nothing here exists yet.
+> Scope of this document: **standards only.** The test tooling and scripts listed here are built as part of the foundation tickets (#11, #17, #49) and the tickets that need them. Nothing here exists yet.
 
 ## The principle
 
@@ -49,7 +49,7 @@ PROVIDER_MODE=fake pnpm dev   # web + worker with the fake provider (no cost)
 
 ### Fake provider scenarios
 
-The fake provider (built in #80) is deterministic and free. It is configured by env so agents can reproduce failures in the browser:
+The fake provider (built in #17) is deterministic and free. It is configured by env so agents can reproduce failures in the browser:
 
 | `FAKE_PROVIDER_SCENARIO` | Behavior |
 |---|---|
@@ -64,7 +64,7 @@ Each fake provider can impersonate **OpenAI** or **Codex**, so badges, ledger an
 
 ### Real providers
 
-Use **Codex CLI only**, never the OpenAI API key. Only with the owner present, and only for the case at hand. Never in loops, never in CI.
+Only with the human's explicit approval, and only for the case at hand (one image, not a batch). Never in loops, never in CI. Record the cost in the PR.
 
 ## 2. Automated tests: only where they earn their place
 
@@ -72,15 +72,15 @@ Use **Codex CLI only**, never the OpenAI API key. Only with the owner present, a
 
 | Area | What to test | Type |
 |---|---|---|
-| **Fallback router & budget cap** (#80, #86) | Cap reached → switch; `QuotaExceeded` / `BillingError` → switch for the rest of the batch; `Transient` → retry with backoff then fallback; never exceeds cap; switch events recorded | Unit (pure logic) |
-| **Provider error mapping** (#81) | Real error payloads (recorded fixtures) map to the right typed error | Unit with fixtures |
-| **Provider contract** (#80) | Every adapter (openai, codex, fake) passes the same contract suite against recorded fixtures | Contract |
-| **Spend ledger** (#80) | Totals, per-provider caps, warning thresholds, no double-charging on job retry | Unit + DB integration |
-| **Job resumability** (#80, #86) | Kill worker mid-batch → restart → no duplicate attempts or spend, batch completes | Integration (Postgres) |
-| **Variant planner** (#85) | Category rules respected; diversity of shot types; no duplicate reference per product; deterministic; warns on too few references | Unit (table-driven) |
-| **Prompt composer** (#85) | Preservation clause always present; brand palette substituted into recolorable slots; no text/logo requests; 4:5 specified | Unit |
+| **Fallback router & budget cap** (#20, #34) | Cap reached → switch; `QuotaExceeded` / `BillingError` → switch for the rest of the batch; `Transient` → retry with backoff then fallback; never exceeds cap; switch events recorded | Unit (pure logic) |
+| **Provider error mapping** (#18, #19) | Real error payloads (recorded fixtures) map to the right typed error | Unit with fixtures |
+| **Provider contract** (#17) | Every adapter (openai, codex, fake) passes the same contract suite against recorded fixtures | Contract |
+| **Spend ledger** (#20) | Totals, per-provider caps, warning thresholds, no double-charging on job retry | Unit + DB integration |
+| **Job resumability** (#16, #34) | Kill worker mid-batch → restart → no duplicate attempts or spend, batch completes | Integration (Postgres) |
+| **Variant planner** (#31) | Category rules respected; diversity of shot types; no duplicate reference per product; deterministic; warns on too few references | Unit (table-driven) |
+| **Prompt composer** (#32) | Preservation clause always present; brand palette substituted into recolorable slots; no text/logo requests; 4:5 specified | Unit |
 | **Zod schemas** (recipes, QC, category suggestion, canvas documents) | Accept valid real-world samples; reject malformed provider output | Unit |
-| **Canvas render parity** (#90, #92, #93) | Same document rendered in browser and Node matches within tolerance, incl. Arabic text and filters | Visual regression |
+| **Canvas render parity** (#49, #57, #58, #63) | Same document rendered in browser and Node matches within tolerance, incl. Arabic text and filters | Visual regression |
 | **Golden-path E2E** (max 5, see below) | Full user journeys with the fake provider | Playwright |
 
 ### Golden-path E2E suite (hard limit: 5 specs)
@@ -107,22 +107,22 @@ If you are unsure, ask: **"Would this test catch a bug that costs money, breaks 
 
 Whether images keep the jewelry accurate can't be asserted by unit tests. It is measured with:
 
-- **Eval set:** ~10 products across the 8 categories + ~5 references, stored in `fixtures/eval/` (built in #94).
-- **`pnpm eval:quality`** (opt-in, owner present): runs the eval set through the **Codex CLI** provider and lists what to check: fidelity, realism, placement, brand colors, first-pass rate.
+- **Eval set:** ~10 products across the 8 categories + ~5 references, stored in `fixtures/eval/` (from spike #9).
+- **`pnpm eval:quality`** (opt-in, costs money, human approval): runs the eval set through the selected provider and produces a scorecard: fidelity, realism, placement, brand colors, first-pass rate, cost.
 - Run it when prompts, planner or provider models change, and attach the scorecard to the PR.
 
 ## 4. Planned scripts (kept to the useful ones)
 
 | Script | Purpose | Built in |
 |---|---|---|
-| `pnpm dev` | Web + worker | #77 |
-| `pnpm seed:demo` | Demo brand, categories, sample references and products for browser verification | #77 / #82 |
-| `pnpm verify` | Lint + typecheck + unit/contract/integration tests | #77 |
-| `pnpm test:e2e` | The ≤ 5 golden-path Playwright specs (fake provider) | #77, specs added by their tickets |
-| `pnpm verify:ui` | Headed Playwright helper that opens the app with seed data and captures AR/EN screenshots, for agents without a browser tool | #77 |
-| `pnpm test:visual` | Canvas render parity (browser vs Node) | #90 |
-| `pnpm test:live` | One real Codex CLI call (opt-in, owner present, never CI, never the OpenAI API key) | #81 |
-| `pnpm eval:quality` | AI output check on real products via Codex CLI (opt-in, owner present) | #94 |
+| `pnpm dev` | Web + worker | #11 |
+| `pnpm seed:demo` | Demo brand, categories, sample references and products for browser verification | #11 / #24 |
+| `pnpm verify` | Lint + typecheck + unit/contract/integration tests | #11 |
+| `pnpm test:e2e` | The ≤ 5 golden-path Playwright specs (fake provider) | #11, specs added by their tickets |
+| `pnpm verify:ui` | Headed Playwright helper that opens the app with seed data and captures AR/EN screenshots, for agents without a browser tool | #11 |
+| `pnpm test:visual` | Canvas render parity (browser vs Node) | #49 |
+| `pnpm test:live` | One real call per provider (opt-in, human approval, never CI) | #18 / #19 |
+| `pnpm eval:quality` | AI output scorecard on the eval set (opt-in, costs money) | #9 / #35 |
 
 CI runs `pnpm verify` and `pnpm test:e2e` (fake provider only).
 

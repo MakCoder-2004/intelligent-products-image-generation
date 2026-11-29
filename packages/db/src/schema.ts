@@ -1,5 +1,4 @@
 import type {
-  BatchProviderSwitch,
   LegacyProductAttributes,
   ProductAnalysisState,
   ProviderState,
@@ -38,6 +37,7 @@ export const batchStatus = pgEnum("batch_status", [
   "completed",
   "failed",
   "canceled",
+  "paused",
 ]);
 export const variantStatus = pgEnum("variant_status", [
   "queued",
@@ -237,6 +237,7 @@ export const variants = pgTable(
       productImageKey: string;
       referenceImageKey: string;
       qcPrompt: string;
+      qcJobId?: string;
     }>(),
   },
   (table): PgTableExtraConfigValue[] => [
@@ -429,9 +430,9 @@ export const elementAssets = pgTable(
 export const batchEvents = pgTable("batch_events", {
   id: id(),
   batchId: uuid("batch_id").notNull().references(() => batches.id, { onDelete: "cascade" }),
-  type: text("type", { enum: ["provider_switch"] }).notNull(),
+  type: text("type", { enum: ["provider_switch", "provider_refused"] }).notNull(),
   from: provider("from_provider").notNull(),
   to: provider("to_provider").notNull(),
-  reason: text("reason").$type<BatchProviderSwitch["reason"]>().notNull(),
+  reason: text("reason").notNull(),
   at: timestamp("at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [index().on(table.batchId, table.at)]);

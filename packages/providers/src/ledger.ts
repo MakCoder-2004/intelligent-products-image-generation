@@ -1,5 +1,11 @@
 import type { Database } from "@ipig/db";
-import { dispatchSpend, reserveSpend, settleSpend, type SpendCall } from "@ipig/db/ledger";
+import {
+  dispatchSpend,
+  reserveSpend,
+  settleSpend,
+  type BatchSpendGuard,
+  type SpendCall,
+} from "@ipig/db/ledger";
 import { z } from "zod";
 import {
   BillingError,
@@ -23,7 +29,10 @@ const outcomeSchema = z.union([
   z.object({ ok: z.literal(true), value: z.json() }),
 ]);
 
-function spendRefusal(reason: "cap" | "disabled") {
+export class BatchSpendBlocked extends Error {}
+
+function spendRefusal(reason: "cap" | "disabled" | "batch_blocked") {
+  if (reason === "batch_blocked") return new BatchSpendBlocked("Batch dispatch was blocked");
   return reason === "cap"
     ? new BudgetCapReached("The call would exceed the provider budget cap")
     : new BillingError("The selected provider is disabled");
@@ -41,10 +50,11 @@ export async function withSpend<T>(
     signal?: AbortSignal;
     qc?: SpendCall;
     acquireSlot?: () => Promise<() => void>;
+    guard?: BatchSpendGuard;
   } & ({ execute: ExecuteSpend<T> } | { prepare: () => Promise<ExecuteSpend<T>> }),
 ): Promise<T> {
   call.signal?.throwIfAborted();
-  const reservation = await reserveSpend(db, call);
+  const reservation = await reserveSpend(db, call, call.guard);
   if (typeof reservation === "string") throw spendRefusal(reservation);
 
   const releaseSlot = reservation.status === "reserved" ? await call.acquireSlot?.() : undefined;
@@ -56,8 +66,8 @@ export async function withSpend<T>(
         : reservation.status === "reserved"
           ? await call.prepare()
           : undefined;
-    const dispatch = await dispatchSpend(db, reservation, { replayable, signal, qc });
-    if (dispatch === "disabled" || dispatch === "cap") throw spendRefusal(dispatch);
+    const dispatch = await dispatchSpend(db, reservation, { replayable, signal, qc, guard: call.guard });
+    if (dispatch && dispatch !== "dispatched") throw spendRefusal(dispatch);
 
     const dispatchState = { dispatchedNow: dispatch === "dispatched", replayable };
     const rawOutcome = await settleSpend(db, reservation.id, dispatchState, async (entry) => {

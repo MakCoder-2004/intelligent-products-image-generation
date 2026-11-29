@@ -814,6 +814,7 @@
       "completed": "Completed",
       "failed": "Failed",
       "canceled": "Canceled",
+      "paused": "Paused",
       "review": "Ready for review"
     },
     "qcStatuses": {
@@ -861,6 +862,72 @@
       "camera_direction": "Matches the product photo’s {direction} camera direction.",
       "camera_elevation": "Camera elevation is close to the product photo ({referenceDegrees}° compared with {productDegrees}°).",
       "shot_diversity": "Adds a {shotType} shot for variety."
+    },
+    "progress": {
+      "title": "Progress",
+      "percentComplete": "{percent}% complete",
+      "settled": "Variants settled",
+      "completedCount": "{settled}/{total} settled",
+      "passed": "Passed QC",
+      "firstTry": "{count} on the first try",
+      "regenerated": "Regenerated",
+      "flaggedCount": "{count} flagged for review",
+      "providerSplit": "Provider split",
+      "eventLog": "Event log",
+      "switchedTo": "Switched to {provider}",
+      "live": "Live",
+      "noEvents": "No events yet.",
+      "qcFailed": "QC failed",
+      "spend": "Spend against caps",
+      "capUsage": "{provider} budget usage",
+      "batchSpend": "This batch",
+      "overallSpend": "Overall",
+      "reserved": "Reserved",
+      "cap": "Cap",
+      "providerFilter": "Filter by provider",
+      "allProviders": "All providers",
+      "noMatchingVariants": "No images match this provider yet.",
+      "product": "Product",
+      "position": "Variant {position, number}",
+      "outputAlt": "Generated image for {sku}, variant {position, number}",
+      "details": "Variant details",
+      "pause": "Pause",
+      "resume": "Resume",
+      "cancel": "Cancel batch",
+      "providerRefused": "{provider} call blocked",
+      "fallbackRefusal": "{reason} {provider} was the fallback. {fallbackReason}",
+      "refusalReasons": {
+        "budget_cap": "The provider’s budget cap has been reached.",
+        "cost_over_cap": "This call would exceed the provider’s budget cap.",
+        "provider_unavailable": "The provider is unavailable for this batch.",
+        "provider_not_configured_for_route": "This batch needs a configured provider."
+      },
+      "controlUnavailable": "This action is unavailable for the current batch status.",
+      "controlFailed": "Could not update the batch. Try again.",
+      "attemptError": "The attempt ended before an error message was saved.",
+      "states": {
+        "queued": "Queued",
+        "generating": "Generating",
+        "qc": "Checking quality",
+        "ready": "Ready for review",
+        "flagged": "Flagged",
+        "failed": "Failed",
+        "canceled": "Canceled"
+      }
     }
+  },
+  "ProviderBadge": {
+    "providers": {
+      "openai": "Credits",
+      "codex": "Codex"
+    },
+    "model": "Model",
+    "cost": "Estimated cost",
+    "attempts": "Attempts",
+    "qc": "Quality check",
+    "pending": "Pending",
+    "passed": "Passed",
+    "failed": "Failed",
+    "unavailable": "Unavailable"
   }
 }

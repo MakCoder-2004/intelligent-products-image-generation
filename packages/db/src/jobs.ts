@@ -1,4 +1,4 @@
-import { envSchema, providerIdSchema } from "@ipig/core";
+import { envSchema, productAnalysisJobSchema, providerIdSchema } from "@ipig/core";
 import { sql } from "drizzle-orm";
 import pg from "pg";
 import { PgBoss } from "pg-boss";
@@ -21,7 +21,7 @@ const fakeJobPayloadSchema = z.object({
 export const jobPayloadSchemas = {
   "extract-recipe": fakeJobPayloadSchema,
   "suggest-category": fakeJobPayloadSchema,
-  "analyze-product": fakeJobPayloadSchema,
+  "analyze-product": z.union([fakeJobPayloadSchema, productAnalysisJobSchema]),
   "generate-variant": fakeJobPayloadSchema,
   "qc-variant": fakeJobPayloadSchema,
 } satisfies Record<JobName, z.ZodType>;

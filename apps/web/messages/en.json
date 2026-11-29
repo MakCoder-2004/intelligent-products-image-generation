@@ -1012,5 +1012,108 @@
     "passed": "Passed",
     "failed": "Failed",
     "unavailable": "Unavailable"
+  },
+  "Review": {
+    "title": "Review",
+    "batchLink": "{brand} · Batch progress",
+    "progress": "{settled, number} of {total, number}",
+    "rendering": "{count, plural, one {# rendering now} other {# rendering now}}",
+    "credits": "Credits",
+    "creditsCap": "of {cap} credits",
+    "batch": "Batch",
+    "allBatches": "All batches",
+    "unnamedBatch": "Untitled batch",
+    "category": "Category",
+    "allCategories": "All categories",
+    "decisionFilter": "Decision",
+    "states": {
+      "all": "All",
+      "pending": "To review",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "allProviders": "All providers",
+    "allQc": "All QC statuses",
+    "passed": "Passed",
+    "flagged": "Flagged",
+    "qcPending": "QC pending",
+    "qcUnavailable": "The quality check could not be completed.",
+    "quality": "Fidelity QC",
+    "queue": "Review queue",
+    "waiting": "Images will appear here when quality checks finish.",
+    "empty": "No images match these filters.",
+    "card": "{sku}, variant {variant, number}, {state}",
+    "image": {
+      "result": "Generated image for {sku}",
+      "source": "Original photo for {sku}",
+      "reference": "Reference image for {sku}"
+    },
+    "result": "Result",
+    "source": "Source",
+    "reference": "Reference",
+    "compare": "Preview image",
+    "inspector": "Image inspector",
+    "provenance": "Provenance",
+    "provider": "Provider",
+    "model": "Model",
+    "cost": "Est. cost",
+    "attempts": "Attempts",
+    "actions": "Review actions",
+    "approve": "Approve",
+    "reject": "Reject",
+    "regenerate": "Regenerate",
+    "edit": "Edit in canvas",
+    "arrowLegend": "Arrow keys move between images",
+    "keys": {
+      "approve": "A",
+      "reject": "R",
+      "regenerate": "G",
+      "edit": "E",
+      "enter": "Enter",
+      "escape": "Esc"
+    },
+    "rejectTitle": "Why are you rejecting this image?",
+    "regenerateTitle": "How should this image be regenerated?",
+    "note": "Short note",
+    "cancel": "Cancel",
+    "choices": {
+      "product_changed": "Product changed",
+      "wrong_scale": "Wrong scale",
+      "wrong_placement": "Wrong placement",
+      "colors_off": "Colors off",
+      "artifacts": "Artifacts",
+      "other": "Other",
+      "same_reference": "Same reference",
+      "different_reference": "Different reference",
+      "different_provider": "Different provider"
+    },
+    "recorded": {
+      "approve": "Approved",
+      "reject": "Rejected",
+      "regenerate": "Regeneration requested"
+    },
+    "saved": {
+      "approve": "Approval saved.",
+      "reject": "Rejection saved.",
+      "regenerate": "Regeneration queued."
+    },
+    "errors": {
+      "invalid": "Check the decision and try again.",
+      "stale": "This image changed. Refresh the queue and try again.",
+      "regenerationUnavailable": "Regeneration is unavailable for this image.",
+      "noDifferentReference": "There is no unused compatible reference.",
+      "saveFailed": "Could not save the decision. Try again.",
+      "note": "Enter a short note."
+    },
+    "regenerationRefused": "Regeneration stopped. {reason}",
+    "refusals": {
+      "budget": "The provider’s budget cap was reached.",
+      "quota": "The provider refused the request due to quota or billing.",
+      "unavailable": "The provider could not finish the request."
+    },
+    "history": "Attempt history",
+    "attempt": "Attempt {number, number}",
+    "attemptFailed": "Generation failed ({code})",
+    "batchAction": "Review ready images"
   }
 }

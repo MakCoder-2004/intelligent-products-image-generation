@@ -4,6 +4,7 @@ import pg from "pg";
 import { PgBoss } from "pg-boss";
 import { z } from "zod";
 import { createDatabase, type Database } from "./index.ts";
+import { regenerationRequestSchema } from "./review-input.ts";
 
 export const jobNameSchema = z.enum([
   "extract-recipe",
@@ -29,6 +30,7 @@ export const batchJobPayloadSchema = z.object({
   source: z.literal("batch"),
   batchId: z.uuid(),
   variantId: z.uuid(),
+  regeneration: regenerationRequestSchema.optional(),
 });
 export type BatchJobPayload = z.infer<typeof batchJobPayloadSchema>;
 export const canvasEditJobPayloadSchema = z.strictObject({

@@ -317,7 +317,7 @@ test("keeps batch inputs, fallback, spend and QC provenance across interruption 
         });
       }
     }
-    expect(await db.select().from(schema.reviewDecisions)).toEqual([]);
+    expect(await db.select({ id: schema.reviewDecisions.id }).from(schema.reviewDecisions)).toEqual([]);
 
     const rateBatch = randomUUID();
     await boss.updateQueue(queue, { retryDelay: 1 });

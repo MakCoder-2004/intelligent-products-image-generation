@@ -22,6 +22,7 @@ import {
   uuid,
   type PgTableExtraConfigValue,
 } from "drizzle-orm/pg-core";
+import type { RegenerationRequest } from "./review-input.ts";
 import type { StoredImage, StoredObject } from "./storage.ts";
 import type { StoredCanvasEdit } from "@ipig/canvas/ai-edit";
 import type { CanvasDocument } from "@ipig/canvas/schema";
@@ -241,6 +242,20 @@ export const variants = pgTable(
       referenceImageKey: string;
       qcPrompt: string;
       qcJobId?: string;
+      usedReferenceIds?: string[];
+      regeneration?: {
+        request: RegenerationRequest;
+        afterAttemptNumber: number;
+        provider?: (typeof provider.enumValues)[number];
+        reference?: {
+          id: string;
+          imageKey: string;
+          promptSnapshot: string;
+          qcPrompt: string;
+          plannerReasons: VariantReason[];
+        };
+        refusal?: string;
+      };
     }>(),
   },
   (table): PgTableExtraConfigValue[] => [
@@ -305,6 +320,7 @@ export const reviewDecisions = pgTable(
     action: reviewAction("action").notNull(),
     reason: text("reason"),
     createdAt: createdAt(),
+    note: text("note"),
   },
   (table) => [
     index().on(table.variantId),

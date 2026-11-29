@@ -13,7 +13,9 @@
     "./ledger": "./src/ledger.ts",
     "./migrations": "./src/migrations.ts",
     "./product-queries": "./src/product-queries.ts",
-    "./reference-queries": "./src/reference-queries.ts"
+    "./reference-queries": "./src/reference-queries.ts",
+    "./review-queries": "./src/review-queries.ts",
+    "./review-input": "./src/review-input.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.750.0",

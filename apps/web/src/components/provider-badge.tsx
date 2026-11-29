@@ -9,9 +9,11 @@ import styles from "../app/(studio)/batches/provider-badge.module.css";
 export function ProviderBadge({
   provenance,
   as: Trigger = "button",
+  tabIndex,
 }: {
   provenance: CanvasProvenance;
   as?: "button" | "span";
+  tabIndex?: number;
 }) {
   const { provider, model, estimatedCostUsd, attempts, qc } = provenance;
   const t = useTranslations("ProviderBadge");
@@ -43,7 +45,7 @@ export function ProviderBadge({
     >
       <Trigger
         type={Trigger === "button" ? "button" : undefined}
-        tabIndex={Trigger === "span" ? 0 : undefined}
+        tabIndex={tabIndex ?? (Trigger === "span" ? 0 : undefined)}
         className={styles.trigger}
         data-provider={provider}
         aria-describedby={id}

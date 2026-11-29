@@ -1012,5 +1012,108 @@
     "passed": "اجتاز",
     "failed": "لم يجتز",
     "unavailable": "غير متاح"
+  },
+  "Review": {
+    "title": "المراجعة",
+    "batchLink": "{brand} · تقدّم الدفعة",
+    "progress": "{settled, number} من {total, number}",
+    "rendering": "{count, number} قيد التوليد الآن",
+    "credits": "الرصيد",
+    "creditsCap": "من رصيد {cap}",
+    "batch": "الدفعة",
+    "allBatches": "كل الدفعات",
+    "unnamedBatch": "دفعة بلا عنوان",
+    "category": "الفئة",
+    "allCategories": "كل الفئات",
+    "decisionFilter": "القرار",
+    "states": {
+      "all": "الكل",
+      "pending": "بانتظار المراجعة",
+      "approved": "معتمدة",
+      "rejected": "مرفوضة"
+    },
+    "allProviders": "كل المزوّدين",
+    "allQc": "كل حالات الفحص",
+    "passed": "اجتازت",
+    "flagged": "تحتاج إلى مراجعة",
+    "qcPending": "الفحص قيد الانتظار",
+    "qcUnavailable": "تعذّر إكمال فحص الجودة.",
+    "quality": "فحص مطابقة المنتج",
+    "queue": "قائمة المراجعة",
+    "waiting": "ستظهر الصور هنا عند انتهاء فحص الجودة.",
+    "empty": "لا توجد صور مطابقة لهذه الفلاتر.",
+    "card": "{sku}، النسخة {variant, number}، {state}",
+    "image": {
+      "result": "الصورة المولّدة للمنتج {sku}",
+      "source": "الصورة الأصلية للمنتج {sku}",
+      "reference": "الصورة المرجعية للمنتج {sku}"
+    },
+    "result": "النتيجة",
+    "source": "الأصل",
+    "reference": "المرجع",
+    "compare": "معاينة الصورة",
+    "inspector": "تفاصيل الصورة",
+    "provenance": "بيانات التوليد",
+    "provider": "المزوّد",
+    "model": "النموذج",
+    "cost": "التكلفة المقدّرة",
+    "attempts": "المحاولات",
+    "actions": "إجراءات المراجعة",
+    "approve": "اعتماد",
+    "reject": "رفض",
+    "regenerate": "إعادة التوليد",
+    "edit": "تعديل في المحرر",
+    "arrowLegend": "استخدم الأسهم للتنقّل بين الصور",
+    "keys": {
+      "approve": "A",
+      "reject": "R",
+      "regenerate": "G",
+      "edit": "E",
+      "enter": "Enter",
+      "escape": "Esc"
+    },
+    "rejectTitle": "ما سبب رفض هذه الصورة؟",
+    "regenerateTitle": "كيف تريد إعادة توليد هذه الصورة؟",
+    "note": "ملاحظة قصيرة",
+    "cancel": "إلغاء",
+    "choices": {
+      "product_changed": "تغيّر المنتج",
+      "wrong_scale": "الحجم غير مناسب",
+      "wrong_placement": "الموضع غير صحيح",
+      "colors_off": "الألوان غير دقيقة",
+      "artifacts": "عيوب في الصورة",
+      "other": "سبب آخر",
+      "same_reference": "نفس المرجع",
+      "different_reference": "مرجع مختلف",
+      "different_provider": "مزوّد مختلف"
+    },
+    "recorded": {
+      "approve": "تم الاعتماد",
+      "reject": "تم الرفض",
+      "regenerate": "طُلبت إعادة التوليد"
+    },
+    "saved": {
+      "approve": "تم حفظ الاعتماد.",
+      "reject": "تم حفظ الرفض.",
+      "regenerate": "أُضيفت إعادة التوليد إلى قائمة الانتظار."
+    },
+    "errors": {
+      "invalid": "تحقّق من القرار وحاول مجددًا.",
+      "stale": "تغيّرت الصورة. حدّث القائمة وحاول مجددًا.",
+      "regenerationUnavailable": "إعادة التوليد غير متاحة لهذه الصورة.",
+      "noDifferentReference": "لا يوجد مرجع متوافق لم يُستخدم بعد.",
+      "saveFailed": "تعذّر حفظ القرار. حاول مجددًا.",
+      "note": "أدخل ملاحظة قصيرة."
+    },
+    "regenerationRefused": "توقفت إعادة التوليد. {reason}",
+    "refusals": {
+      "budget": "بلغ المزوّد حد الميزانية.",
+      "quota": "رفض المزوّد الطلب بسبب حد الاستخدام أو الفوترة.",
+      "unavailable": "تعذّر على المزوّد إكمال الطلب."
+    },
+    "history": "سجل المحاولات",
+    "attempt": "المحاولة {number, number}",
+    "attemptFailed": "فشل التوليد ({code})",
+    "batchAction": "راجع الصور الجاهزة"
   }
 }

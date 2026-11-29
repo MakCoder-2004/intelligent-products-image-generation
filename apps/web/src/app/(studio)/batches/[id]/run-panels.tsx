@@ -1,7 +1,7 @@
 import { qcResultSchema } from "@ipig/core";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { z } from "zod";
-import { getSelectedOutput, isBatchLive, type BatchRun, type RunVariant } from "./run-data";
+import { isBatchLive, summarizeRun, type BatchRun, type RunVariant } from "./run-data";
 import styles from "./batch-run.module.css";
 
 const refusalReasonSchema = z.enum([
@@ -15,27 +15,8 @@ const switchReasonSchema = z.enum(["QuotaExceeded", "BillingError", "budget_cap"
 export async function RunSummary({ variants }: { variants: RunVariant[] }) {
   const [t, format] = await Promise.all([getTranslations("Batches"), getFormatter()]);
   const total = variants.length;
-  const settled = variants.filter(
-    ({ status }) => status !== "queued" && status !== "running",
-  ).length;
+  const { counts, settled, passed, firstTry, regenerated, failed, flagged } = summarizeRun(variants);
   const percent = total ? Math.round((settled * 100) / total) : 0;
-  const counts = { openai: 0, codex: 0 };
-  let passed = 0;
-  let firstTry = 0;
-  let regenerated = 0;
-  let failed = 0;
-  let flagged = 0;
-  for (const variant of variants) {
-    const selected = getSelectedOutput(variant);
-    if (selected) counts[selected.attempt.provider]++;
-    if (selected?.qc?.status === "passed") {
-      passed++;
-      if (variant.history.length === 1) firstTry++;
-    }
-    if (variant.history.some(({ attempt }) => attempt.kind === "regeneration")) regenerated++;
-    if (variant.status === "failed") failed++;
-    if (variant.status === "review" && selected?.qc?.status === "failed") flagged++;
-  }
 
   return (
     <section className={styles.metrics} aria-label={t("progress.title")}>

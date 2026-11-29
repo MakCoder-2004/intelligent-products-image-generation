@@ -1,0 +1,100 @@
+.rules {
+  border: thin solid var(--color-divider);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+.rulesHeading {
+  padding: var(--space-14) var(--space-16);
+}
+.rule {
+  display: grid;
+  grid-template-columns: var(--size-touch-min) minmax(0, 1.4fr) minmax(0, 1fr) var(--size-touch-min);
+  align-items: center;
+  gap: var(--space-14);
+  padding: var(--space-12) var(--space-16);
+  border-block-start: thin solid var(--color-divider-soft);
+}
+.toggle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-touch-min);
+  block-size: var(--size-touch-min);
+  cursor: pointer;
+}
+.toggle input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.toggle span {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  inline-size: var(--size-control);
+  block-size: var(--space-24);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-control-off);
+  pointer-events: none;
+}
+.toggle span::before {
+  content: "";
+  inline-size: var(--space-16);
+  block-size: var(--space-16);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+.toggle input:checked + span {
+  background: var(--color-accent);
+  justify-content: flex-end;
+}
+.toggle input:focus-visible + span {
+  box-shadow: var(--shadow-focus);
+  outline: thin solid var(--color-ink);
+}
+.remove {
+  padding-inline: var(--space-4);
+}
+.remove svg,
+.icon {
+  inline-size: var(--space-16);
+  block-size: var(--space-16);
+}
+.references {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-10);
+}
+.references img {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-subtle);
+}
+.manage {
+  color: var(--color-accent-text);
+  text-decoration: none;
+}
+@media (max-width: 42rem) {
+  .rule {
+    grid-template-columns: var(--size-touch-min) minmax(0, 1fr) var(--size-touch-min);
+  }
+  .rule > label:not(.toggle) {
+    grid-column: 2;
+  }
+  .remove {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .references {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

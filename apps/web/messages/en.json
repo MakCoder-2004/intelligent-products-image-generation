@@ -11,21 +11,51 @@
     "switchLanguage": "Switch to Arabic"
   },
   "Pages": {
-    "overview": { "title": "Overview", "empty": "No studio activity yet." },
-    "products": { "title": "Products", "empty": "No products uploaded yet." },
-    "batches": { "title": "Batches", "empty": "No batches created yet." },
-    "review": { "title": "Review", "empty": "No images waiting for review." },
-    "references": { "title": "References", "empty": "No references added yet." },
-    "brands": { "title": "Brands", "empty": "No brands added yet." },
-    "categories": { "title": "Categories", "empty": "No categories added yet." },
-    "spend": { "title": "Spend and usage", "empty": "No usage recorded yet." },
-    "settings": { "title": "Settings", "empty": "No settings available yet." }
+    "overview": {
+      "title": "Overview",
+      "empty": "No studio activity yet."
+    },
+    "products": {
+      "title": "Products",
+      "empty": "No products uploaded yet."
+    },
+    "batches": {
+      "title": "Batches",
+      "empty": "No batches created yet."
+    },
+    "review": {
+      "title": "Review",
+      "empty": "No images waiting for review."
+    },
+    "references": {
+      "title": "References",
+      "empty": "No references added yet."
+    },
+    "brands": {
+      "title": "Brands",
+      "empty": "No brands added yet."
+    },
+    "categories": {
+      "title": "Categories",
+      "empty": "No categories added yet."
+    },
+    "spend": {
+      "title": "Spend and usage",
+      "empty": "No usage recorded yet."
+    },
+    "settings": {
+      "title": "Settings",
+      "empty": "No settings available yet."
+    }
   },
   "DevHealth": {
     "healthTitle": "Service health",
     "database": "Postgres",
     "storage": "MinIO bucket",
-    "status": { "ok": "OK", "error": "Error" }
+    "status": {
+      "ok": "OK",
+      "error": "Error"
+    }
   },
   "Canvas": {
     "title": "Canvas design",
@@ -56,17 +86,33 @@
     "toolRail": "Tools",
     "toolPanel": "Tool panel",
     "tools": {
-      "templates": "Templates", "text": "Text", "elements": "Elements", "adjust": "Adjust",
-      "effects": "Light effects", "ai": "AI edit", "resize": "Resize"
+      "templates": "Templates",
+      "text": "Text",
+      "elements": "Elements",
+      "adjust": "Adjust",
+      "effects": "Light effects",
+      "ai": "AI edit",
+      "resize": "Resize"
     },
     "toolTitles": {
-      "templates": "Brand templates", "text": "Text", "elements": "Elements", "adjust": "Adjust image",
-      "effects": "Light effects", "ai": "AI edit", "resize": "Resize"
+      "templates": "Brand templates",
+      "text": "Text",
+      "elements": "Elements",
+      "adjust": "Adjust image",
+      "effects": "Light effects",
+      "ai": "AI edit",
+      "resize": "Resize"
     },
     "toolUnavailable": "Available in a later update.",
     "adjustments": {
-      "exposure": "Exposure", "brightness": "Brightness", "contrast": "Contrast", "highlights": "Highlights",
-      "shadows": "Shadows", "warmth": "Warmth", "saturation": "Saturation", "vignette": "Vignette"
+      "exposure": "Exposure",
+      "brightness": "Brightness",
+      "contrast": "Contrast",
+      "highlights": "Highlights",
+      "shadows": "Shadows",
+      "warmth": "Warmth",
+      "saturation": "Saturation",
+      "vignette": "Vignette"
     },
     "resetAdjustments": "Reset adjustments",
     "addText": "Add text",
@@ -82,33 +128,87 @@
     "multipleLayers": "Multiple layers selected.",
     "textContent": "Text",
     "alignment": "Alignment",
-    "align": { "start": "Start", "center": "Center", "end": "End" },
+    "align": {
+      "start": "Start",
+      "center": "Center",
+      "end": "End"
+    },
     "opacity": "Opacity",
     "layers": "Layers",
-    "layerTypes": { "image": "Image", "text": "Text", "shape": "Shape", "logo": "Logo", "sticker": "Sticker", "effect": "Effect" },
+    "layerTypes": {
+      "image": "Image",
+      "text": "Text",
+      "shape": "Shape",
+      "logo": "Logo",
+      "sticker": "Sticker",
+      "effect": "Effect"
+    },
     "originalImage": "Original image",
     "generatedImage": "Generated image",
     "locked": "Locked",
     "hidden": "Hidden",
     "provenance": "Generation details",
-    "providers": { "openai": "Credits", "codex": "Codex" },
-    "approval": { "approved": "Approved", "rejected": "Rejected", "pending": "Pending review" },
+    "providers": {
+      "openai": "Credits",
+      "codex": "Codex"
+    },
+    "approval": {
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "pending": "Pending review"
+    },
     "model": "Model",
     "estimatedCost": "Estimated cost",
     "attempts": "Attempts",
     "qualityCheck": "Quality check",
-    "qc": { "passed": "Passed", "failed": "Failed" },
-    "saveState": { "saved": "Saved", "unsaved": "Unsaved changes", "saving": "Saving…", "failed": "Save failed", "conflict": "Changes in another tab" },
+    "qc": {
+      "passed": "Passed",
+      "failed": "Failed"
+    },
+    "saveState": {
+      "saved": "Saved",
+      "unsaved": "Unsaved changes",
+      "saving": "Saving…",
+      "failed": "Save failed",
+      "conflict": "Changes in another tab"
+    },
     "keys": {
-      "undo": { "label": "Undo", "hint": "Ctrl / ⌘ + Z" },
-      "redo": { "label": "Redo", "hint": "Ctrl / ⌘ + Shift + Z, Ctrl + Y" },
-      "duplicate": { "label": "Duplicate", "hint": "Ctrl / ⌘ + D" },
-      "delete": { "label": "Delete", "hint": "Delete / Backspace" },
-      "nudge": { "label": "Move 1 px or 10 px with Shift", "hint": "← ↑ ↓ → / Shift" },
-      "zoom": { "label": "Zoom in or out", "hint": "+ / −" },
-      "fit": { "label": "Fit to view", "hint": "0" },
-      "selectAll": { "label": "Select all editable layers", "hint": "Ctrl / ⌘ + A" },
-      "pan": { "label": "Pan while dragging", "hint": "Space" }
+      "undo": {
+        "label": "Undo",
+        "hint": "Ctrl / ⌘ + Z"
+      },
+      "redo": {
+        "label": "Redo",
+        "hint": "Ctrl / ⌘ + Shift + Z, Ctrl + Y"
+      },
+      "duplicate": {
+        "label": "Duplicate",
+        "hint": "Ctrl / ⌘ + D"
+      },
+      "delete": {
+        "label": "Delete",
+        "hint": "Delete / Backspace"
+      },
+      "nudge": {
+        "label": "Move 1 px or 10 px with Shift",
+        "hint": "← ↑ ↓ → / Shift"
+      },
+      "zoom": {
+        "label": "Zoom in or out",
+        "hint": "+ / −"
+      },
+      "fit": {
+        "label": "Fit to view",
+        "hint": "0"
+      },
+      "selectAll": {
+        "label": "Select all editable layers",
+        "hint": "Ctrl / ⌘ + A"
+      },
+      "pan": {
+        "label": "Pan while dragging",
+        "hint": "Space"
+      }
     },
     "dev": {
       "title": "Canvas development",
@@ -132,5 +232,98 @@
       "adjustments-and-blend": "Image adjustments and blend modes",
       "download": "Download browser PNG"
     }
+  },
+  "BrandSelector": {
+    "label": "Selected brand",
+    "error": "Could not switch brands. Try again."
+  },
+  "BrandKit": {
+    "title": "Brands",
+    "kit": "Brand kit",
+    "new": "New brand",
+    "create": "Create brand",
+    "save": "Save changes",
+    "saving": "Saving changes…",
+    "saved": "Brand saved.",
+    "invalid": "Enter a name, valid six-digit hex colors, and up to 30 entries in each list.",
+    "unavailable": "This brand is no longer available.",
+    "saveFailed": "Could not save the brand. Try again.",
+    "name": "Brand name",
+    "emptyTitle": "No brands yet",
+    "empty": "Create a brand to set its palette, rules, logo, and fonts.",
+    "palette": "Palette",
+    "paletteHint": "Recipe surfaces use these named colors.",
+    "hexPlaceholder": "#RRGGBB",
+    "slots": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "neutral": "Neutral",
+      "accent": "Accent"
+    },
+    "moodAndRules": "Mood & rules",
+    "mood": "Mood words",
+    "doRules": "Do",
+    "dontRules": "Don’t",
+    "lineHint": "Enter one item per line.",
+    "assets": "Logo & type",
+    "saveBeforeAssets": "Create the brand to upload its logo and fonts.",
+    "noLogo": "No logo uploaded.",
+    "noFonts": "No fonts uploaded.",
+    "logoAlt": "Brand logo",
+    "logoHint": "Available as a canvas layer.",
+    "logoFile": "Logo file",
+    "fontFile": "Font file",
+    "uploadLogo": "Upload logo",
+    "uploadFont": "Upload font",
+    "uploading": "Uploading…",
+    "logoFormats": "SVG or PNG · up to 900 KB",
+    "fontFormats": "TTF, OTF, WOFF, or WOFF2 · up to 900 KB",
+    "invalidAsset": "Choose a valid file in a supported format, up to 900 KB. SVG logos must be static.",
+    "uploadFailed": "Could not upload the file. Try again.",
+    "assetSaved": "File uploaded.",
+    "latinLabel": "Latin heading",
+    "arabicLabel": "Arabic heading",
+    "latinSample": "New season",
+    "arabicSample": "موسم جديد",
+    "loadingFont": "Loading font preview…",
+    "fontPreviewError": "This font could not be previewed.",
+    "preview": "Preview",
+    "previewScene": "Sample ring with the {backdrop} color on the backdrop, {floor} on the floor, and {plinth} on the plinth",
+    "studioColor": "Default",
+    "previewHeadline": "New season",
+    "previewPrice": "[PRICE]",
+    "previewHint": "Sample recipes apply palette colors to the scene. Text and the brand mark are canvas layers.",
+    "archive": "Archive brand",
+    "archiving": "Archiving…",
+    "confirmArchive": "Archive this brand? It will disappear from the brand switcher.",
+    "archiveFailed": "Could not archive the brand. Try again."
+  },
+  "CategoryRules": {
+    "title": "Categories",
+    "category": "Category",
+    "empty": "No categories yet. Load the demo seed to add the eight categories.",
+    "nameAr": "Arabic name",
+    "nameEn": "English name",
+    "shotTypes": "Shot types",
+    "shotType": "Shot type",
+    "placement": "Body placement",
+    "props": "Preferred props",
+    "plannerHint": "The planner uses enabled shot types. Separate props with commas.",
+    "enable": "Enable {shot}",
+    "remove": "Remove {shot}",
+    "add": "Add shot type",
+    "resetDefaults": "Reset to defaults",
+    "confirmReset": "Replace this category’s shot rules with the defaults?",
+    "save": "Save rules",
+    "saving": "Saving rules…",
+    "saved": "Shot rules saved.",
+    "reset": "Default rules restored.",
+    "invalid": "Enter a different name for each shot type and keep at least one rule.",
+    "unavailable": "This category is no longer available.",
+    "saveFailed": "Could not save the rules. Try again.",
+    "matched": "Matched references",
+    "manage": "Manage references",
+    "referenceAlt": "Reference for this category",
+    "emptyReferences": "No references match this category for the selected brand."
   }
 }

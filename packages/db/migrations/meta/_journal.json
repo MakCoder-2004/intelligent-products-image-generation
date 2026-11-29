@@ -15,6 +15,13 @@
       "when": 1795950770071,
       "tag": "0001_canvas",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795954949438,
+      "tag": "0002_brands_categories",
+      "breakpoints": true
     }
   ]
 }

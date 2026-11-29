@@ -1,5 +1,11 @@
-import { styleRecipeSchema } from "@ipig/core";
-import { asc, eq, getTableColumns, sql } from "drizzle-orm";
+import {
+  brandIdentitySchema,
+  categoryShotRuleSchema,
+  styleRecipeSchema,
+  type BrandIdentity,
+  type CategoryShotRule,
+} from "@ipig/core";
+import { and, asc, eq, getTableColumns, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Database } from "./index.ts";
 import {
   attempts,
@@ -11,6 +17,7 @@ import {
   products,
   providerSettings,
   qcResults,
+  referenceCategories,
   references,
   reviewDecisions,
   spendLedger,
@@ -233,4 +240,183 @@ export async function getProviderSetting(
     .where(eq(providerSettings.provider, provider))
     .limit(1);
   return rows.at(0);
+}
+
+export type BrandProfile = Pick<
+  typeof brands.$inferInsert,
+  "name" | "palette" | "moodWords" | "doRules" | "dontRules"
+>;
+
+export function toBrandIdentity(brand: BrandProfile): BrandIdentity {
+  return brandIdentitySchema.parse({
+    name: brand.name,
+    palette: brand.palette ?? {},
+    mood: brand.moodWords,
+    do: brand.doRules,
+    dont: brand.dontRules,
+  });
+}
+
+const activeBrand = (id: string) => and(eq(brands.id, id), isNull(brands.archivedAt));
+
+export function listActiveBrands(db: Database) {
+  return db
+    .select()
+    .from(brands)
+    .where(isNull(brands.archivedAt))
+    .orderBy(asc(brands.name), asc(brands.id));
+}
+
+export async function updateBrandProfile(db: Database, id: string, profile: BrandProfile) {
+  const [row] = await db
+    .update(brands)
+    .set(profile)
+    .where(activeBrand(id))
+    .returning({ id: brands.id });
+  return row;
+}
+
+export async function archiveBrand(db: Database, id: string) {
+  const [row] = await db
+    .update(brands)
+    .set({ archivedAt: new Date() })
+    .where(activeBrand(id))
+    .returning({ id: brands.id });
+  return row;
+}
+
+export async function saveBrandLogo(
+  db: Database,
+  id: string,
+  logo: NonNullable<typeof brands.$inferSelect.logo>,
+) {
+  return db.transaction(async (tx) => {
+    const [previous] = await tx
+      .select({ logo: brands.logo })
+      .from(brands)
+      .where(activeBrand(id))
+      .for("update");
+    if (!previous) return undefined;
+    await tx.update(brands).set({ logo }).where(eq(brands.id, id));
+    return previous;
+  });
+}
+
+export async function addBrandFont(
+  db: Database,
+  id: string,
+  font: (typeof brands.$inferSelect.fonts)[number],
+) {
+  const [row] = await db
+    .update(brands)
+    .set({ fonts: sql`${brands.fonts} || ${JSON.stringify([font])}::jsonb` })
+    .where(activeBrand(id))
+    .returning({ id: brands.id });
+  return row;
+}
+
+export async function seedDemoBrand(db: Database, brand: typeof brands.$inferInsert) {
+  await db.insert(brands).values(brand).onConflictDoNothing({ target: brands.id });
+}
+
+export type CategoryRuleInput = Pick<
+  typeof categoryShotRules.$inferInsert,
+  "shotType" | "bodyPlacement" | "props" | "enabled"
+>;
+
+export function writeCategoryShotRules(
+  db: Database,
+  categoryId: string,
+  rules: readonly CategoryRuleInput[],
+  initialize = false,
+) {
+  return db.transaction(async (tx) => {
+    const [category] = await tx
+      .select({ id: categories.id })
+      .from(categories)
+      .where(eq(categories.id, categoryId))
+      .for("update");
+    if (!category) return false;
+    if (initialize) {
+      const [existing] = await tx
+        .select({ id: categoryShotRules.id })
+        .from(categoryShotRules)
+        .where(eq(categoryShotRules.categoryId, categoryId))
+        .limit(1);
+      if (existing) return true;
+    }
+    await tx.delete(categoryShotRules).where(eq(categoryShotRules.categoryId, categoryId));
+    await tx.insert(categoryShotRules).values(rules.map((rule) => ({ ...rule, categoryId })));
+    return true;
+  });
+}
+
+export async function getPlannerCategoryRule(
+  db: Database,
+  slug: string,
+): Promise<CategoryShotRule | undefined> {
+  const rows = await db
+    .select({ rule: categoryShotRules })
+    .from(categories)
+    .leftJoin(
+      categoryShotRules,
+      and(eq(categoryShotRules.categoryId, categories.id), eq(categoryShotRules.enabled, true)),
+    )
+    .where(eq(categories.slug, slug))
+    .orderBy(asc(categoryShotRules.shotType));
+  if (!rows.length) return undefined;
+  const rules = rows.flatMap(({ rule }) => (rule ? [rule] : []));
+  return categoryShotRuleSchema.parse({
+    category: slug,
+    shots: rules.map(({ shotType, bodyPlacement, props }) => ({
+      shotType,
+      allowedBodyPlacements: bodyPlacement
+        ?.split(/[,،/]/)
+        .map((placement) => placement.trim())
+        .filter(Boolean),
+      preferredProps: props,
+    })),
+  });
+}
+
+export function listCategoryReferences(db: Database, brandId: string, categoryId: string) {
+  return db
+    .select({ id: references.id, image: references.image })
+    .from(references)
+    .innerJoin(referenceCategories, eq(referenceCategories.referenceId, references.id))
+    .where(and(eq(references.brandId, brandId), eq(referenceCategories.categoryId, categoryId)))
+    .orderBy(asc(references.createdAt), asc(references.id))
+    .limit(6);
+}
+
+export function listBrandBatches(db: Database, brandId: string) {
+  return db
+    .select()
+    .from(batches)
+    .where(eq(batches.brandId, brandId))
+    .orderBy(asc(batches.createdAt), asc(batches.id));
+}
+
+export function listBrandReviewImages(db: Database, brandId: string) {
+  return db
+    .select({ ...getTableColumns(variants), finalImage: attempts.output })
+    .from(variants)
+    .innerJoin(batches, eq(batches.id, variants.batchId))
+    .innerJoin(attempts, eq(attempts.id, variants.selectedAttemptId))
+    .where(
+      and(
+        eq(batches.brandId, brandId),
+        eq(variants.status, "completed"),
+        isNotNull(attempts.output),
+      ),
+    )
+    .orderBy(asc(variants.createdAt), asc(variants.id));
+}
+
+export async function listBrandRecords<T>(
+  db: Database,
+  brandId: string | undefined,
+  query: (database: Database, id: string) => PromiseLike<T[]>,
+): Promise<T[]> {
+  return brandId ? await query(db, brandId) : [];
 }

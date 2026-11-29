@@ -74,6 +74,7 @@ export const brands = pgTable("brands", {
   fonts: jsonb("fonts").$type<Font[]>().default([]).notNull(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
 });
 
 export const categories = pgTable("categories", {
@@ -97,6 +98,7 @@ export const categoryShotRules = pgTable(
     props: jsonb("props").$type<string[]>().default([]).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    enabled: boolean("enabled").default(true).notNull(),
   },
   (table) => [unique().on(table.categoryId, table.shotType)],
 );

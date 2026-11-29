@@ -26,7 +26,6 @@ test("the studio shell loads in Arabic and remembers the switch to English", asy
     "href",
     "/references",
   );
-  await expect(page.getByRole("button", { name: ar.Shell.noBrand })).toBeDisabled();
 
   await page.getByRole("button", { name: ar.Shell.switchLanguage }).click();
   await expect(html).toHaveAttribute("lang", "en");

@@ -20,15 +20,16 @@ const input: PlannerInput = {
   brand: { name: "Studio", palette: {}, avoidedTags: ["glitter"] },
   categoryRule: {
     category: "ring",
-    allowedShotTypes: ["macro", "worn", "plinth"],
-    allowedBodyPlacements: ["finger"],
-    allowedProps: ["ceramic stand"],
+    shots: [
+      { shotType: "macro" },
+      { shotType: "worn", allowedBodyPlacements: ["finger"] },
+      { shotType: "plinth" },
+    ],
   },
   references: [
     { ...reference("wrong-category", "macro"), categories: ["brooch"] },
     reference("forbidden-shot", "held"),
     reference("wrong-placement", "worn", { bodyPlacement: "wrist" }),
-    reference("wrong-prop", "plinth", { props: ["velvet box"] }),
     reference("required-tag-missing", "macro", { requiredProductTags: ["closed band"] }),
     reference("excluded-product", "macro", { excludedProductTags: ["OPEN BAND"] }),
     reference("brand-conflict", "macro", { sceneTags: ["glitter"] }),
@@ -74,26 +75,61 @@ describe("planVariants", () => {
     },
   );
 
-  it.each([
-    { allowedProps: [], ids: ["background"] },
-    { allowedProps: ["velvet box"], ids: ["background"] },
-    { allowedProps: ["CERAMIC STAND"], ids: ["background", "stand"] },
-    { allowedProps: undefined, ids: ["background", "stand"] },
-  ])("checks prop recolor slots against $allowedProps", ({ allowedProps, ids }) => {
+  it("checks placements per shot and ranks preferred props without excluding other props", () => {
     const plan = planVariants({
       ...input,
-      categoryRule: { ...input.categoryRule, allowedProps },
+      categoryRule: {
+        category: "ring",
+        shots: [
+          { shotType: "worn", allowedBodyPlacements: ["finger"], preferredProps: ["linen"] },
+          {
+            shotType: "held",
+            allowedBodyPlacements: ["between fingers"],
+            preferredProps: ["silk"],
+          },
+          { shotType: "macro" },
+        ],
+      },
       references: [
-        reference("stand", "macro", {
-          recolorSlots: [{ kind: "prop", surface: "ceramic stand", paletteSlot: "accent" }],
+        reference("a-other-prop", "worn", { bodyPlacement: "finger", props: ["silk"] }),
+        reference("b-preferred-prop", "worn", {
+          bodyPlacement: "FINGER",
+          props: ["velvet"],
+          recolorSlots: [{ kind: "prop", surface: "Linen", paletteSlot: "accent" }],
         }),
-        reference("background", "macro", {
-          recolorSlots: [{ kind: "background", surface: "wall", paletteSlot: "neutral" }],
-        }),
+        reference("wrong-shot", "worn", { bodyPlacement: "between fingers", props: ["linen"] }),
+        reference("wrong-macro", "macro", { bodyPlacement: "finger" }),
+        reference("held", "held", { bodyPlacement: "between fingers", props: ["silk"] }),
       ],
-      variantCount: 2,
+      variantCount: 4,
     });
-    expect(plan.variants.map(({ reference }) => reference.id)).toEqual(ids);
+    expect(plan.variants.map(({ reference }) => reference.id)).toEqual([
+      "b-preferred-prop",
+      "held",
+      "a-other-prop",
+    ]);
+    expect(plan.variants[0]?.reasons).toContainEqual({
+      code: "category_prop_preference",
+      values: { tags: ["linen"] },
+    });
+    expect(plan.warning).toEqual({ code: "insufficient_matches", requested: 4, available: 3 });
+  });
+
+  it("requires a placement for shots with allowed placements", () => {
+    const plan = planVariants({
+      ...input,
+      references: [
+        reference("missing-placement", "worn"),
+        reference("matching-placement", "worn", { bodyPlacement: "finger" }),
+        reference("macro-without-placement", "macro"),
+      ],
+      variantCount: 3,
+    });
+    expect(plan.variants.map(({ reference }) => reference.id)).toEqual([
+      "macro-without-placement",
+      "matching-placement",
+    ]);
+    expect(plan.warning).toEqual({ code: "insufficient_matches", requested: 3, available: 2 });
   });
 
   it.each([

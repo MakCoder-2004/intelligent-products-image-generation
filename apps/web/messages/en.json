@@ -353,6 +353,7 @@
     "capReached": "Budget cap reached.",
     "capBlocked": "This call would exceed the provider's budget cap.",
     "rateLimited": "The provider is rate limited.",
+    "needsReconciliation": "The provider call was interrupted. Its cost stays reserved until reconciled.",
     "providers": {
       "openai": "OpenAI · Credits",
       "codex": "Codex CLI"
@@ -372,5 +373,23 @@
       "cancelled": "Cancelled",
       "failed": "Failed"
     }
+  },
+  "DevProviders": {
+    "mode": "Provider mode",
+    "openaiMockOnly": "OpenAI jobs on this page use mock responses only.",
+    "modes": {
+      "fake": "Fake",
+      "real": "Real",
+      "openai": "OpenAI only",
+      "codex": "Codex only"
+    },
+    "codex": {
+      "installed": "Installed · Sign-in required",
+      "loggedIn": "Signed in",
+      "missing": "CLI not installed",
+      "unavailable": "Status unavailable"
+    },
+    "imageMetadata": "<number>{model}</number> · Estimated cost <number>{cost}</number>",
+    "preview": "Generated product image"
   }
 }

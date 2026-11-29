@@ -8,6 +8,7 @@ export const providerErrorKindSchema = z.enum([
   "Transient",
   "InvalidOutput",
   "BudgetCapReached",
+  "NeedsReconciliation",
 ]);
 export type ProviderErrorKind = z.infer<typeof providerErrorKindSchema>;
 
@@ -38,6 +39,9 @@ export class InvalidOutput extends ProviderError {
 export class BudgetCapReached extends ProviderError {
   readonly kind = "BudgetCapReached";
 }
+export class NeedsReconciliation extends ProviderError {
+  readonly kind = "NeedsReconciliation";
+}
 
 export const providerErrors = {
   QuotaExceeded,
@@ -46,6 +50,7 @@ export const providerErrors = {
   Transient,
   InvalidOutput,
   BudgetCapReached,
+  NeedsReconciliation,
 };
 
 export function getProviderErrorKind(error: unknown): ProviderErrorKind | undefined {
@@ -79,6 +84,11 @@ export const generatedImageSchema = z.object({
   model: z.string().trim().min(1),
   estimatedCostUsd: z.number().nonnegative(),
   durationMs: z.int().nonnegative(),
+  metadata: z.object({
+    nativeWidth: z.int().positive(),
+    nativeHeight: z.int().positive(),
+    requestedSize: z.string().optional(),
+  }).optional(),
 });
 export const visionInputSchema = z.object({
   images: z.array(providerImageSchema).min(1),

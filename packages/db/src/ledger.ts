@@ -8,7 +8,11 @@ import { providerSettings, spendLedger } from "./schema.ts";
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type LedgerRead = Pick<Database, "select">;
 type SpendEntry = typeof spendLedger.$inferSelect;
-const dispatched = { dispatched: true };
+const dispatchStateSchema = z.object({
+  dispatched: z.literal(true),
+  replayable: z.literal(false).optional(),
+  needs_reconciliation: z.literal(true).optional(),
+});
 const reservationMaxAgeMs = 5 * 60 * 1000;
 
 export const usdSchema = z.string().regex(/^\d{1,6}(?:\.\d{1,6})?$/);
@@ -168,7 +172,11 @@ async function lockSpendEntry(tx: Transaction, id: string) {
   return entry;
 }
 
-export async function dispatchSpend(db: Database, reservation: SpendEntry, signal?: AbortSignal) {
+export async function dispatchSpend(
+  db: Database,
+  reservation: SpendEntry,
+  { replayable = false, signal }: { replayable?: boolean; signal?: AbortSignal } = {},
+) {
   if (reservation.status !== "reserved" || reservation.outcome !== null) return;
   return db.transaction(async (tx) => {
     await lockProvider(tx, reservation.provider);
@@ -181,7 +189,9 @@ export async function dispatchSpend(db: Database, reservation: SpendEntry, signa
     const budget = await readBudget(tx, entry.provider, setting?.budgetCapUsd ?? null, entry.id);
     if (!fitsBudget(budget, usdToMicros(entry.estimatedCostUsd))) return "cap";
 
-    await tx.update(spendLedger).set({ outcome: dispatched }).where(eq(spendLedger.id, entry.id));
+    const outcome = { dispatched: true, ...(replayable ? {} : { replayable: false }) };
+    await tx.update(spendLedger).set({ outcome }).where(eq(spendLedger.id, entry.id));
+    return "dispatched";
   });
 }
 
@@ -226,6 +236,7 @@ export function reconcileReservations(
 export async function settleSpend(
   db: Database,
   id: string,
+  { dispatchedNow, replayable }: { dispatchedNow: boolean; replayable: boolean },
   execute: (entry: SpendEntry) => Promise<{
     status: "recorded" | "released";
     outcome: unknown;
@@ -234,6 +245,17 @@ export async function settleSpend(
   return db.transaction(async (tx) => {
     const entry = await lockSpendEntry(tx, id);
     if (entry.status !== "reserved") return entry.outcome;
+
+    const state = dispatchStateSchema.safeParse(entry.outcome);
+    if (state.success) {
+      if (state.data.needs_reconciliation) return entry.outcome;
+      if (!dispatchedNow && (!replayable || state.data.replayable === false)) {
+        // Keep the reservation because the interrupted call may already have reached the provider.
+        const outcome = { ...state.data, needs_reconciliation: true };
+        await tx.update(spendLedger).set({ outcome }).where(eq(spendLedger.id, id));
+        return outcome;
+      }
+    }
 
     const result = await execute(entry);
     await tx.update(spendLedger).set(result).where(eq(spendLedger.id, id));

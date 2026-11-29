@@ -13,6 +13,7 @@
     "lint": "eslint eslint.config.mjs apps packages tests playwright.config.ts vitest.config.ts",
     "typecheck": "tsc --noEmit && corepack pnpm --filter @ipig/web run typecheck",
     "test": "vitest run --pool=threads",
+    "test:live": "tsx --env-file-if-exists=.env scripts/live-codex.ts",
     "test:visual": "vitest run --pool=threads --config packages/canvas/vitest.visual.config.ts",
     "test:visual:baselines": "tsx packages/canvas/visual/capture-baselines.ts",
     "verify": "corepack pnpm run lint && corepack pnpm run typecheck && corepack pnpm run test",

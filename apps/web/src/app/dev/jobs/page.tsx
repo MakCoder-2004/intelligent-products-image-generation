@@ -3,15 +3,19 @@ import { createDatabase, createDatabaseClient, type Database } from "@ipig/db";
 import {
   createBoss,
   createJobQueues,
+  devJobStorageScope,
   devJobFormSchema,
   enqueueJob,
   jobNameSchema,
   listRecentDevJobs,
 } from "@ipig/db/jobs";
 import { getProviderBudget, setProviderBudgetCap, usdSchema } from "@ipig/db/ledger";
+import { createStorage } from "@ipig/db/storage";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { revalidatePath } from "next/cache";
+import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
+import { getCodexStatus } from "../../../../../../packages/providers/src/codex-process.ts";
 import { RefreshJobs } from "./refresh-jobs";
 import { SubmitButton } from "./submit-button";
 import styles from "./page.module.css";
@@ -19,9 +23,7 @@ import styles from "./page.module.css";
 const route = "/dev/jobs";
 
 function devDatabaseUrl() {
-  if (process.env.NODE_ENV !== "development" || (process.env.PROVIDER_MODE ?? "fake") !== "fake") {
-    notFound();
-  }
+  if (process.env.NODE_ENV !== "development") notFound();
   return envSchema.shape.DATABASE_URL.parse(process.env.DATABASE_URL);
 }
 
@@ -92,10 +94,13 @@ export default async function DevJobsPage({
   searchParams: Promise<{ error?: string | string[]; saved?: string | string[] }>;
 }) {
   const databaseUrl = devDatabaseUrl();
-  const [t, format, params, { jobs, budgets }] = await Promise.all([
+  const mode = envSchema.shape.PROVIDER_MODE.parse(process.env.PROVIDER_MODE);
+  const [t, providerT, format, params, codexStatus, { jobs, budgets }] = await Promise.all([
     getTranslations("DevJobs"),
+    getTranslations("DevProviders"),
     getFormatter(),
     searchParams,
+    getCodexStatus(),
     withDatabase(databaseUrl, async (db) => {
       const jobs = await listRecentDevJobs(db);
       const budgets = [];
@@ -105,6 +110,17 @@ export default async function DevJobsPage({
       return { jobs, budgets };
     }),
   ]);
+  const previews = new Map<string, string>();
+  if (jobs.some(({ imageResult }) => imageResult?.previewKey)) {
+    const storage = createStorage(devJobStorageScope);
+    try {
+      await Promise.all(jobs.map(async ({ id, imageResult }) => {
+        if (imageResult?.previewKey) previews.set(id, await storage.signedUrl(imageResult.previewKey));
+      }));
+    } finally {
+      storage.close();
+    }
+  }
   const money = (micros: number) =>
     format.number(micros / 1_000_000, {
       style: "currency",
@@ -121,6 +137,10 @@ export default async function DevJobsPage({
       />
       <section className={styles.panel} aria-labelledby="dev-jobs-title">
         <h1 id="dev-jobs-title">{t("title")}</h1>
+        <div className={styles.providerStatus}>
+          <p>{providerT("mode")} <span className={styles.status}>{providerT(`modes.${mode}`)}</span></p>
+          <p>{t("providers.codex")} <span className={styles.status}>{providerT(`codex.${codexStatus}`)}</span></p>
+        </div>
         <form action={enqueue} className={styles.controls}>
           <label>
             {t("jobType")}
@@ -148,6 +168,7 @@ export default async function DevJobsPage({
             pendingLabel={t("enqueuing")}
           />
         </form>
+        <p className={styles.muted}>{providerT("openaiMockOnly")}</p>
         {(params.error === "job" || params.error === "enqueue") && (
           <p className={styles.danger} role="alert">
             {t("enqueueError")}
@@ -193,6 +214,22 @@ export default async function DevJobsPage({
                         )}
                         {job.errorKind === "RateLimited" && (
                           <p className={styles.muted}>{t("rateLimited")}</p>
+                        )}
+                        {job.errorKind === "NeedsReconciliation" && (
+                          <p className={styles.danger}>{t("needsReconciliation")}</p>
+                        )}
+                        {job.imageResult && (
+                          <p className={styles.muted}>
+                            {providerT.rich("imageMetadata", {
+                              model: job.imageResult.model,
+                              cost: money(job.imageResult.estimatedCostUsd * 1_000_000),
+                              number: (value) => <bdi className={styles.amount}>{value}</bdi>,
+                            })}
+                          </p>
+                        )}
+                        {previews.has(job.id) && (
+                          <Image src={previews.get(job.id)!} alt={providerT("preview")} width={80} height={100}
+                            className={styles.preview} unoptimized />
                         )}
                       </td>
                     </tr>

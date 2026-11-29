@@ -4,7 +4,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./contract": "./src/contract.ts"
+    "./contract": "./src/contract.ts",
+    "./fixtures/dev-inputs": "./src/fixtures/dev-inputs.ts",
+    "./fixtures/dev-openai": "./src/fixtures/dev-openai.ts"
   },
   "dependencies": {
     "@ipig/core": "workspace:*",

@@ -37,6 +37,7 @@ export const jobConcurrency = {
 export const jobRetryLimit = 5;
 export const terminalJobQueue = "release-job-reservations";
 export const devJobFormSchema = z.object({ name: jobNameSchema, provider: providerIdSchema });
+export const devJobStorageScope = "f48aacec-cc0e-4c46-9ab6-e24f9667eab4";
 
 export function createBoss(databaseUrl: string, { consumer = true } = {}) {
   const connectionString = envSchema.shape.DATABASE_URL.parse(databaseUrl);
@@ -90,6 +91,12 @@ const recentJobSchema = z.object({
   provider: providerIdSchema,
   state: z.enum(["created", "retry", "active", "completed", "cancelled", "failed"]),
   errorKind: z.string().nullable(),
+  imageResult: z.object({
+    model: z.string(),
+    estimatedCostUsd: z.number(),
+    metadata: z.object({ nativeWidth: z.int(), nativeHeight: z.int() }).optional(),
+    previewKey: z.string().optional(),
+  }).nullable().catch(null),
 });
 
 export async function listRecentDevJobs(db: Database) {
@@ -99,7 +106,8 @@ export async function listRecentDevJobs(db: Database) {
   if (!queue?.table_name) return [];
 
   const { rows } = await db.execute(sql`
-    select id, name, state, data ->> 'provider' as provider, output ->> 'kind' as "errorKind"
+    select id, name, state, data ->> 'provider' as provider, output ->> 'kind' as "errorKind",
+      case when name = 'generate-variant' and state = 'completed' then output end as "imageResult"
     from pgboss.job
     where data @> '{"source":"dev"}'::jsonb
       and name in (${sql.join(jobNameSchema.options.map((name) => sql`${name}`), sql`, `)})

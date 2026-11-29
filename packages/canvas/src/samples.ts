@@ -3,6 +3,17 @@ import { migrateDocument, neutralAdjustments } from "./schema.ts";
 // A small synthetic RGB image with no color profile, shared verbatim by the two renderers.
 export const sampleSourcePng =
   "iVBORw0KGgoAAAANSUhEUgAAABIAAAAWCAIAAABCPVsWAAAAnElEQVR4nGN49fAiGYhh6Grbdfn4weunT9w+f/7+5cGp7VR/KrK2F4vrCGs70p1wqj/1wuQsCPfR/MoXi+veLW/Gp21fe/SR7gRMs98tb/6yuoMG2nBF1KDSRqzfzu+YBUcQbSs6UtAQRBuyShRtKzpS4PEG0QCPNwgXp7YVHSkQbdem59+ZXQLRBrcWnzY8CLs2/Dpx+o14RKY2AN/Qn3PnLFiLAAAAAElFTkSuQmCC";
+export const sampleStickerKey = "fixtures/canvas/sharp-sticker.svg";
+export const sampleFontKey = "fixtures/brand-assets/custom-arabic/originals/Tajawal.woff2";
+export const sampleFontFile = "tajawal-arabic-400-normal.woff2";
+
+export function sampleSticker(size: number) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="11" fill="#f4ede2"/>
+    <path d="M12 2 22 12 12 22 2 12Z M12 5 5 12 12 19 19 12Z" fill="#263e37"/>
+    <path d="M4 12h16m-8-8v16" stroke="#263e37" stroke-width=".13"/>
+  </svg>`;
+}
 
 const fixture = {
   version: 1,
@@ -83,6 +94,97 @@ export const canvasSamples = {
         edgeColor: "#ffddae00",
         opacity: 0.63,
         blendMode: "screen",
+      },
+    ],
+  }),
+  "canvas-content": migrateDocument({
+    ...fixture,
+    size: { width: 1080, height: 1350 },
+    layers: [
+      {
+        id: "hidden",
+        type: "shape",
+        shape: "rectangle",
+        hidden: true,
+        x: 0,
+        y: 0,
+        width: 1,
+        height: 1,
+        color: "#ff00ff",
+      },
+      {
+        id: "joining",
+        type: "text",
+        x: 0.08,
+        y: 0.07,
+        width: 0.84,
+        height: 0.15,
+        text: "مَجموعة الخواتم الجديدة",
+        fontFamily: "Tajawal",
+        fontKey: sampleFontKey,
+        direction: "rtl",
+        color: "#263e37",
+        fontSize: 0.081,
+        letterSpacing: 0.003,
+        locked: true,
+      },
+      {
+        id: "bidi",
+        type: "text",
+        x: 0.08,
+        y: 0.28,
+        width: 0.84,
+        height: 0.15,
+        text: "خاتم (Studio 24K) ذهب",
+        fontFamily: "Cairo",
+        direction: "rtl",
+        fontSize: 0.066,
+        color: "#263e37",
+        weight: "bold",
+        letterSpacing: 0.002,
+        gradient: {
+          angle: 0,
+          stops: [
+            { offset: 0, color: "#263e37" },
+            { offset: 1, color: "#985d24" },
+          ],
+        },
+      },
+      {
+        id: "arc",
+        type: "text",
+        x: 0.08,
+        y: 0.48,
+        width: 0.84,
+        height: 0.2,
+        text: "خاتم",
+        fontFamily: "Noto Naskh Arabic",
+        direction: "rtl",
+        align: "center",
+        fontSize: 0.135,
+        color: "#263e37",
+        gradient: {
+          angle: 0,
+          stops: [
+            { offset: 0, color: "#263e37" },
+            { offset: 1, color: "#985d24" },
+          ],
+        },
+        curve: { radius: 0.11, angle: 155 },
+      },
+      {
+        id: "frame",
+        type: "shape",
+        shape: "frame",
+        placeholderKey: sampleStickerKey,
+        x: 0.37,
+        y: 0.74,
+        width: 0.26,
+        height: 0.208,
+        color: "#f6e5cd",
+        stroke: "#985d24",
+        strokeWidth: 0.003,
+        radius: 0.023,
       },
     ],
   }),

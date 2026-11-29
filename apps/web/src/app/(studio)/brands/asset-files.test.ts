@@ -1,4 +1,6 @@
 import sharp from "sharp";
+import { readBundledFont } from "@ipig/canvas/font-node";
+import { sampleFontFile } from "@ipig/canvas/samples";
 import { expect, it } from "vitest";
 import { readBrandAsset } from "./asset-files";
 
@@ -41,3 +43,23 @@ it.each([
     expect(await readBrandAsset("font", file)).toBeUndefined();
   },
 );
+
+it("rejects a well-formed table directory containing only an empty name table", async () => {
+  const font = new Uint8Array(28);
+  const view = new DataView(font.buffer);
+  view.setUint32(0, 0x00010000);
+  view.setUint16(4, 1);
+  font.set(new TextEncoder().encode("name"), 12);
+  view.setUint32(20, 28);
+  expect(await readBrandAsset("font", new File([font], "empty.ttf"))).toBeUndefined();
+});
+
+it("accepts a compressed Arabic font the canvas renderer can register", async () => {
+  const bytes = await readBundledFont(sampleFontFile);
+  expect(bytes).toBeDefined();
+  const file = new File([new Uint8Array(bytes!)], "Arabic brand.woff2", { type: "font/woff2" });
+  expect(await readBrandAsset("font", file)).toMatchObject({
+    family: "Arabic brand",
+    contentType: "font/woff2",
+  });
+});

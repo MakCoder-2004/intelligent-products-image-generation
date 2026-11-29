@@ -3,3 +3,10 @@
 Keep the web dev server running at `http://127.0.0.1:3100` or set `BASELINE_URL` to its origin. Use an installed Playwright Chromium browser.
 Run `corepack pnpm test:visual:baselines` to capture the browser PNGs into `baselines/`.
 Run `corepack pnpm test:visual` to compare the Node renderer against those PNGs.
+
+The `canvas-content` sample uses Tajawal through the uploaded-font alias and includes
+Arabic letter spacing, mixed-direction text with paired punctuation, a curved Arabic heading,
+layer-anchored gradients, locked and hidden layers, and a filled frame with a vector placeholder.
+Install the canvas package
+dependencies before capturing the sample. The Node renderer unpacks WOFF/WOFF2
+font outlines to SFNT and registers them directly through Konva's Skia-based backend.

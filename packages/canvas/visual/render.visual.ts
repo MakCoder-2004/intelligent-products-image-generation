@@ -2,7 +2,15 @@ import { readFile } from "node:fs/promises";
 import { createCanvas, loadImage } from "canvas";
 import { describe, expect, it } from "vitest";
 import { renderPng } from "../src/node.ts";
-import { canvasSamples, sampleSourcePng } from "../src/samples.ts";
+import { readBundledFont } from "../src/font-node.ts";
+import {
+  canvasSamples,
+  sampleFontFile,
+  sampleFontKey,
+  sampleSourcePng,
+  sampleSticker,
+  sampleStickerKey,
+} from "../src/samples.ts";
 
 async function rgba(png: Buffer, width: number, height: number) {
   const image = await loadImage(png);
@@ -46,7 +54,17 @@ describe("canvas browser and Node parity", () => {
       throw error;
     });
     const { width, height } = document.size;
-    const rendered = await renderPng(document, async () => Buffer.from(sampleSourcePng, "base64"));
+    const rendered = await renderPng(
+      document,
+      async (key) =>
+        key === sampleStickerKey
+          ? Buffer.from(sampleSticker(24))
+          : Buffer.from(sampleSourcePng, "base64"),
+      async (key) => {
+        if (key !== sampleFontKey) throw new Error(`Unknown fixture font ${key}`);
+        return (await readBundledFont(sampleFontFile))!;
+      },
+    );
     const [expected, actual] = await Promise.all([
       rgba(baseline, width, height),
       rgba(rendered, width, height),
@@ -59,6 +77,23 @@ describe("canvas browser and Node parity", () => {
       const caption = compare(expected, actual, width, 376, 421);
       expect(heading.different).toBeLessThan(0.065);
       expect(caption.different).toBeLessThan(0.065);
+    }
+    if (id === "canvas-content") {
+      for (const [from, to] of [
+        [0.06, 0.21],
+        [0.27, 0.43],
+        [0.47, 0.7],
+        [0.73, 0.96],
+      ]) {
+        const region = compare(
+          expected,
+          actual,
+          width,
+          Math.floor(height * from),
+          Math.ceil(height * to),
+        );
+        expect(region.different).toBeLessThan(0.065);
+      }
     }
   });
 });

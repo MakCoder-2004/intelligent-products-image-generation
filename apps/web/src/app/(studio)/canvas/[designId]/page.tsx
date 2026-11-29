@@ -2,6 +2,7 @@ import { getCanvasDesign, getCanvasProvenance, listCanvasVersions } from "@ipig/
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { CanvasEditor } from "../../../../canvas/editor";
+import { getCanvasKit } from "../../../../canvas/asset-server";
 import { withCanvasDatabase } from "../../../../canvas/server";
 
 const returnRoutes = {
@@ -24,10 +25,10 @@ export default async function CanvasPage({
   const data = await withCanvasDatabase(async (db) => {
     const design = await getCanvasDesign(db, id.data);
     if (!design) return;
-    const [versions, generation] = await Promise.all([
-      listCanvasVersions(db, design.id, design.currentVersion),
-      design.attemptId ? getCanvasProvenance(db, design.attemptId) : undefined,
-    ]);
+    const versions = await listCanvasVersions(db, design.id, design.currentVersion);
+    const generation = design.attemptId
+      ? await getCanvasProvenance(db, design.attemptId)
+      : undefined;
     return { design, versions, generation };
   });
   if (!data) notFound();
@@ -53,6 +54,7 @@ export default async function CanvasPage({
       }))}
       sourceName={fileName === "original" ? undefined : fileName}
       backHref={backHref}
+      initialKit={await getCanvasKit(design.sourceKey)}
       provenance={generation?.provenance ?? design.provenance ?? undefined}
       approval={generation?.approval}
     />

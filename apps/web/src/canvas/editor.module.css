@@ -577,3 +577,218 @@ div.layer:hover:not(:disabled) {
       color var(--motion-hover);
   }
 }
+.controls,
+.details[open],
+.presetList {
+  display: grid;
+  gap: var(--space-8);
+  min-inline-size: 0;
+}
+
+.controls {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.controls > :is(input, button, select),
+.presetList > button {
+  inline-size: 100%;
+}
+
+.editor select {
+  font: inherit;
+  color: inherit;
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: var(--size-control);
+  padding-inline: var(--space-8);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.editor :is(select, summary):focus-visible {
+  outline: medium solid var(--color-accent);
+  outline-offset: var(--space-4);
+}
+
+.fieldGrid,
+.elementGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+.swatches,
+.reorder,
+.checkbox,
+.layerButtons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.field .swatch,
+.field input[type="color"] {
+  box-sizing: border-box;
+  inline-size: var(--size-control-sm);
+  min-block-size: var(--size-control-sm);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: 0;
+  cursor: pointer;
+}
+
+.field .swatch[aria-pressed="true"] {
+  outline: thin solid var(--color-accent);
+  outline-offset: var(--space-4);
+}
+
+.details {
+  border-block-start: thin solid var(--color-divider);
+  padding-block-start: var(--space-8);
+}
+
+.details summary {
+  cursor: pointer;
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+}
+
+.fontPreview {
+  padding: var(--space-8);
+  border-radius: var(--radius-control);
+  background: var(--color-fill-muted);
+  overflow-wrap: anywhere;
+}
+
+.preset,
+.elementTile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-block-size: var(--size-touch-min);
+  padding-inline: var(--space-14);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  cursor: pointer;
+  text-align: start;
+}
+
+.preset[data-preset="heading"] {
+  min-block-size: calc(var(--size-control-lg) + var(--space-8));
+  font-size: var(--type-title-2-size);
+}
+
+.preset:hover,
+.elementTile:hover {
+  background: var(--color-fill-muted);
+}
+
+.priceChip {
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+}
+
+.elementTile {
+  flex-direction: column;
+  justify-content: center;
+  aspect-ratio: 1;
+  background: var(--color-fill-muted);
+}
+
+.elementTile svg {
+  inline-size: var(--space-24);
+  block-size: var(--space-24);
+}
+
+.layerList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.layerList .layerList {
+  padding-inline-start: var(--space-10);
+  border-inline-start: thin solid var(--color-divider);
+}
+
+.layerRow {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.layerRow .layer {
+  flex: 1;
+  text-align: start;
+}
+
+.grip {
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--space-16);
+  color: var(--color-ink-muted);
+}
+
+.grip[draggable="true"] {
+  cursor: grab;
+}
+
+.layerControl {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--size-control-sm);
+  min-block-size: var(--size-control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--color-ink-2);
+  cursor: pointer;
+}
+
+.layerControl:hover:not(:disabled) {
+  background: var(--color-fill-muted);
+}
+
+.layerControl svg,
+.grip svg {
+  inline-size: var(--space-16);
+  block-size: var(--space-16);
+}
+
+.reorder {
+  justify-content: flex-end;
+}
+
+.inlineText {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  transform-origin: 0 0;
+}
+
+.inlineText textarea {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: inherit;
+  padding: 0;
+  resize: none;
+  background: var(--color-surface);
+  border: thin solid var(--color-accent);
+}
+
+@media (min-width: 72em) {
+  .toolPanel,
+  .inspector {
+    max-block-size: max(65dvb, calc(100dvb - var(--size-control-lg) - var(--space-40)));
+    overflow: auto;
+  }
+}

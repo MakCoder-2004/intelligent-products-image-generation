@@ -24,6 +24,7 @@ const color = z.string().regex(/^#(?:[\da-f]{6}|[\da-f]{8})$/i);
 const coordinate = z.number().min(-4).max(4);
 const span = z.number().gt(0).max(4);
 const unit = z.number().min(0).max(1);
+const signedUnit = z.number().min(-1).max(1);
 const adjustment = z.number().min(-100).max(100);
 
 export const adjustmentsSchema = z.strictObject({
@@ -59,12 +60,23 @@ const layer = z.strictObject({
   rotation: z.number().min(-360).max(360).default(0),
   opacity: unit.default(1),
   visible: z.boolean().default(true),
+  hidden: z.boolean().default(false),
   locked: z.boolean().default(false),
+  flipX: z.boolean().default(false),
+  flipY: z.boolean().default(false),
+  scale: z.number().min(0.01).max(100).default(1),
   blendMode: blendMode.default("source-over"),
 });
 
 const asset = layer.extend({ key: imageKeySchema });
-export const canvasLayerSchema = z.discriminatedUnion("type", [
+const gradient = z.strictObject({
+  angle: z.number().min(-360).max(360),
+  stops: z
+    .array(z.strictObject({ offset: unit, color }))
+    .min(2)
+    .max(12),
+});
+const leafSchema = z.discriminatedUnion("type", [
   asset.extend({ type: z.literal("image") }),
   asset.extend({ type: z.literal("logo") }),
   asset.extend({ type: z.literal("sticker") }),
@@ -72,22 +84,91 @@ export const canvasLayerSchema = z.discriminatedUnion("type", [
     type: z.literal("text"),
     text: z.string().max(2000),
     fontFamily: z.string().min(1).max(200),
+    fontKey: imageKeySchema.optional(),
     fontSize: span,
     weight: z.enum(["normal", "bold"]).default("normal"),
     align: z.enum(["start", "center", "end"]).default("start"),
     direction: z.enum(["ltr", "rtl"]).default("ltr"),
     color,
+    lineHeight: z.number().min(0.5).max(4).default(1.2),
+    letterSpacing: signedUnit.default(0),
+    shadow: z
+      .strictObject({
+        color,
+        opacity: unit,
+        blur: unit,
+        x: signedUnit,
+        y: signedUnit,
+      })
+      .nullable()
+      .default(null),
+    outline: z.strictObject({ color, width: unit }).nullable().default(null),
+    gradient: gradient.nullable().default(null),
+    curve: z
+      .strictObject({
+        radius: z.number().min(0.01).max(4),
+        angle: z.number().min(-360).max(360),
+      })
+      .default({ radius: 0.25, angle: 0 }),
   }),
   layer.extend({
     type: z.literal("shape"),
-    shape: z.enum(["rectangle", "ellipse"]),
+    shape: z.enum(["rectangle", "ellipse", "circle", "line", "frame"]),
     color,
+    stroke: color.default("#000000"),
+    strokeWidth: unit.default(0),
+    radius: unit.default(0),
+    placeholderKey: imageKeySchema.optional(),
   }),
   layer.extend({ type: z.literal("effect"), color, edgeColor: color }),
 ]);
 
-export const canvasDocumentSchema = z
-  .strictObject({
+export type CanvasGroup = z.infer<typeof layer> & { type: "group"; children: CanvasLayer[] };
+export type CanvasLayer = z.infer<typeof leafSchema> | CanvasGroup;
+export type TextLayer = Extract<CanvasLayer, { type: "text" }>;
+export type ShapeLayer = Extract<CanvasLayer, { type: "shape" }>;
+
+const groupSchema = layer.extend({
+  type: z.literal("group"),
+  get children(): z.ZodArray<z.ZodType<CanvasLayer>> {
+    return z.array(canvasLayerSchema).min(1).max(100);
+  },
+});
+export const canvasLayerSchema = z.union([leafSchema, groupSchema]);
+
+function validTree(input: unknown) {
+  if (!input || typeof input !== "object" || !("layers" in input) || !Array.isArray(input.layers))
+    return false;
+  const pending = input.layers.map((item: unknown) => ({ item, depth: 1 }));
+  const ids = new Set<unknown>();
+  while (pending.length) {
+    const { item, depth } = pending.pop()!;
+    if (
+      !item ||
+      typeof item !== "object" ||
+      !("id" in item) ||
+      ids.has(item.id) ||
+      ids.size >= 100 ||
+      depth > 8 ||
+      pending.length >= 100
+    )
+      return false;
+    ids.add(item.id);
+    if (
+      "type" in item &&
+      item.type === "group" &&
+      "children" in item &&
+      Array.isArray(item.children)
+    ) {
+      if (item.children.length + pending.length + ids.size > 100) return false;
+      for (const child of item.children) pending.push({ item: child, depth: depth + 1 });
+    }
+  }
+  return true;
+}
+
+export const canvasDocumentSchema = z.custom(validTree, "Invalid canvas layer tree").pipe(
+  z.strictObject({
     version: z.literal(1),
     size: z.strictObject({ width: dimension, height: dimension }),
     background: color.default("#ffffff"),
@@ -97,14 +178,10 @@ export const canvasDocumentSchema = z
       adjustments: adjustmentsSchema.default(neutralAdjustments),
     }),
     layers: z.array(canvasLayerSchema).max(100),
-  })
-  .refine(({ layers }) => new Set(layers.map(({ id }) => id)).size === layers.length, {
-    message: "Layer IDs must be unique",
-    path: ["layers"],
-  });
+  }),
+);
 
 export type CanvasDocument = z.infer<typeof canvasDocumentSchema>;
-export type CanvasLayer = z.infer<typeof canvasLayerSchema>;
 export type ImageAdjustments = z.infer<typeof adjustmentsSchema>;
 
 export function migrateDocument(input: unknown): CanvasDocument {
@@ -126,11 +203,34 @@ export function createBaseDocument(key: string): CanvasDocument {
   });
 }
 
+export const isHidden = (item: CanvasLayer) => item.hidden || !item.visible;
+
+export function allLayers(layers: readonly CanvasLayer[]): CanvasLayer[] {
+  return layers.flatMap((item) =>
+    item.type === "group" ? [item, ...allLayers(item.children)] : [item],
+  );
+}
+
+export function layerImageKey(item: CanvasLayer) {
+  if ("key" in item) return item.key;
+  if (item.type === "shape" && item.shape === "frame") return item.placeholderKey;
+}
+
 export function imageKeys(document: CanvasDocument) {
   return [
     ...new Set([
       document.baseImage.key,
-      ...document.layers.flatMap((item) => ("key" in item ? [item.key] : [])),
+      ...allLayers(document.layers).flatMap((item) => layerImageKey(item) ?? []),
     ]),
+  ];
+}
+
+export function documentFontKeys(document: CanvasDocument) {
+  return [
+    ...new Set(
+      allLayers(document.layers).flatMap((item) =>
+        item.type === "text" && item.fontKey ? [item.fontKey] : [],
+      ),
+    ),
   ];
 }

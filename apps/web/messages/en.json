@@ -210,6 +210,119 @@
         "hint": "Space"
       }
     },
+    "content": {
+      "font": "Font",
+      "brandFont": "{family} · Brand",
+      "previewArabic": "مجموعة جديدة 24K",
+      "previewLatin": "New collection 24K",
+      "size": "Size",
+      "weight": "Weight",
+      "normal": "Regular",
+      "bold": "Bold",
+      "color": "Color",
+      "palette": {
+        "primary": "Primary",
+        "secondary": "Secondary",
+        "neutral": "Neutral",
+        "accent": "Accent"
+      },
+      "textStyle": "More text styles",
+      "direction": "Text direction",
+      "rtl": "Right to left",
+      "ltr": "Left to right",
+      "lineHeight": "Line height",
+      "letterSpacing": "Letter spacing",
+      "curveAngle": "Arc angle (°)",
+      "curveRadius": "Arc radius",
+      "shadow": "Shadow",
+      "shadowColor": "Shadow color",
+      "shadowFields": {
+        "opacity": "Shadow opacity (%)",
+        "blur": "Blur",
+        "x": "Horizontal offset",
+        "y": "Vertical offset"
+      },
+      "outline": "Outline",
+      "outlineColor": "Outline color",
+      "strokeWidth": "Stroke width",
+      "gradient": "Gradient fill",
+      "gradientAngle": "Gradient angle (°)",
+      "stopColor": "Stop {number} color",
+      "stopOffset": "Stop {number} position (%)",
+      "removeStop": "Remove stop",
+      "addStop": "Add stop",
+      "fill": "Fill",
+      "stroke": "Stroke",
+      "radius": "Corner radius",
+      "placeholder": "Frame image",
+      "emptyFrame": "Empty frame",
+      "showLayer": "Show layer",
+      "hideLayer": "Hide layer",
+      "lockLayer": "Lock layer",
+      "unlockLayer": "Unlock layer",
+      "moveUp": "Move layer up",
+      "moveDown": "Move layer down",
+      "layerDetails": "Layer details",
+      "layerName": "Layer name",
+      "rotation": "Rotation (°)",
+      "scale": "Scale (%)",
+      "group": "Group",
+      "ungroup": "Ungroup",
+      "flip": {
+        "x": "Flip horizontal",
+        "y": "Flip vertical"
+      },
+      "layout": "Align and distribute",
+      "layoutActions": {
+        "left": "Align left",
+        "center": "Align horizontal centers",
+        "right": "Align right",
+        "top": "Align top",
+        "middle": "Align vertical centers",
+        "bottom": "Align bottom"
+      },
+      "distribute": {
+        "x": "Distribute horizontally",
+        "y": "Distribute vertically"
+      },
+      "presets": {
+        "heading": "Heading",
+        "subheading": "Subheading",
+        "body": "Body",
+        "price": "Price",
+        "priceTag": "Price tag",
+        "shop": "Shop button",
+        "newBadge": "New badge",
+        "saleBadge": "Sale badge"
+      },
+      "presetText": {
+        "heading": "New season",
+        "subheading": "Jewelry collection",
+        "body": "Discover the details",
+        "price": "EGP 1,250",
+        "priceTag": "EGP 1,250",
+        "shop": "Shop now",
+        "newBadge": "New",
+        "saleBadge": "Sale"
+      },
+      "brandPresets": "Brand presets from {brand}",
+      "uploadFont": "Upload brand font",
+      "shapes": {
+        "rectangle": "Rectangle",
+        "circle": "Circle",
+        "line": "Line",
+        "frame": "Frame"
+      },
+      "insertLogo": "Insert brand logo",
+      "stickerLibrary": "Sticker library",
+      "uploadSticker": "Upload PNG or SVG sticker",
+      "loadingLibrary": "Loading brand assets…",
+      "libraryError": "Could not load or save this brand asset.",
+      "loadingFonts": "Loading canvas fonts…",
+      "fontError": "Could not load the canvas fonts.",
+      "fontFallback": "A canvas font could not load. Using a fallback font.",
+      "inlineText": "Edit text on canvas"
+    },
     "dev": {
       "title": "Canvas development",
       "gallery": "Stored image gallery",
@@ -229,6 +342,7 @@
       "openBatch": "Open from batch",
       "renderSamples": "Render samples",
       "arabic-text": "Arabic and mixed-direction text",
+      "canvas-content": "Canvas content at full resolution",
       "adjustments-and-blend": "Image adjustments and blend modes",
       "download": "Download browser PNG"
     }

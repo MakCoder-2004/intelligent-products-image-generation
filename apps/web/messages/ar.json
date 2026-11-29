@@ -210,6 +210,119 @@
         "hint": "Space"
       }
     },
+    "content": {
+      "font": "الخط",
+      "brandFont": "{family} · العلامة",
+      "previewArabic": "مجموعة جديدة 24K",
+      "previewLatin": "New collection 24K",
+      "size": "الحجم",
+      "weight": "سماكة الخط",
+      "normal": "عادي",
+      "bold": "عريض",
+      "color": "اللون",
+      "palette": {
+        "primary": "أساسي",
+        "secondary": "ثانوي",
+        "neutral": "محايد",
+        "accent": "إبراز"
+      },
+      "textStyle": "المزيد من أنماط النص",
+      "direction": "اتجاه النص",
+      "rtl": "من اليمين إلى اليسار",
+      "ltr": "من اليسار إلى اليمين",
+      "lineHeight": "ارتفاع السطر",
+      "letterSpacing": "تباعد الأحرف",
+      "curveAngle": "زاوية القوس (°)",
+      "curveRadius": "نصف قطر القوس",
+      "shadow": "الظل",
+      "shadowColor": "لون الظل",
+      "shadowFields": {
+        "opacity": "عتامة الظل (%)",
+        "blur": "التمويه",
+        "x": "الإزاحة الأفقية",
+        "y": "الإزاحة الرأسية"
+      },
+      "outline": "حدود النص",
+      "outlineColor": "لون حدود النص",
+      "strokeWidth": "سُمك الحد",
+      "gradient": "تعبئة متدرجة",
+      "gradientAngle": "زاوية التدرج (°)",
+      "stopColor": "لون النقطة {number}",
+      "stopOffset": "موضع النقطة {number} (%)",
+      "removeStop": "إزالة نقطة",
+      "addStop": "إضافة نقطة",
+      "fill": "التعبئة",
+      "stroke": "الحد",
+      "radius": "نصف قطر الزاوية",
+      "placeholder": "صورة الإطار",
+      "emptyFrame": "إطار فارغ",
+      "showLayer": "إظهار الطبقة",
+      "hideLayer": "إخفاء الطبقة",
+      "lockLayer": "قفل الطبقة",
+      "unlockLayer": "فتح قفل الطبقة",
+      "moveUp": "تحريك الطبقة لأعلى",
+      "moveDown": "تحريك الطبقة لأسفل",
+      "layerDetails": "تفاصيل الطبقة",
+      "layerName": "اسم الطبقة",
+      "rotation": "الدوران (°)",
+      "scale": "المقياس (%)",
+      "group": "تجميع",
+      "ungroup": "فك التجميع",
+      "flip": {
+        "x": "قلب أفقي",
+        "y": "قلب رأسي"
+      },
+      "layout": "المحاذاة والتوزيع",
+      "layoutActions": {
+        "left": "محاذاة لليسار",
+        "center": "توسيط أفقي",
+        "right": "محاذاة لليمين",
+        "top": "محاذاة للأعلى",
+        "middle": "توسيط رأسي",
+        "bottom": "محاذاة للأسفل"
+      },
+      "distribute": {
+        "x": "توزيع أفقي",
+        "y": "توزيع رأسي"
+      },
+      "presets": {
+        "heading": "عنوان",
+        "subheading": "عنوان فرعي",
+        "body": "متن النص",
+        "price": "السعر",
+        "priceTag": "بطاقة السعر",
+        "shop": "زر التسوق",
+        "newBadge": "شارة جديد",
+        "saleBadge": "شارة تخفيض"
+      },
+      "presetText": {
+        "heading": "موسم جديد",
+        "subheading": "مجموعة المجوهرات",
+        "body": "اكتشفي التفاصيل",
+        "price": "١٬٢٥٠ ج.م.",
+        "priceTag": "١٬٢٥٠ ج.م.",
+        "shop": "تسوّقي الآن",
+        "newBadge": "جديد",
+        "saleBadge": "تخفيض"
+      },
+      "brandPresets": "أنماط جاهزة من {brand}",
+      "uploadFont": "رفع خط للعلامة",
+      "shapes": {
+        "rectangle": "مستطيل",
+        "circle": "دائرة",
+        "line": "خط",
+        "frame": "إطار"
+      },
+      "insertLogo": "إدراج شعار العلامة",
+      "stickerLibrary": "مكتبة الملصقات",
+      "uploadSticker": "رفع ملصق PNG أو SVG",
+      "loadingLibrary": "جارٍ تحميل أصول العلامة…",
+      "libraryError": "تعذر تحميل أصل العلامة أو حفظه.",
+      "loadingFonts": "جارٍ تحميل خطوط اللوحة…",
+      "fontError": "تعذر تحميل خطوط اللوحة.",
+      "fontFallback": "تعذر تحميل أحد خطوط اللوحة. يُستخدم خط بديل.",
+      "inlineText": "تحرير النص على اللوحة"
+    },
     "dev": {
       "title": "تطوير اللوحة",
       "gallery": "معرض الصور المخزّنة",
@@ -229,6 +342,7 @@
       "openBatch": "فتح من الدفعة",
       "renderSamples": "نماذج العرض",
       "arabic-text": "نص عربي ونص مختلط الاتجاه",
+      "canvas-content": "محتوى اللوحة بالدقة الكاملة",
       "adjustments-and-blend": "ضبط الصورة وأوضاع المزج",
       "download": "تنزيل صورة PNG من المتصفح"
     }

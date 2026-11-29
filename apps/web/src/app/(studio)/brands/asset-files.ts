@@ -1,3 +1,4 @@
+import { canRegisterFont } from "@ipig/canvas/font-node";
 import { SaxesParser } from "saxes";
 import sharp from "sharp";
 import { z } from "zod";
@@ -122,7 +123,7 @@ export async function readBrandAsset(kind: z.infer<typeof assetKindSchema>, inpu
     ".woff": isWoff,
     ".woff2": isWoff2,
   }[extension as keyof typeof formatByExtension];
-  const valid = await validate(bytes);
+  const valid = (await validate(bytes)) && (kind !== "font" || (await canRegisterFont(bytes)));
   return valid
     ? { bytes, name: file.name, family: file.name.slice(0, dot), contentType: format.mime }
     : undefined;

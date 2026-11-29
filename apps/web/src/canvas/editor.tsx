@@ -1,6 +1,24 @@
 "use client";
 
-import { neutralAdjustments, type CanvasDocument, type CanvasLayer } from "@ipig/canvas/schema";
+import {
+  allLayers,
+  canvasDocumentSchema,
+  isHidden,
+  neutralAdjustments,
+  type CanvasDocument,
+  type CanvasLayer,
+} from "@ipig/canvas/schema";
+import {
+  alignBounds,
+  composePose,
+  distributeBounds,
+  flipLayer,
+  layerLayout,
+  localDelta,
+  type Alignment,
+  type Axis,
+  type Point,
+} from "@ipig/canvas/layout";
 import type { CanvasProvenance } from "@ipig/db/canvas-queries";
 import { ChevronLeft, CircleHelp, Hand, Minus, Plus, Redo2, Undo2 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -10,12 +28,31 @@ import { setLocale } from "../i18n/set-locale";
 import { CanvasInspector, ToolPanel, type Approval, type Tool } from "./editor-panels";
 import styles from "./editor.module.css";
 import { useDesign, type VersionInfo } from "./use-design";
+import type { CanvasKit } from "./asset-types";
+import { ElementInserts, TextInserts } from "./content-tools";
+import {
+  cloneLayer,
+  containsLock,
+  createGroup,
+  editList,
+  indexLayers,
+  moveLayer,
+  reorderLayers,
+  unwrapGroup,
+  updateLayers,
+} from "./layer-actions";
+import { insertImage, insertShape, insertText, type Preset } from "./presets";
+import { canvasFontUrl, useFonts } from "./use-fonts";
+import { useLibrary } from "./use-library";
+import type { LayerTransform } from "./canvas-surface";
 
 const CanvasSurface = dynamic(
   () => import("./canvas-surface").then((module) => module.CanvasSurface),
   { ssr: false },
 );
-const editable = (layer: CanvasLayer) => layer.visible && !layer.locked;
+const editable = (layer: CanvasLayer) => !isHidden(layer) && !containsLock(layer);
+const layoutActions = ["left", "center", "right", "top", "middle", "bottom"] as const;
+const axes = ["x", "y"] as const;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const shortcutGroups = [
   "undo",
@@ -37,6 +74,7 @@ export function CanvasEditor({
   versions,
   sourceName,
   backHref,
+  initialKit,
   provenance,
   approval,
 }: {
@@ -47,22 +85,29 @@ export function CanvasEditor({
   versions: VersionInfo[];
   sourceName?: string;
   backHref: string;
+  initialKit: CanvasKit;
   provenance?: CanvasProvenance;
   approval?: Approval;
 }) {
   const t = useTranslations("Canvas");
+  const c = useTranslations("Canvas.content");
   const shell = useTranslations("Shell");
   const locale = useLocale();
   const format = useFormatter();
   const design = useDesign({ id, document: initialDocument, revision, version, versions });
   const { document, edit, busy } = design;
+  const library = useLibrary(id, initialKit);
+  const { kit, pending, error: libraryError } = library;
   const stage = useRef<HTMLElement>(null);
   const history = useRef<HTMLDialogElement>(null);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   // The stage effect reads the theme and enables the editor controls after hydration.
-  const [colors, setColors] = useState<{ accent: string; surface: string; ink: string } | null>(
-    null,
-  );
+  const [colors, setColors] = useState<{
+    accent: string;
+    surface: string;
+    ink: string;
+    metrics: { minimum: number; snap: number; anchor: number; turn: number };
+  } | null>(null);
   const ready = colors !== null;
   const [padding, setPadding] = useState(0);
   const [tool, setTool] = useState<Tool>("adjust");
@@ -72,14 +117,38 @@ export function CanvasEditor({
   const [panTool, setPanTool] = useState(false);
   const [space, setSpace] = useState(false);
   const [versionName, setVersionName] = useState("");
-  const selected = useMemo(
-    () =>
-      new Set(
-        document.layers
-          .filter((layer) => editable(layer) && selection.has(layer.id))
-          .map(({ id }) => id),
-      ),
-    [document.layers, selection],
+  const index = useMemo(() => indexLayers(document.layers), [document.layers]);
+  const layout = useMemo(
+    () => layerLayout(document.layers, document.size),
+    [document.layers, document.size],
+  );
+  const selected = new Set([...selection].filter((key) => index.has(key)));
+  const active = new Set(
+    [...selected].filter((key) => {
+      const entry = index.get(key);
+      return entry && !entry.blocked && editable(entry.item);
+    }),
+  );
+  const single =
+    active.size === 1 && selected.size === 1 ? index.get([...active][0])?.item : undefined;
+  const activeEntries = [...active].map((key) => index.get(key)!);
+  const siblingSelection = activeEntries.every(
+    ({ parentId }) => parentId === activeEntries[0]?.parentId,
+  );
+  const parentId = activeEntries[0]?.parentId;
+  const siblings = parentId && index.get(parentId)?.item;
+  const groupable = siblingSelection && active.size > 1;
+  const [inlineId, setInlineId] = useState<string>();
+  const inline = inlineId && index.get(inlineId);
+  const inlineItem =
+    inline && !inline.blocked && editable(inline.item) && inline.item.type === "text"
+      ? inline.item
+      : undefined;
+  const fontState = useFonts(document, (key) => canvasFontUrl(id, key));
+  useFonts(
+    document,
+    (key) => canvasFontUrl(id, key),
+    tool === "text" || single?.type === "text" ? kit.fonts : undefined,
   );
   const { width, height } = document.size;
   const fit = Math.max(
@@ -96,6 +165,12 @@ export function CanvasEditor({
       accent: style.getPropertyValue("--color-accent").trim(),
       surface: style.getPropertyValue("--color-surface").trim(),
       ink: style.getPropertyValue("--color-ink").trim(),
+      metrics: {
+        minimum: Number.parseFloat(style.getPropertyValue("--space-4")),
+        snap: Number.parseFloat(style.getPropertyValue("--space-6")),
+        anchor: Number.parseFloat(style.getPropertyValue("--space-10")),
+        turn: Number.parseFloat(style.getPropertyValue("--space-24")),
+      },
     });
     setPadding(Number.parseFloat(style.getPropertyValue("--space-32")));
     const observer = new ResizeObserver(([entry]) =>
@@ -115,75 +190,203 @@ export function CanvasEditor({
     }
     const next = extend ? new Set(selected) : new Set<string>();
     if (next.has(layerId)) next.delete(layerId);
-    else next.add(layerId);
+    else {
+      const ancestors = (id: string) => {
+        const keys: string[] = [];
+        for (let parent = index.get(id)?.parentId; parent; parent = index.get(parent)?.parentId)
+          keys.push(parent);
+        return keys;
+      };
+      const parents = ancestors(layerId);
+      for (const key of next) {
+        if (parents.includes(key) || ancestors(key).includes(layerId)) next.delete(key);
+      }
+      next.add(layerId);
+    }
     setSelection(next);
+  }
+
+  function applyLayers(change: (layers: CanvasLayer[]) => CanvasLayer[]) {
+    let accepted = false;
+    edit((current) => {
+      const layers = change(current.layers);
+      if (layers === current.layers) return current;
+      const candidate = { ...current, layers };
+      if (!canvasDocumentSchema.safeParse(candidate).success) return current;
+      accepted = true;
+      return candidate;
+    });
+    return accepted;
   }
 
   function move(ids: ReadonlySet<string>, dx: number, dy: number) {
     if (!ids.size || (!dx && !dy)) return;
-    edit((current) => ({
-      ...current,
-      layers: current.layers.map((layer) =>
-        ids.has(layer.id) && editable(layer)
-          ? { ...layer, x: clamp(layer.x + dx, -4, 4), y: clamp(layer.y + dy, -4, 4) }
-          : layer,
+    applyLayers((layers) =>
+      updateLayers(layers, (layer) => {
+        const entry = layout.get(layer.id);
+        if (!ids.has(layer.id) || !editable(layer) || !entry) return layer;
+        return moveLayer(
+          layer,
+          localDelta({ x: dx * width, y: dy * height }, entry.parent, document.size),
+        );
+      }),
+    );
+  }
+
+  function updateLayer(id: string, update: (layer: CanvasLayer) => CanvasLayer, access = false) {
+    applyLayers((layers) =>
+      updateLayers(layers, (layer) =>
+        layer.id === id && (access || editable(layer)) ? update(layer) : layer,
       ),
-    }));
+    );
   }
 
-  function updateLayer(id: string, update: (layer: CanvasLayer) => CanvasLayer) {
-    edit((current) => ({
-      ...current,
-      layers: current.layers.map((layer) => (layer.id === id ? update(layer) : layer)),
-    }));
+  function addLayers(items: CanvasLayer[]) {
+    if (applyLayers((layers) => [...layers, ...items]))
+      setSelection(new Set(items.map(({ id }) => id)));
   }
 
-  function add(kind: "text" | "shape") {
-    if (!colors || document.layers.length >= 100) return;
-    const placement = {
-      id: crypto.randomUUID(),
-      x: 0.12,
-      y: 0.12,
-      width: 0.72,
-      height: 0.13,
-      rotation: 0,
-      opacity: 1,
-      visible: true,
-      locked: false,
-      blendMode: "source-over" as const,
-    };
-    const color = colors.ink;
-    const layer: CanvasLayer =
-      kind === "text"
-        ? {
-            ...placement,
-            type: "text",
-            text: t("defaultText"),
-            fontFamily: "Arial",
-            fontSize: 0.07,
-            weight: "normal",
-            align: "start",
-            direction: locale === "ar" ? "rtl" : "ltr",
-            color,
-          }
-        : { ...placement, type: "shape", shape: "rectangle", width: 0.3, opacity: 0.7, color };
-    edit((current) => ({ ...current, layers: [...current.layers, layer] }));
-    setSelection(new Set([layer.id]));
+  function addText(kind: Preset | "text") {
+    if (!colors) return;
+    const direction = locale === "ar" ? "rtl" : "ltr";
+    void library.run(async () => {
+      const fresh = await library.refresh();
+      const text = kind === "text" ? t("defaultText") : c(`presetText.${kind}`);
+      addLayers([insertText(kind, text, direction, fresh, colors)]);
+    });
   }
 
   function duplicate() {
-    const copies = document.layers
-      .filter((layer) => selected.has(layer.id))
-      .slice(0, 100 - document.layers.length)
-      .map((layer) => ({
-        ...layer,
-        id: crypto.randomUUID(),
-        x: Math.min(4, layer.x + 0.025),
-        y: Math.min(4, layer.y + 0.025),
-      }));
-    if (!copies.length) return;
-    edit((current) => ({ ...current, layers: [...current.layers, ...copies] }));
-    setSelection(new Set(copies.map(({ id }) => id)));
+    const pairs = new Map(
+      activeEntries.map(({ item }) => {
+        const copy = moveLayer(cloneLayer(item), { x: 0.025, y: 0.025 });
+        return [item.id, copy];
+      }),
+    );
+    if (
+      pairs.size &&
+      applyLayers((layers) => {
+        let result = layers;
+        for (const { item, parentId } of activeEntries) {
+          result = editList(result, parentId, (list) =>
+            list.flatMap((layer) => {
+              const copy = layer.id === item.id ? pairs.get(layer.id) : undefined;
+              return copy ? [layer, copy] : [layer];
+            }),
+          );
+        }
+        return result;
+      })
+    )
+      setSelection(new Set([...pairs.values()].map(({ id }) => id)));
+  }
+
+  function group() {
+    if (!groupable) return;
+    const children = siblings && siblings.type === "group" ? siblings.children : document.layers;
+    const grouped = createGroup(active, children);
+    if (!grouped) return;
+    const insertAt = children.findLastIndex(({ id }) => active.has(id));
+    if (
+      applyLayers((layers) =>
+        editList(layers, parentId, (items) =>
+          items.flatMap((item, i) =>
+            i === insertAt ? [grouped] : active.has(item.id) ? [] : [item],
+          ),
+        ),
+      )
+    )
+      setSelection(new Set([grouped.id]));
+  }
+
+  function ungroup() {
+    if (single?.type !== "group") return;
+    const children = unwrapGroup(single, document.size);
+    if (
+      applyLayers((layers) =>
+        editList(layers, parentId, (items) =>
+          items.flatMap((item) => (item.id === single.id ? children : [item])),
+        ),
+      )
+    )
+      setSelection(new Set(children.map(({ id }) => id)));
+  }
+
+  function arrange(axis: Axis, alignment?: Alignment) {
+    const entries = [...active].flatMap((key) => {
+      const entry = layout.get(key);
+      return entry ? [{ key, ...entry }] : [];
+    });
+    const bounds = entries.map(({ box }) => box);
+    const deltas = alignment
+      ? alignBounds(bounds, axis, alignment)
+      : distributeBounds(bounds, axis);
+    const moves = new Map(
+      entries.map(({ key, parent }, index) => [
+        key,
+        localDelta(
+          { x: axis === "x" ? deltas[index] : 0, y: axis === "y" ? deltas[index] : 0 },
+          parent,
+          document.size,
+        ),
+      ]),
+    );
+    applyLayers((layers) =>
+      updateLayers(layers, (layer) => {
+        const delta = moves.get(layer.id);
+        return delta && editable(layer) ? moveLayer(layer, delta) : layer;
+      }),
+    );
+  }
+
+  function flip(axis: Axis) {
+    applyLayers((layers) =>
+      updateLayers(layers, (layer) => {
+        const entry = layout.get(layer.id);
+        if (!entry || !active.has(layer.id) || !editable(layer)) return layer;
+        let center: Point | undefined;
+        if (layer.type === "group") {
+          const pose = composePose(entry.parent, layer, document.size);
+          const pivot = localDelta(
+            {
+              x: entry.box.x + entry.box.width / 2 - pose.x * width,
+              y: entry.box.y + entry.box.height / 2 - pose.y * height,
+            },
+            pose,
+            document.size,
+          );
+          center = { x: pivot.x * width, y: pivot.y * height };
+        }
+        return flipLayer(layer, axis, document.size, center);
+      }),
+    );
+  }
+
+  function reorder(id: string, target: string) {
+    const source = index.get(id);
+    const destination = index.get(target);
+    if (!source || !destination || source.blocked || source.parentId !== destination.parentId)
+      return;
+    applyLayers((layers) =>
+      editList(layers, source.parentId, (items) => reorderLayers(items, id, target)),
+    );
+  }
+
+  function finishTransform(transforms: ReadonlyMap<string, LayerTransform>) {
+    applyLayers((layers) =>
+      updateLayers(layers, (layer) => {
+        const transform = transforms.get(layer.id);
+        return transform && editable(layer) ? { ...layer, ...transform } : layer;
+      }),
+    );
+  }
+
+  function startInline(id: string) {
+    const entry = index.get(id);
+    if (entry && !entry.blocked && editable(entry.item) && entry.item.type === "text") {
+      select(id);
+      setInlineId(id);
+    }
   }
 
   function changeZoom(factor: number, anchor = { x: viewport.width / 2, y: viewport.height / 2 }) {
@@ -238,12 +441,11 @@ export function CanvasEditor({
       if (commandKey === "d") duplicate();
       return;
     }
-    if (!command && selected.size && (key === "delete" || key === "backspace")) {
+    if (!command && active.size && (key === "delete" || key === "backspace")) {
       event.preventDefault();
-      edit((current) => ({
-        ...current,
-        layers: current.layers.filter((layer) => !selected.has(layer.id)),
-      }));
+      applyLayers((layers) =>
+        updateLayers(layers, (layer) => (active.has(layer.id) && editable(layer) ? null : layer)),
+      );
     }
     const arrows = {
       arrowleft: [-1, 0],
@@ -251,11 +453,11 @@ export function CanvasEditor({
       arrowup: [0, -1],
       arrowdown: [0, 1],
     } as const;
-    if (!command && selected.size && Object.hasOwn(arrows, key)) {
+    if (!command && active.size && Object.hasOwn(arrows, key)) {
       event.preventDefault();
       const [dx, dy] = arrows[key as keyof typeof arrows];
       const distance = event.shiftKey ? 10 : 1;
-      move(selected, (dx * distance) / width, (dy * distance) / height);
+      move(active, (dx * distance) / width, (dy * distance) / height);
     }
   });
 
@@ -437,7 +639,7 @@ export function CanvasEditor({
           onTool={setTool}
           adjustments={document.baseImage.adjustments}
           ready={ready}
-          disabled={busy || !ready}
+          disabled={busy || !ready || pending}
           onAdjust={(key, value) =>
             edit((current) => ({
               ...current,
@@ -453,8 +655,46 @@ export function CanvasEditor({
               baseImage: { ...current.baseImage, adjustments: neutralAdjustments },
             }))
           }
-          onAdd={add}
-        />
+        >
+          {tool === "text" && (
+            <TextInserts kit={kit} onText={addText} onFont={(file) => void library.upload(file)} />
+          )}
+          {tool === "elements" && colors && (
+            <ElementInserts
+              kit={kit}
+              onShape={(shape) => addLayers([insertShape(shape, kit, colors.ink, width / height)])}
+              onLogo={() =>
+                void library.pick("logo", (image) =>
+                  addLayers([insertImage(image, "logo", document.size)]),
+                )
+              }
+              onSticker={(key) =>
+                void library.pick(
+                  "sticker",
+                  (image) => addLayers([insertImage(image, "sticker", document.size)]),
+                  key,
+                )
+              }
+              onUpload={(file) =>
+                void library.pick(
+                  "upload",
+                  (image) => addLayers([insertImage(image, "sticker", document.size)]),
+                  file,
+                )
+              }
+            />
+          )}
+          {pending && (
+            <p role="status" className={styles.muted}>
+              {c("loadingLibrary")}
+            </p>
+          )}
+          {libraryError && (
+            <p role="alert" className={styles.muted}>
+              {c("libraryError")}
+            </p>
+          )}
+        </ToolPanel>
         <section
           ref={stage}
           className={styles.stage}
@@ -466,9 +706,20 @@ export function CanvasEditor({
             <CanvasSurface
               designId={id}
               document={document}
-              selected={selected}
+              selected={active}
               onSelect={select}
               onMove={move}
+              onTransform={finishTransform}
+              onEditText={startInline}
+              inlineItem={inlineItem}
+              onFinishText={(value) => {
+                if (inlineItem && value !== undefined && value !== inlineItem.text)
+                  updateLayer(inlineItem.id, (layer) =>
+                    layer.type === "text" ? { ...layer, text: value } : layer,
+                  );
+                setInlineId(undefined);
+              }}
+              fonts={fontState}
               scale={scale}
               viewport={viewport}
               panning={panTool || space}
@@ -478,6 +729,7 @@ export function CanvasEditor({
               accent={colors.accent}
               surface={colors.surface}
               ink={colors.ink}
+              metrics={colors.metrics}
               disabled={busy}
             />
           )}
@@ -487,12 +739,84 @@ export function CanvasEditor({
           layers={document.layers}
           selected={selected}
           onSelect={select}
-          onOpacity={(id, opacity) => updateLayer(id, (layer) => ({ ...layer, opacity }))}
-          onText={(id, text) =>
-            updateLayer(id, (layer) => (layer.type === "text" ? { ...layer, text } : layer))
-          }
-          onAlign={(id, align) =>
-            updateLayer(id, (layer) => (layer.type === "text" ? { ...layer, align } : layer))
+          item={single}
+          kit={kit}
+          width={width}
+          onReorder={reorder}
+          onAccess={(id, patch) => updateLayer(id, (layer) => ({ ...layer, ...patch }), true)}
+          onUpdate={updateLayer}
+          layerControls={
+            active.size > 0 && (
+              <fieldset disabled={busy} className={styles.controls}>
+                <div className={styles.layerButtons}>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    onClick={duplicate}
+                    disabled={
+                      allLayers(document.layers).length +
+                        allLayers(activeEntries.map(({ item }) => item)).length >
+                      100
+                    }
+                  >
+                    {t("keys.duplicate.label")}
+                  </button>
+                  {groupable && (
+                    <button type="button" className={styles.button} onClick={group}>
+                      {c("group")}
+                    </button>
+                  )}
+                  {single?.type === "group" && (
+                    <button type="button" className={styles.button} onClick={ungroup}>
+                      {c("ungroup")}
+                    </button>
+                  )}
+                  {axes.map((axis) => (
+                    <button
+                      type="button"
+                      key={axis}
+                      className={styles.button}
+                      onClick={() => flip(axis)}
+                    >
+                      {c(`flip.${axis}`)}
+                    </button>
+                  ))}
+                </div>
+                {active.size > 1 && (
+                  <details className={styles.details}>
+                    <summary>{c("layout")}</summary>
+                    <div className={styles.fieldGrid}>
+                      {layoutActions.map((name, index) => {
+                        const alignment: Alignment = (["start", "center", "end"] as const)[
+                          index % 3
+                        ];
+                        return (
+                          <button
+                            type="button"
+                            key={name}
+                            className={styles.button}
+                            onClick={() => arrange(index < 3 ? "x" : "y", alignment)}
+                          >
+                            {c(`layoutActions.${name}`)}
+                          </button>
+                        );
+                      })}
+                      {axes.map((axis) => (
+                        <button
+                          type="button"
+                          key={axis}
+                          className={styles.button}
+                          disabled={active.size < 3}
+                          onClick={() => arrange(axis)}
+                        >
+                          {c(`distribute.${axis}`)}
+                        </button>
+                      ))}
+                    </div>
+                  </details>
+                )}
+              </fieldset>
+            )
           }
           provenance={provenance}
           approval={approval}

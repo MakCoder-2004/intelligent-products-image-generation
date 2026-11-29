@@ -1,0 +1,185 @@
+import { plannerInputSchema } from "./types.ts";
+import type { PlannerInput, Reference, VariantPlan, VariantReason } from "./types.ts";
+
+const normalize = (value: string) => value.toLowerCase();
+
+function tagSet(values: string[] = []) {
+  return new Set(values.map(normalize));
+}
+
+function matchingTags(values: string[] = [], candidates: Set<string>) {
+  return [...tagSet(values)].filter((value) => candidates.has(value));
+}
+
+function cameraFit(product: PlannerInput["product"], reference: Reference) {
+  const source = product.camera;
+  const target = reference.recipe.camera;
+  const reasons: VariantReason[] = [];
+  if (!source || !target) return { score: 0, reasons };
+
+  let score = 0;
+  if (normalize(source.angle) === normalize(target.angle)) {
+    score += 2;
+    reasons.push({ code: "camera_direction", values: { direction: target.angle } });
+  }
+
+  const productDegrees = source.elevationDegrees;
+  const referenceDegrees = target.elevationDegrees;
+  if (productDegrees !== undefined && referenceDegrees !== undefined) {
+    const elevationFit = Math.max(0, 1 - Math.abs(productDegrees - referenceDegrees) / 45);
+    if (elevationFit > 0) {
+      score += elevationFit;
+      reasons.push({ code: "camera_elevation", values: { referenceDegrees, productDegrees } });
+    }
+  }
+  return { score, reasons };
+}
+
+export function renderVariantReasons(reasons: readonly VariantReason[]): string {
+  return reasons
+    .map(({ code, values }) => {
+      switch (code) {
+        case "category_match":
+          return `Matches the confirmed category ${values.category} and its allowed ${values.shotType} shot.`;
+        case "product_features":
+          return `Fits product features (${values.tags.join(", ")}).`;
+        case "product_style":
+          return `Shares the product style (${values.tags.join(", ")}).`;
+        case "product_mood":
+          return `Shares the product mood (${values.tags.join(", ")}).`;
+        case "brand_mood":
+          return `Fits the mood for ${values.brand} (${values.tags.join(", ")}).`;
+        case "brand_preference":
+          return `Uses details preferred by ${values.brand} (${values.tags.join(", ")}).`;
+        case "camera_direction":
+          return `Matches the product photo's ${values.direction} camera direction.`;
+        case "camera_elevation":
+          return `Camera elevation is close to the product photo's (${values.referenceDegrees}° versus ${values.productDegrees}°).`;
+        case "shot_diversity":
+          return `Adds a ${values.shotType} shot for variety.`;
+      }
+    })
+    .join(" ");
+}
+
+export function planVariants(input: PlannerInput): VariantPlan {
+  const {
+    product,
+    references,
+    brand,
+    categoryRule,
+    allowedShotTypes,
+    variantCount = 4,
+  } = plannerInputSchema.parse(input);
+  if (product.targetNeedsConfirmation) {
+    return { variants: [], warning: { code: "target_confirmation_required" } };
+  }
+
+  const category = normalize(product.confirmedCategory);
+  const ruleApplies = normalize(categoryRule.category) === category;
+  const categoryShots = tagSet(categoryRule.allowedShotTypes);
+  const batchShots = allowedShotTypes && tagSet(allowedShotTypes);
+  const placements =
+    categoryRule.allowedBodyPlacements && tagSet(categoryRule.allowedBodyPlacements);
+  const allowedProps = categoryRule.allowedProps && tagSet(categoryRule.allowedProps);
+  const productTags = tagSet(product.compatibilityTags);
+  const productStyles = tagSet(product.styleTags);
+  const productMoods = tagSet(product.moodTags);
+  const brandMoods = tagSet(brand.mood);
+  const brandPreferred = tagSet(brand.preferredTags);
+  const brandAvoided = tagSet(brand.avoidedTags);
+
+  const ranked = (ruleApplies ? references : [])
+    .flatMap((reference) => {
+      const { recipe } = reference;
+      const shot = normalize(recipe.shotType);
+      const recipeTags = [
+        ...(recipe.styleTags ?? []),
+        ...(recipe.moodTags ?? []),
+        ...(recipe.sceneTags ?? []),
+      ];
+      if (
+        !tagSet(reference.categories).has(category) ||
+        !categoryShots.has(shot) ||
+        (batchShots && !batchShots.has(shot)) ||
+        (placements && recipe.bodyPlacement && !placements.has(normalize(recipe.bodyPlacement))) ||
+        (allowedProps &&
+          (recipe.props?.some((prop) => !allowedProps.has(normalize(prop))) ||
+            recipe.recolorSlots?.some(
+              ({ kind, surface }) => kind === "prop" && !allowedProps.has(normalize(surface)),
+            ))) ||
+        recipe.requiredProductTags?.some((tag) => !productTags.has(normalize(tag))) ||
+        matchingTags(recipe.excludedProductTags, productTags).length > 0 ||
+        matchingTags(recipeTags, brandAvoided).length > 0
+      ) {
+        return [];
+      }
+
+      const styles = matchingTags(recipe.styleTags, productStyles);
+      const moods = matchingTags(recipe.moodTags, productMoods);
+      const brandMood = matchingTags(recipe.moodTags, brandMoods);
+      const brandTags = matchingTags(recipeTags, brandPreferred);
+      const camera = cameraFit(product, reference);
+      const reasons: VariantReason[] = [
+        {
+          code: "category_match",
+          values: { category: product.confirmedCategory, shotType: recipe.shotType },
+        },
+      ];
+      if (recipe.requiredProductTags?.length)
+        reasons.push({ code: "product_features", values: { tags: recipe.requiredProductTags } });
+      if (styles.length) reasons.push({ code: "product_style", values: { tags: styles } });
+      if (moods.length) reasons.push({ code: "product_mood", values: { tags: moods } });
+      if (brandMood.length)
+        reasons.push({ code: "brand_mood", values: { brand: brand.name, tags: brandMood } });
+      if (brandTags.length)
+        reasons.push({ code: "brand_preference", values: { brand: brand.name, tags: brandTags } });
+      reasons.push(...camera.reasons);
+
+      return [
+        {
+          reference,
+          shot,
+          reasons,
+          score: styles.length + moods.length + brandMood.length + brandTags.length + camera.score,
+        },
+      ];
+    })
+    .sort((a, b) => {
+      if (a.score !== b.score) return b.score - a.score;
+      if (a.reference.id < b.reference.id) return -1;
+      if (a.reference.id > b.reference.id) return 1;
+      return 0;
+    });
+
+  const uniqueReferences = new Set<string>();
+  const usedShots = new Set<string>();
+  const distinctShots: VariantPlan["variants"] = [];
+  const repeatedShots: VariantPlan["variants"] = [];
+  for (const { reference, shot, reasons } of ranked) {
+    if (uniqueReferences.has(reference.id)) continue;
+    uniqueReferences.add(reference.id);
+    if (usedShots.has(shot)) {
+      repeatedShots.push({ reference, reasons, whyPicked: renderVariantReasons(reasons) });
+    } else {
+      if (usedShots.size > 0)
+        reasons.push({ code: "shot_diversity", values: { shotType: reference.recipe.shotType } });
+      usedShots.add(shot);
+      distinctShots.push({ reference, reasons, whyPicked: renderVariantReasons(reasons) });
+      if (distinctShots.length === variantCount) break;
+    }
+  }
+
+  const variants = [...distinctShots, ...repeatedShots].slice(0, variantCount);
+  if (variants.length < variantCount) {
+    return {
+      variants,
+      warning: {
+        code: "insufficient_matches",
+        requested: variantCount,
+        available: variants.length,
+      },
+    };
+  }
+  return { variants };
+}

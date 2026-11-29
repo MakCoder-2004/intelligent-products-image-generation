@@ -1,0 +1,262 @@
+import { describe, expect, it } from "vitest";
+import { planVariants, renderVariantReasons } from "../index.ts";
+import type { PlannerInput, Reference, StyleRecipe, VariantReason } from "../index.ts";
+
+function reference(id: string, shotType: string, recipe: Partial<StyleRecipe> = {}): Reference {
+  return {
+    id,
+    categories: ["ring"],
+    recipe: { shotType, composition: "Centered", lighting: "Soft sidelight", ...recipe },
+  };
+}
+
+const input: PlannerInput = {
+  product: {
+    id: "product",
+    description: "An open band",
+    confirmedCategory: "Ring",
+    compatibilityTags: ["open band"],
+  },
+  brand: { name: "Studio", palette: {}, avoidedTags: ["glitter"] },
+  categoryRule: {
+    category: "ring",
+    allowedShotTypes: ["macro", "worn", "plinth"],
+    allowedBodyPlacements: ["finger"],
+    allowedProps: ["ceramic stand"],
+  },
+  references: [
+    { ...reference("wrong-category", "macro"), categories: ["brooch"] },
+    reference("forbidden-shot", "held"),
+    reference("wrong-placement", "worn", { bodyPlacement: "wrist" }),
+    reference("wrong-prop", "plinth", { props: ["velvet box"] }),
+    reference("required-tag-missing", "macro", { requiredProductTags: ["closed band"] }),
+    reference("excluded-product", "macro", { excludedProductTags: ["OPEN BAND"] }),
+    reference("brand-conflict", "macro", { sceneTags: ["glitter"] }),
+    reference("macro-1", "MACRO", { requiredProductTags: ["open band"] }),
+    reference("macro-1", "MACRO"),
+    reference("macro-2", "macro"),
+    reference("macro-3", "macro"),
+    reference("macro-4", "macro"),
+    reference("worn", "worn", { bodyPlacement: "finger" }),
+    reference("plinth", "plinth", { props: ["ceramic stand"] }),
+  ],
+};
+
+describe("planVariants", () => {
+  it.each([
+    { variantCount: undefined, count: 4 },
+    { variantCount: 1, count: 1 },
+    { variantCount: 6, count: 6 },
+  ])(
+    "selects $count distinct compatible references from the entire library",
+    ({ variantCount, count }) => {
+      const request = { ...input, variantCount };
+      const plan = planVariants(request);
+      const ids = plan.variants.map(({ reference }) => reference.id);
+      const shots = plan.variants.map(({ reference }) => reference.recipe.shotType.toLowerCase());
+      expect(ids).toHaveLength(count);
+      expect(new Set(ids).size).toBe(count);
+      expect(ids.every((id) => /^(macro-[1-4]|worn|plinth)$/.test(id))).toBe(true);
+      expect(new Set(shots.slice(0, Math.min(count, 3))).size).toBe(Math.min(count, 3));
+      expect(plan.variants[0]?.whyPicked).toContain("confirmed category Ring");
+      expect(plan.variants[0]?.reasons).toEqual([
+        { code: "category_match", values: { category: "Ring", shotType: "MACRO" } },
+        { code: "product_features", values: { tags: ["open band"] } },
+      ]);
+      if (count > 1) {
+        expect(plan.variants[1]?.reasons).toContainEqual({
+          code: "shot_diversity",
+          values: { shotType: "plinth" },
+        });
+      }
+      expect(plan.warning).toBeUndefined();
+      expect(planVariants(structuredClone(request))).toEqual(plan);
+    },
+  );
+
+  it.each([
+    { allowedProps: [], ids: ["background"] },
+    { allowedProps: ["velvet box"], ids: ["background"] },
+    { allowedProps: ["CERAMIC STAND"], ids: ["background", "stand"] },
+    { allowedProps: undefined, ids: ["background", "stand"] },
+  ])("checks prop recolor slots against $allowedProps", ({ allowedProps, ids }) => {
+    const plan = planVariants({
+      ...input,
+      categoryRule: { ...input.categoryRule, allowedProps },
+      references: [
+        reference("stand", "macro", {
+          recolorSlots: [{ kind: "prop", surface: "ceramic stand", paletteSlot: "accent" }],
+        }),
+        reference("background", "macro", {
+          recolorSlots: [{ kind: "background", surface: "wall", paletteSlot: "neutral" }],
+        }),
+      ],
+      variantCount: 2,
+    });
+    expect(plan.variants.map(({ reference }) => reference.id)).toEqual(ids);
+  });
+
+  it.each([
+    { allowedShotTypes: ["worn"], available: 1 },
+    { allowedShotTypes: ["held"], available: 0 },
+    { allowedShotTypes: [], available: 0 },
+    { allowedShotTypes: ["macro"], available: 4 },
+  ])(
+    "warns when the selected shot types yield $available matches",
+    ({ allowedShotTypes, available }) => {
+      const plan = planVariants({ ...input, allowedShotTypes, variantCount: 6 });
+      expect(plan.variants).toHaveLength(available);
+      expect(new Set(plan.variants.map(({ reference }) => reference.id)).size).toBe(available);
+      expect(
+        plan.variants.every(({ reference }) =>
+          allowedShotTypes.includes(reference.recipe.shotType.toLowerCase()),
+        ),
+      ).toBe(true);
+      expect(plan.warning).toEqual({ code: "insufficient_matches", requested: 6, available });
+    },
+  );
+
+  it("requires the confirmed category's own rule and a resolved target", () => {
+    expect(
+      planVariants({ ...input, categoryRule: { ...input.categoryRule, category: "brooch" } })
+        .variants,
+    ).toEqual([]);
+    expect(
+      planVariants({ ...input, product: { ...input.product, targetNeedsConfirmation: true } }),
+    ).toEqual({
+      variants: [],
+      warning: { code: "target_confirmation_required" },
+    });
+  });
+
+  const quiet = reference("a", "macro", {
+    styleTags: ["minimal"],
+    moodTags: ["serene"],
+    sceneTags: ["matte"],
+    camera: { angle: "three-quarter", elevationDegrees: 25 },
+  });
+  const vivid = reference("b", "macro", {
+    styleTags: ["ornate"],
+    moodTags: ["dramatic"],
+    sceneTags: ["polished"],
+    camera: { angle: "three-quarter", elevationDegrees: 55 },
+  });
+  const rankingInput = { ...input, references: [quiet, vivid], variantCount: 1 };
+
+  it.each([
+    {
+      rearElevation: 30,
+      frontElevation: 80,
+      rearReasons: ["camera_elevation"],
+      frontReasons: ["camera_direction"],
+    },
+    {
+      rearElevation: 80,
+      frontElevation: 30,
+      rearReasons: [],
+      frontReasons: ["camera_direction", "camera_elevation"],
+    },
+    {
+      rearElevation: 30,
+      frontElevation: undefined,
+      rearReasons: ["camera_elevation"],
+      frontReasons: ["camera_direction"],
+    },
+  ])(
+    "scores direction and elevation separately for rear $rearElevation and front $frontElevation",
+    ({ rearElevation, frontElevation, rearReasons, frontReasons }) => {
+      const plan = planVariants({
+        ...input,
+        product: { ...input.product, camera: { angle: "front", elevationDegrees: 30 } },
+        references: [
+          reference("a-rear", "macro", {
+            camera: { angle: "rear", elevationDegrees: rearElevation },
+          }),
+          reference("b-front", "macro", {
+            camera: { angle: "FRONT", elevationDegrees: frontElevation },
+          }),
+        ],
+        variantCount: 2,
+      });
+      expect(plan.variants.map(({ reference }) => reference.id)).toEqual(["b-front", "a-rear"]);
+      expect(plan.variants.map(({ reasons }) => reasons.slice(1).map(({ code }) => code))).toEqual([
+        frontReasons,
+        rearReasons,
+      ]);
+      expect(plan.variants[1]?.whyPicked).not.toMatch(/angle|direction/i);
+    },
+  );
+
+  it.each<{
+    name: string;
+    first: Partial<PlannerInput>;
+    second: Partial<PlannerInput>;
+    reason: VariantReason;
+    english: string;
+  }>([
+    {
+      name: "product style",
+      first: { product: { ...input.product, styleTags: ["minimal"] } },
+      second: { product: { ...input.product, styleTags: ["ornate"] } },
+      reason: { code: "product_style", values: { tags: ["ornate"] } },
+      english: "Shares the product style (ornate)",
+    },
+    {
+      name: "product mood",
+      first: { product: { ...input.product, moodTags: ["serene"] } },
+      second: { product: { ...input.product, moodTags: ["dramatic"] } },
+      reason: { code: "product_mood", values: { tags: ["dramatic"] } },
+      english: "Shares the product mood (dramatic)",
+    },
+    {
+      name: "camera elevation",
+      first: {
+        product: { ...input.product, camera: { angle: "three-quarter", elevationDegrees: 20 } },
+      },
+      second: {
+        product: { ...input.product, camera: { angle: "three-quarter", elevationDegrees: 60 } },
+      },
+      reason: { code: "camera_elevation", values: { referenceDegrees: 55, productDegrees: 60 } },
+      english: "Camera elevation is close",
+    },
+    {
+      name: "brand mood",
+      first: { brand: { ...input.brand, mood: ["serene"] } },
+      second: { brand: { ...input.brand, mood: ["dramatic"] } },
+      reason: { code: "brand_mood", values: { brand: "Studio", tags: ["dramatic"] } },
+      english: "Fits the mood for Studio (dramatic)",
+    },
+    {
+      name: "brand preference",
+      first: { brand: { ...input.brand, preferredTags: ["matte"] } },
+      second: { brand: { ...input.brand, preferredTags: ["polished"] } },
+      reason: { code: "brand_preference", values: { brand: "Studio", tags: ["polished"] } },
+      english: "Uses details preferred by Studio (polished)",
+    },
+    {
+      name: "recipe tag",
+      first: { product: { ...input.product, styleTags: ["minimal", "sculptural"] } },
+      second: {
+        product: { ...input.product, styleTags: ["minimal", "sculptural"] },
+        references: [
+          { ...quiet, recipe: { ...quiet.recipe, styleTags: ["ornate"] } },
+          { ...vivid, recipe: { ...vivid.recipe, styleTags: ["sculptural"] } },
+        ],
+      },
+      reason: { code: "product_style", values: { tags: ["sculptural"] } },
+      english: "Shares the product style (sculptural)",
+    },
+  ])(
+    "adapts the ranking and explains the match when $name changes",
+    ({ first, second, reason, english }) => {
+      const [before] = planVariants({ ...rankingInput, ...first }).variants;
+      const [after] = planVariants({ ...rankingInput, ...second }).variants;
+      expect(before?.reference.id).toBe(quiet.id);
+      expect(after?.reference.id).toBe(vivid.id);
+      expect(after.reasons).toContainEqual(reason);
+      expect(after.whyPicked).toContain(english);
+      expect(after.whyPicked).toBe(renderVariantReasons(after.reasons));
+      expect(after?.whyPicked).not.toBe(before?.whyPicked);
+    },
+  );
+});

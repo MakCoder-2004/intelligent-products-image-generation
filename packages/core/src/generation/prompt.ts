@@ -1,0 +1,107 @@
+import { promptInputSchema } from "./types.ts";
+import type { PromptInput } from "./types.ts";
+
+function detail(label: string, value?: string | number | string[]) {
+  const content = Array.isArray(value) ? value.join(", ") : value;
+  return content === undefined || content === "" ? undefined : `${label}: ${content}`;
+}
+
+function cameraDetail(camera: PromptInput["product"]["camera"]) {
+  if (!camera) return undefined;
+  return camera.elevationDegrees === undefined
+    ? camera.angle
+    : `${camera.angle} (${camera.elevationDegrees}° elevation)`;
+}
+
+export function composePrompt(input: PromptInput): string {
+  const { product, variant, brand, provider } = promptInputSchema.parse(input);
+  if (product.targetNeedsConfirmation) {
+    throw new Error("Confirm the target jewelry before composing a generation prompt.");
+  }
+
+  const { recipe } = variant.reference;
+  const stoneFacts =
+    product.stones?.map((stone, index) => {
+      const details = [
+        stone.description,
+        detail("count", stone.count),
+        detail("cut", stone.cut),
+        detail("color", stone.color),
+      ];
+      return detail(
+        `Observed stone group ${index + 1}`,
+        details.filter((value) => value !== undefined).join(", "),
+      );
+    }) ?? [];
+  const recolorSlots = recipe.recolorSlots ?? [];
+  const recolorInstructions = recolorSlots.flatMap(({ kind, surface, paletteSlot }) => {
+    const color = brand.palette[paletteSlot];
+    return color
+      ? [
+          `Recolor the existing ${surface} (${kind}) to ${color} using the brand's ${paletteSlot} palette slot.`,
+        ]
+      : [];
+  });
+  const materials = [
+    ...(recipe.preserveMaterials ?? []),
+    ...(brand.preserveMaterials ?? []),
+    ...recolorSlots.flatMap(({ surface, material }) =>
+      material ? [`${surface} (${material})`] : [],
+    ),
+  ];
+
+  return [
+    "Jewelry showcase prompt v1",
+    provider === "codex"
+      ? "Use $imagegen once to generate one image. Request 1024 × 1280 pixels."
+      : undefined,
+    "Use image 1 as the source of truth for the jewelry. Replace the jewelry in image 2 with the exact target piece from image 1. Use image 2 for staging only.",
+    "Never change the product's stones, shape, geometry, setting, chain type, metal color or stone colors. Preserve stone count and cut where known, and keep the original metal and material appearance.",
+    "Keep skin unchanged. Retain the appearance of existing scene materials. Do not invent fabric or props. Do not add new surfaces.",
+    recolorInstructions.length
+      ? "Recolor only the listed non-product surfaces already visible in image 2. Keep other surface colors unchanged."
+      : "Keep all existing scene colors unchanged.",
+    "Generate a 4:5 portrait with no text, no logos, and no extra jewelry. These preservation and scene constraints take priority over recipe and brand directions.",
+    "",
+    detail("Confirmed category", product.confirmedCategory),
+    detail("Product observations", product.description),
+    detail("Supporting evidence", product.evidence),
+    detail("Shape", product.shape),
+    detail("Setting", product.setting),
+    detail("Chain type", product.chainType),
+    detail("Metal", product.metal),
+    detail("Metal color", product.metalColor),
+    ...stoneFacts,
+    detail("Product photo camera angle", cameraDetail(product.camera)),
+    detail("Observed product style", product.styleTags),
+    detail("Observed product mood", product.moodTags),
+    detail("Uncertain observations (do not treat as facts)", product.uncertainties),
+    "Use only visible evidence for jewelry details. Do not guess hidden features or unknown stone counts, cuts or colors.",
+    "",
+    detail("Why this reference was selected", variant.whyPicked),
+    detail("Shot type", recipe.shotType),
+    detail("Pose", recipe.pose),
+    detail("Body placement", recipe.bodyPlacement),
+    detail("Composition", recipe.composition),
+    detail("Lighting", recipe.lighting),
+    detail("Reference camera angle", cameraDetail(recipe.camera)),
+    detail("Existing scene", recipe.scene),
+    detail("Existing scene details", recipe.sceneTags),
+    detail("Existing props", recipe.props),
+    detail("Reference style", recipe.styleTags),
+    detail("Reference mood", recipe.moodTags),
+    "",
+    detail("Brand", brand.name),
+    detail("Brand mood", brand.mood),
+    detail(
+      "Brand style notes (apply only to lighting, framing and surfaces already present in the reference; never add surfaces, props, fabric or extra jewelry)",
+      brand.do,
+    ),
+    detail("Avoid", brand.dont),
+    "Use the reference style, observed product style and brand mood to guide framing and lighting while keeping the jewelry faithful to image 1.",
+    detail("Preserve material appearance where present", [...new Set(materials)]),
+    ...recolorInstructions,
+  ]
+    .filter((line) => line !== undefined)
+    .join("\n");
+}

@@ -12,12 +12,42 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PROVIDER_MODE: fake
+      DATABASE_URL: postgresql://ipig:ipig-local@127.0.0.1:5432/ipig
+      S3_ENDPOINT: http://127.0.0.1:9000
+      S3_ACCESS_KEY: ipig-local
+      S3_SECRET_KEY: ipig-local-secret
+      S3_BUCKET: ipig
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: ipig
+          POSTGRES_USER: ipig
+          POSTGRES_PASSWORD: ipig-local
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U ipig -d ipig"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
       - run: corepack pnpm install --frozen-lockfile
+      - name: Start MinIO and create the test bucket
+        run: |
+          docker run -d --name ipig-ci-minio -p 127.0.0.1:9000:9000 \
+            -e MINIO_ROOT_USER="$S3_ACCESS_KEY" -e MINIO_ROOT_PASSWORD="$S3_SECRET_KEY" \
+            -v ipig-ci-minio-data:/data cgr.dev/chainguard/minio:latest server /data
+          curl --fail --retry 15 --retry-all-errors --retry-delay 2 --retry-max-time 30 --max-time 5 \
+            "$S3_ENDPOINT/minio/health/ready"
+          docker run --rm --network host \
+            -e "MC_HOST_local=http://$S3_ACCESS_KEY:$S3_SECRET_KEY@127.0.0.1:9000" \
+            cgr.dev/chainguard/minio-client:latest mb --ignore-existing "local/$S3_BUCKET"
+      - run: corepack pnpm db:migrate
       - run: corepack pnpm verify
       - run: corepack pnpm exec playwright install --with-deps chromium
       - run: corepack pnpm test:e2e

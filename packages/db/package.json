@@ -2,11 +2,21 @@
   "name": "@ipig/db",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./storage": "./src/storage.ts"
+  },
   "dependencies": {
-    "pg": "^8.16.0"
+    "@aws-sdk/client-s3": "^3.750.0",
+    "@aws-sdk/s3-request-presigner": "^3.750.0",
+    "@ipig/core": "workspace:*",
+    "drizzle-orm": "^0.44.0",
+    "pg": "^8.16.0",
+    "sharp": "^0.35.5",
+    "zod": "^4.1.0"
   },
   "devDependencies": {
-    "@types/pg": "^8.15.0"
+    "@types/pg": "^8.15.0",
+    "drizzle-kit": "^0.31.0"
   }
 }

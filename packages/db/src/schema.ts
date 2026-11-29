@@ -1,0 +1,319 @@
+import type { StyleRecipe } from "@ipig/core";
+import {
+  boolean,
+  doublePrecision,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+  type PgTableExtraConfigValue,
+} from "drizzle-orm/pg-core";
+import type { StoredImage, StoredObject } from "./storage.ts";
+
+export const provider = pgEnum("provider", ["openai", "codex"]);
+export const extractionStatus = pgEnum("extraction_status", [
+  "pending",
+  "running",
+  "completed",
+  "failed",
+]);
+export const batchStatus = pgEnum("batch_status", [
+  "queued",
+  "running",
+  "completed",
+  "failed",
+  "canceled",
+]);
+export const variantStatus = pgEnum("variant_status", [
+  "queued",
+  "running",
+  "completed",
+  "failed",
+  "canceled",
+]);
+export const attemptStatus = pgEnum("attempt_status", ["running", "succeeded", "failed"]);
+export const qcStatus = pgEnum("qc_status", ["passed", "failed"]);
+export const reviewAction = pgEnum("review_action", ["approve", "reject", "regenerate"]);
+export const spendStatus = pgEnum("spend_status", ["reserved", "recorded", "released"]);
+
+const id = () => uuid("id").defaultRandom().primaryKey();
+const createdAt = () => timestamp("created_at", { withTimezone: true }).defaultNow().notNull();
+const updatedAt = () =>
+  timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull()
+    .$onUpdate(() => new Date());
+const usd = (name: string) => numeric(name, { precision: 12, scale: 6 });
+
+type Palette = Partial<Record<"primary" | "secondary" | "neutral" | "accent", string>>;
+type Font = StoredObject & { family: string; weight?: number; style?: string };
+type ProductAttributes = {
+  metal?: string;
+  stones?: string[];
+  style?: string;
+  colors?: string[];
+  description?: string;
+};
+
+export const brands = pgTable("brands", {
+  id: id(),
+  name: text("name").notNull(),
+  palette: jsonb("palette").$type<Palette>().default({}).notNull(),
+  moodWords: jsonb("mood_words").$type<string[]>().default([]).notNull(),
+  doRules: jsonb("do_rules").$type<string[]>().default([]).notNull(),
+  dontRules: jsonb("dont_rules").$type<string[]>().default([]).notNull(),
+  logo: jsonb("logo").$type<StoredObject>(),
+  fonts: jsonb("fonts").$type<Font[]>().default([]).notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const categories = pgTable("categories", {
+  id: id(),
+  slug: text("slug").notNull().unique(),
+  nameAr: text("name_ar").notNull(),
+  nameEn: text("name_en").notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const categoryShotRules = pgTable(
+  "category_shot_rules",
+  {
+    id: id(),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    shotType: text("shot_type").notNull(),
+    bodyPlacement: text("body_placement"),
+    props: jsonb("props").$type<string[]>().default([]).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [unique().on(table.categoryId, table.shotType)],
+);
+
+export const references = pgTable(
+  "references",
+  {
+    id: id(),
+    brandId: uuid("brand_id")
+      .notNull()
+      .references(() => brands.id),
+    image: jsonb("image").$type<StoredImage>().notNull(),
+    extractionStatus: extractionStatus("extraction_status").default("pending").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index().on(table.brandId)],
+);
+
+export const referenceCategories = pgTable(
+  "reference_categories",
+  {
+    referenceId: uuid("reference_id")
+      .notNull()
+      .references(() => references.id, { onDelete: "cascade" }),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.referenceId, table.categoryId] })],
+);
+
+export const styleRecipes = pgTable("style_recipes", {
+  id: id(),
+  referenceId: uuid("reference_id")
+    .notNull()
+    .unique()
+    .references(() => references.id, { onDelete: "cascade" }),
+  recipe: jsonb("recipe").$type<StyleRecipe>().notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const products = pgTable(
+  "products",
+  {
+    id: id(),
+    brandId: uuid("brand_id")
+      .notNull()
+      .references(() => brands.id),
+    sku: text("sku").notNull(),
+    image: jsonb("image").$type<StoredImage>().notNull(),
+    suggestedCategoryId: uuid("suggested_category_id").references(() => categories.id),
+    categoryConfidence: doublePrecision("category_confidence"),
+    categoryId: uuid("category_id").references(() => categories.id),
+    attributes: jsonb("attributes").$type<ProductAttributes>().default({}).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [unique().on(table.brandId, table.sku), unique().on(table.brandId, table.id)],
+);
+
+export const batches = pgTable(
+  "batches",
+  {
+    id: id(),
+    brandId: uuid("brand_id")
+      .notNull()
+      .references(() => brands.id),
+    variantsPerProduct: integer("variants_per_product").notNull(),
+    primaryProvider: provider("primary_provider").notNull(),
+    fallbackProvider: provider("fallback_provider"),
+    visionProvider: provider("vision_provider").notNull(),
+    status: batchStatus("status").default("queued").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [unique().on(table.brandId, table.id)],
+);
+
+export const batchProducts = pgTable(
+  "batch_products",
+  {
+    batchId: uuid("batch_id").notNull(),
+    productId: uuid("product_id").notNull(),
+    brandId: uuid("brand_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.batchId, table.productId] }),
+    foreignKey({
+      name: "batch_products_brand_batch_fk",
+      columns: [table.brandId, table.batchId],
+      foreignColumns: [batches.brandId, batches.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "batch_products_brand_product_fk",
+      columns: [table.brandId, table.productId],
+      foreignColumns: [products.brandId, products.id],
+    }),
+  ],
+);
+
+export const variants = pgTable(
+  "variants",
+  {
+    id: id(),
+    batchId: uuid("batch_id").notNull(),
+    productId: uuid("product_id").notNull(),
+    referenceId: uuid("reference_id")
+      .notNull()
+      .references(() => references.id),
+    position: integer("position").notNull(),
+    promptSnapshot: text("prompt_snapshot").notNull(),
+    status: variantStatus("status").default("queued").notNull(),
+    selectedAttemptId: uuid("selected_attempt_id"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table): PgTableExtraConfigValue[] => [
+    foreignKey({
+      name: "variants_batch_product_fk",
+      columns: [table.batchId, table.productId],
+      foreignColumns: [batchProducts.batchId, batchProducts.productId],
+    }),
+    foreignKey({
+      name: "variants_selected_attempt_fk",
+      columns: [table.id, table.selectedAttemptId],
+      foreignColumns: [attempts.variantId, attempts.id],
+    }),
+    unique().on(table.batchId, table.productId, table.position),
+  ],
+);
+
+export const attempts = pgTable(
+  "attempts",
+  {
+    id: id(),
+    variantId: uuid("variant_id")
+      .notNull()
+      .references(() => variants.id),
+    provider: provider("provider").notNull(),
+    model: text("model").notNull(),
+    status: attemptStatus("status").default("running").notNull(),
+    estimatedCostUsd: usd("estimated_cost_usd").notNull(),
+    durationMs: integer("duration_ms"),
+    errorCode: text("error_code"),
+    errorMessage: text("error_message"),
+    output: jsonb("output").$type<StoredImage>(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [unique().on(table.variantId, table.id)],
+);
+
+export const qcResults = pgTable("qc_results", {
+  id: id(),
+  attemptId: uuid("attempt_id")
+    .notNull()
+    .unique()
+    .references(() => attempts.id),
+  status: qcStatus("status").notNull(),
+  score: integer("score"),
+  details: jsonb("details").$type<Record<string, unknown>>().default({}).notNull(),
+  createdAt: createdAt(),
+});
+
+export const reviewDecisions = pgTable(
+  "review_decisions",
+  {
+    id: id(),
+    variantId: uuid("variant_id")
+      .notNull()
+      .references(() => variants.id),
+    attemptId: uuid("attempt_id"),
+    action: reviewAction("action").notNull(),
+    reason: text("reason"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index().on(table.variantId),
+    foreignKey({
+      name: "review_decisions_variant_attempt_fk",
+      columns: [table.variantId, table.attemptId],
+      foreignColumns: [attempts.variantId, attempts.id],
+    }),
+  ],
+);
+
+export const spendLedger = pgTable(
+  "spend_ledger",
+  {
+    id: id(),
+    idempotencyKey: text("idempotency_key").notNull().unique(),
+    provider: provider("provider").notNull(),
+    model: text("model").notNull(),
+    operation: text("operation").notNull(),
+    batchId: uuid("batch_id").references(() => batches.id),
+    attemptId: uuid("attempt_id").references(() => attempts.id),
+    status: spendStatus("status").default("reserved").notNull(),
+    estimatedCostUsd: usd("estimated_cost_usd").notNull(),
+    actualCostUsd: usd("actual_cost_usd"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index().on(table.provider, table.createdAt)],
+);
+
+export const providerSettings = pgTable("provider_settings", {
+  id: id(),
+  provider: provider("provider").notNull().unique(),
+  imageModel: text("image_model"),
+  visionModel: text("vision_model"),
+  budgetCapUsd: usd("budget_cap_usd"),
+  concurrencyLimit: integer("concurrency_limit").default(1).notNull(),
+  enabled: boolean("enabled").default(false).notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});

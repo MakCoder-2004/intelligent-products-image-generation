@@ -3,6 +3,8 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 .env
+.env.*
+!.env.example
 artifacts/
 test-results/
 playwright-report/

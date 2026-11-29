@@ -23,7 +23,7 @@ An AI pipeline that turns plain jewelry product photos into on-brand Instagram s
 Install Node.js 24 or newer with Corepack, and Docker with Compose. From the repository root:
 
 ```text
-docker compose up -d
+docker compose up -d --wait
 cp .env.example .env
 corepack pnpm i
 corepack pnpm dev

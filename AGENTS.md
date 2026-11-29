@@ -22,22 +22,34 @@ The project is in the **planning stage**. The source of truth is:
 
 ## 2. Where to start
 
-Work goes **milestone by milestone, in dependency order**. Every ticket lists `Depends on`. **Never start a ticket whose dependencies are still open.**
+Work follows each issue's `Depends on`, not strict milestone order. Any issue whose dependencies are closed can start, and several can run in parallel.
 
-| Order | Milestone | Epic | Notes |
-|---|---|---|---|
-| 1 | M0 · Spikes & Validation | #1 | #7 and #8 need the human (account access, OpenAI terms). Produce decision records; do not build app features here. |
-| 2 | M1 · Foundations | #2 | Start with #11 (monorepo), then #12 → #13 → #14 / #15 → #16 → #17 → #18 / #19 → #20. |
-| 3 | M2 · Brands & References | #3 | |
-| 4 | M3 · Products & Generation | #4 | |
-| 5 | M4 · Review & Export | #5 | MVP ends here. |
-| 6 | M5 · Canvas Editor | #48 | Starts with #49 (document schema + shared renderer). |
-| 7 | M6 · Later | #6 | Auth, hosting, integrations. |
+| Number | Title | Depends on |
+|---|---|---|
+| #77 | Monorepo scaffold, Docker Compose (Postgres + MinIO) and `pnpm verify` | None |
+| #78 | Database schema, migrations and storage adapter | #77 |
+| #79 | App shell: Soft Studio tokens, Arabic/English i18n and RTL | #77 |
+| #80 | Job queue, provider interfaces, fake provider and spend ledger | #78 |
+| #81 | Real provider adapters: OpenAI (mock-tested only) and Codex CLI | #80 |
+| #82 | Brands and categories | #78, #79 |
+| #83 | Reference library and recipes | #80, #82 |
+| #84 | Products: bulk upload, category suggestion, analysis | #80, #82 |
+| #85 | Generation core logic (pure): planner, prompt composer, fallback router | #77 |
+| #86 | Batch setup and generation worker (fallback, QC, provenance) | #83, #84, #85 |
+| #87 | Batch progress page | #86 |
+| #88 | Review grid, reject, regenerate | #86 |
+| #89 | Export, spend dashboard, feedback loop | #88 |
+| #90 | Canvas foundation | #78, #79 |
+| #91 | Canvas content (layers, fonts, text, presets, elements) | #90, #82 |
+| #92 | Canvas image tools and AI edits | #90, #80 |
+| #93 | Templates, apply to batch, server export | #91, #86 |
+| #94 | Live check with Codex CLI (~10 real products, tune prompt); blocks nothing | #81, #88 |
+| #95 | Later backlog: auth, hosting, e-commerce, formats | #89, #93 |
 
 To find the next ticket:
 
 ```
-gh issue list --milestone "M1 · Foundations" --state open
+gh issue list --state open
 gh issue view <number>
 ```
 
@@ -71,8 +83,9 @@ packages/canvas     canvas document schema + shared renderer (browser + Node)
 
 **Providers and money**
 - App and worker code **never** call OpenAI or Codex directly. Use the `packages/providers` interfaces only.
-- **Every** provider call goes through the spend ledger and budget-cap check (#20). No exceptions, including vision calls and canvas AI edits.
+- **Every** provider call goes through the spend ledger and budget-cap check (#80). No exceptions, including vision calls and canvas AI edits.
 - Development and tests use the **fake provider** by default (`PROVIDER_MODE=fake`). Real providers cost real money. **Never** run them in loops, tests or CI without explicit approval from the human.
+- Live testing or evaluation uses the Codex CLI provider only, with the owner present. Never use the OpenAI API key for tests or evaluation.
 - Errors from providers must be mapped to the typed errors (`QuotaExceeded`, `BillingError`, `RateLimited`, `Transient`, `InvalidOutput`). The fallback logic depends on them.
 
 **Data and jobs**

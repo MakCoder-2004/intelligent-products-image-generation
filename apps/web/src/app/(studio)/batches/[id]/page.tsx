@@ -50,6 +50,10 @@ export default async function BatchDetailsPage({ params, searchParams }: Props) 
   const active = isBatchActive(batch.status);
   const path = `/batches/${batch.id}`;
   const filter = parseProviderFilter(search.provider);
+  const review = await getTranslations("Review");
+  const hasReviewImages = variants.some((variant) =>
+    (variant.status === "review" || variant.status === "completed") && getSelectedOutput(variant)?.attempt.output,
+  );
   const groups = new Map<string, RunVariant[]>();
   const keys = new Set<string>();
   for (const variant of variants) {
@@ -98,7 +102,14 @@ export default async function BatchDetailsPage({ params, searchParams }: Props) 
                 </span>
               </div>
             }
-            actions={<BatchControls id={id} status={batch.status} />}
+            actions={
+              <>
+                <BatchControls id={id} status={batch.status} />
+                {hasReviewImages && <Link className={shell.language} href={`/review?batch=${id}`}>
+                  {review("batchAction")}
+                </Link>}
+              </>
+            }
           />
         </div>
         <RunSummary variants={variants} />

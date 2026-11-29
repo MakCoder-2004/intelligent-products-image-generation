@@ -86,11 +86,17 @@ async function lockBatchVariant(tx: BatchTransaction, payload: BatchJobPayload) 
   }
 }
 
-async function routingState(db: Database, batch: Batch, environment: NodeJS.ProcessEnv) {
+async function routingState(
+  db: Database,
+  batch: Batch,
+  environment: NodeJS.ProcessEnv,
+  requested?: ProviderId,
+) {
   const stored = batch.routerState ?? { batchProvider: batch.primaryProvider };
   const state: ProviderState = {
     ...stored,
-    fallbackProvider: batch.fallbackProvider ?? undefined,
+    batchProvider: requested ?? stored.batchProvider,
+    fallbackProvider: requested ? undefined : batch.fallbackProvider ?? undefined,
     budgets: {},
     maxRetries: 2,
     baseDelayMs: 2_000,
@@ -99,7 +105,7 @@ async function routingState(db: Database, batch: Batch, environment: NodeJS.Proc
   const vision = await loadProviderSettings(db, batch.visionProvider, environment);
   const visionBudget = await getProviderBudget(db, batch.visionProvider);
   const qcMicros = usdToMicros(vision.estimatedVisionCostUsd);
-  for (const provider of new Set([batch.primaryProvider, batch.fallbackProvider])) {
+  for (const provider of new Set([batch.primaryProvider, batch.fallbackProvider, requested])) {
     if (!provider) continue;
     const config =
       provider === vision.id ? vision : await loadProviderSettings(db, provider, environment);
@@ -138,7 +144,7 @@ async function persistRoute(
   const disabled = new Set(state.disabledProviders);
   if (decision.disableProvider) disabled.add(decision.disableProvider);
   const routerState = {
-    batchProvider: decision.batchSwitch?.to ?? state.batchProvider,
+    batchProvider: decision.batchSwitch?.to ?? batch.routerState?.batchProvider ?? batch.primaryProvider,
     disabledProviders: [...disabled],
   };
   await tx.update(batches).set({ routerState }).where(eq(batches.id, batch.id));
@@ -164,7 +170,8 @@ async function finishVariant(
   if (remaining) return;
   const reviewable = await tx.query.variants.findFirst({
     columns: { id: true },
-    where: (table, { and, eq }) => and(eq(table.batchId, batchId), eq(table.status, "review")),
+    where: (table, { and, eq, inArray }) =>
+      and(eq(table.batchId, batchId), inArray(table.status, ["review", "completed"])),
   });
   await tx
     .update(batches)
@@ -181,12 +188,33 @@ function generationHistory(tx: BatchTransaction, variantId: string) {
 }
 
 function generationKind(variant: Variant, latest?: Attempt) {
+  if (variant.generationInput?.regeneration) return "regeneration";
   if (variant.status === "running" && latest) return latest.kind;
   return variant.selectedAttemptId ? "regeneration" : "initial";
 }
 
 function qcJobId(variant: Variant) {
-  return variant.generationInput?.qcJobId ?? variant.selectedAttemptId;
+  return variant.generationInput?.qcJobId ??
+    (variant.generationInput?.regeneration ? undefined : variant.selectedAttemptId);
+}
+
+function cycleAttempts(variant: Variant, history: Attempt[]) {
+  const regeneration = variant.generationInput?.regeneration;
+  return regeneration
+    ? history.filter(({ number }) => number !== null && number > regeneration.afterAttemptNumber)
+    : history;
+}
+
+async function recordReviewRefusal(
+  tx: BatchTransaction,
+  variant: Variant,
+  reason: string,
+) {
+  const input = variant.generationInput;
+  if (!input?.regeneration) return;
+  await tx.update(variants).set({
+    generationInput: { ...input, regeneration: { ...input.regeneration, refusal: reason } },
+  }).where(eq(variants.id, variant.id));
 }
 
 function guardBatchCall(
@@ -235,12 +263,17 @@ function prepareGeneration({ db, environment }: Services, payload: BatchJobPaylo
   return db.transaction(async (tx) => {
     const context = await lockBatchVariant(tx, payload);
     if (!context || context.variant.generationJobId !== job.id) return;
-    const { batch, variant } = context;
+    const { batch, variant, input } = context;
+    const regeneration = input.regeneration;
+    if (
+      regeneration?.request.requestId !== payload.regeneration?.requestId ||
+      regeneration?.request.option !== payload.regeneration?.option
+    ) return;
     if (variant.status === "queued" && (batch.status === "paused" || batch.status === "canceled"))
       return;
     const history = await generationHistory(tx, variant.id);
     const kind = generationKind(variant, history[0]);
-    const latest = history.find((attempt) => attempt.kind === kind);
+    const latest = cycleAttempts(variant, history).find((attempt) => attempt.kind === kind);
     if (latest?.status === "succeeded") return;
     if (latest?.status === "running") {
       if (variant.status === "queued") {
@@ -259,7 +292,7 @@ function prepareGeneration({ db, environment }: Services, payload: BatchJobPaylo
       await finishVariant(tx, batch.id, variant.id, variant.selectedAttemptId ? "review" : "canceled");
       return;
     }
-    const { state, settings, vision } = await routingState(tx, batch, environment);
+    const { state, settings, vision } = await routingState(tx, batch, environment, regeneration?.provider);
     const nextProvider = latest?.nextProvider;
     const provider =
       nextProvider === batch.primaryProvider
@@ -275,6 +308,7 @@ function prepareGeneration({ db, environment }: Services, payload: BatchJobPaylo
         to: route.provider,
         reason: route.reason,
       });
+      await recordReviewRefusal(tx, variant, route.reason);
       await finishVariant(
         tx,
         batch.id,
@@ -296,7 +330,16 @@ function prepareGeneration({ db, environment }: Services, payload: BatchJobPaylo
         number: (history[0]?.number ?? 0) + 1,
       })
       .returning();
-    await tx.update(variants).set({ status: "running" }).where(eq(variants.id, variant.id));
+    const alternate = regeneration?.reference;
+    await tx.update(variants).set({
+      status: "running",
+      ...(alternate && {
+        generationInput: {
+          ...input,
+          usedReferenceIds: [...new Set([...(input.usedReferenceIds ?? []), variant.referenceId, alternate.id])],
+        },
+      }),
+    }).where(eq(variants.id, variant.id));
     if (batch.status === "queued") {
       await tx.update(batches).set({ status: "running" }).where(eq(batches.id, batch.id));
     }
@@ -327,16 +370,18 @@ async function recordGenerationFailure(
     const typed = providerErrorSchema.safeParse(kind);
     let route: ProviderDecision = { action: "stop", provider, reason: kind };
     if (batch.status !== "canceled") {
-      const { state } = await routingState(tx, batch, environment);
+      const regeneration = variant.generationInput?.regeneration;
+      const { state } = await routingState(tx, batch, environment, regeneration?.provider);
       if (typed.success) {
         const earlier = await tx.query.attempts.findMany({
           columns: { id: true },
-          where: (table, { and, eq, inArray, lt }) =>
+          where: (table, { and, eq, gt, inArray, lt }) =>
             and(
               eq(table.variantId, variant.id),
               eq(table.kind, attempt.kind),
               eq(table.provider, provider),
               lt(table.number, attempt.number!),
+              regeneration ? gt(table.number, regeneration.afterAttemptNumber) : undefined,
               inArray(table.errorCode, ["RateLimited", "Transient"]),
             ),
         });
@@ -370,6 +415,16 @@ async function recordGenerationFailure(
       })
       .where(eq(attempts.id, attempt.id));
     if (route.action === "stop") {
+      if (variant.generationInput?.regeneration && batch.status !== "canceled") {
+        await recordReviewRefusal(tx, variant, route.reason);
+        await tx.insert(batchEvents).values({
+          batchId: batch.id,
+          type: "provider_refused",
+          from: provider,
+          to: route.provider,
+          reason: route.reason,
+        });
+      }
       await finishVariant(
         tx,
         batch.id,
@@ -408,6 +463,7 @@ async function generateVariant(services: Services, payload: BatchJobPayload, job
     const prepared = await prepareGeneration(services, payload, job);
     if (!prepared || "stopped" in prepared) return prepared;
     const { variant, batch, input, attempt, settings, vision } = prepared;
+    const alternate = input.regeneration?.reference;
     const started = performance.now();
     let result;
     try {
@@ -437,7 +493,7 @@ async function generateVariant(services: Services, payload: BatchJobPayload, job
         prepare: async () => {
           const inputImages = await loadImages(batch.brandId, environment, [
             input.productImageKey,
-            input.referenceImageKey,
+            alternate?.imageKey ?? input.referenceImageKey,
           ]);
           return async (context) => {
             const generated = generatedImageSchema.safeParse(
@@ -450,7 +506,7 @@ async function generateVariant(services: Services, payload: BatchJobPayload, job
                 .generate(
                   {
                     inputImages,
-                    prompt: variant.promptSnapshot,
+                    prompt: alternate?.promptSnapshot ?? variant.promptSnapshot,
                     size: "4:5",
                   },
                   context,
@@ -511,7 +567,22 @@ async function generateVariant(services: Services, payload: BatchJobPayload, job
       if (!updated.length) return;
       await tx
         .update(variants)
-        .set({ selectedAttemptId: attempt.id })
+        .set({
+          selectedAttemptId: attempt.id,
+          ...(current.input.regeneration && {
+            generationInput: {
+              ...current.input,
+              qcJobId: attempt.id,
+              referenceImageKey: alternate?.imageKey ?? current.input.referenceImageKey,
+              qcPrompt: alternate?.qcPrompt ?? current.input.qcPrompt,
+            },
+          }),
+          ...(alternate && {
+            referenceId: alternate.id,
+            promptSnapshot: alternate.promptSnapshot,
+            plannerReasons: alternate.plannerReasons,
+          }),
+        })
         .where(eq(variants.id, variant.id));
       await enqueueBatchJob(tx, boss, "qc-variant", payload, attempt.id);
     });
@@ -649,12 +720,13 @@ export async function finishFailedBatchJob(db: Database, name: Queue, id: string
       if (variant.status === "queued" && batch.status === "paused") return;
       const history = await generationHistory(tx, variant.id);
       const kind = generationKind(variant, history[0]);
-      if (history.some((attempt) => attempt.kind === kind && attempt.status === "succeeded"))
+      if (cycleAttempts(variant, history).some((attempt) => attempt.kind === kind && attempt.status === "succeeded"))
         return;
       await tx
         .update(attempts)
         .set({ status: "failed", errorCode: "JobFailed" })
         .where(and(eq(attempts.variantId, variant.id), eq(attempts.status, "running")));
+      await recordReviewRefusal(tx, variant, "JobFailed");
     } else {
       if (qcJobId(variant) !== id || !variant.selectedAttemptId || variant.status !== "running") return;
       const latest = await latestQcSpend(tx, variant.selectedAttemptId);

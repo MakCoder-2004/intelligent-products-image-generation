@@ -9,18 +9,18 @@ import {
 import { canvasEditStatusSchema, canvasProvenanceSchema, storedCanvasEditSchema, type CanvasEditStatus, type CanvasProvenance, type StoredCanvasEdit } from "@ipig/canvas/ai-edit";
 import { availableFormats } from "@ipig/canvas/formats";
 import { qcResultSchema, type QcResult } from "@ipig/core";
-import { and, count, desc, eq, isNull, max, ne, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, max, ne, sql } from "drizzle-orm";
 import { fromDrizzle } from "pg-boss";
 import { z } from "zod";
 import type { Database } from "./index.ts";
 import { enqueueJob, type createBoss } from "./jobs.ts";
+import { latestAttemptDecision, reviewState } from "./review-queries.ts";
 import {
   attempts,
   canvasDesigns,
   canvasEditJobs,
   designVersions,
   qcResults,
-  reviewDecisions,
   variants,
 } from "./schema.ts";
 
@@ -117,18 +117,20 @@ export async function getCanvasDesign(db: Database, id: string) {
 }
 
 export async function getCanvasProvenance(db: Database, attemptId: string) {
+  const decision = latestAttemptDecision(db, variants.id, variants.selectedAttemptId).as("current_decision");
   const [attempt] = await db
     .select({
       variantId: attempts.variantId,
       provider: attempts.provider,
       model: attempts.model,
       estimatedCostUsd: attempts.estimatedCostUsd,
-      selected: variants.selectedAttemptId,
+      action: decision.action,
       qc: { status: qcResults.status, score: qcResults.score },
     })
     .from(attempts)
     .innerJoin(variants, eq(variants.id, attempts.variantId))
     .leftJoin(qcResults, eq(qcResults.attemptId, attempts.id))
+    .leftJoinLateral(decision, eq(variants.selectedAttemptId, attempts.id))
     .where(eq(attempts.id, attemptId));
   if (!attempt) return;
 
@@ -136,20 +138,6 @@ export async function getCanvasProvenance(db: Database, attemptId: string) {
     .select({ value: count() })
     .from(attempts)
     .where(eq(attempts.variantId, attempt.variantId));
-  const decisions = await db
-    .select({ action: reviewDecisions.action })
-    .from(reviewDecisions)
-    .where(
-      and(
-        eq(reviewDecisions.variantId, attempt.variantId),
-        or(
-          eq(reviewDecisions.attemptId, attemptId),
-          attempt.selected === attemptId ? isNull(reviewDecisions.attemptId) : undefined,
-        ),
-      ),
-    )
-    .orderBy(desc(reviewDecisions.createdAt), desc(reviewDecisions.id))
-    .limit(1);
   const provenance = canvasProvenanceSchema.parse({
     provider: attempt.provider,
     model: attempt.model,
@@ -159,10 +147,7 @@ export async function getCanvasProvenance(db: Database, attemptId: string) {
       ? { status: attempt.qc.status, score: attempt.qc.score ?? undefined }
       : undefined,
   });
-  const decision = decisions[0]?.action;
-  const approval =
-    decision === "approve" ? "approved" : decision === "reject" ? "rejected" : "pending";
-  return { provenance, approval } as const;
+  return { provenance, approval: reviewState(attempt.action) };
 }
 
 export async function listCanvasVersions(db: Database, designId: string, currentVersion: number) {

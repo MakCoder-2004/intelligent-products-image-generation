@@ -21,6 +21,30 @@ export function getSelectedOutput(variant: RunVariant) {
   );
 }
 
+export function summarizeRun(variants: RunVariant[]) {
+  const counts = { openai: 0, codex: 0 };
+  let settled = 0;
+  let passed = 0;
+  let firstTry = 0;
+  let regenerated = 0;
+  let failed = 0;
+  let flagged = 0;
+  for (const variant of variants) {
+    if (variant.history.some(({ attempt }) => attempt.kind === "regeneration")) regenerated++;
+    if (variant.status === "queued" || variant.status === "running") continue;
+    settled++;
+    const selected = getSelectedOutput(variant);
+    if (selected) counts[selected.attempt.provider]++;
+    if (selected?.qc?.status === "passed") {
+      passed++;
+      if (variant.history.length === 1) firstTry++;
+    }
+    if (variant.status === "failed") failed++;
+    if (variant.status === "review" && selected?.qc?.status === "failed") flagged++;
+  }
+  return { counts, settled, passed, firstTry, regenerated, failed, flagged };
+}
+
 export function getVariantState(variant: RunVariant) {
   const selected = getSelectedOutput(variant);
   switch (variant.status) {

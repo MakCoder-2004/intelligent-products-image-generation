@@ -98,7 +98,7 @@ export function enqueueBatchJob(
 function batchJobOptions(payload: BatchJobPayload, id: string) {
   return {
     id,
-    singletonKey: payload.variantId,
+    singletonKey: payload.regeneration?.requestId ?? payload.variantId,
     group: { id: payload.batchId },
   };
 }
@@ -107,12 +107,12 @@ async function enqueueBatchGeneration(
   tx: BatchTransaction,
   boss: Boss,
   batchId: string,
-  jobs: { id: string; generationJobId: string }[],
+  jobs: { id: string; generationJobId: string; regeneration?: BatchJobPayload["regeneration"] }[],
 ) {
   const queued = await boss.insert(
     "generate-variant",
-    jobs.map(({ id, generationJobId }) => {
-      const data = batchJobPayloadSchema.parse({ source: "batch", batchId, variantId: id });
+    jobs.map(({ id, generationJobId, regeneration }) => {
+      const data = batchJobPayloadSchema.parse({ source: "batch", batchId, variantId: id, regeneration });
       return { ...batchJobOptions(data, generationJobId), data };
     }),
     { db: fromDrizzle(tx, sql), returnId: true },
@@ -276,11 +276,19 @@ export async function controlBatch(
         .update(variants)
         .set({ generationJobId: sql`gen_random_uuid()` })
         .where(and(queued, isNotNull(variants.generationInput)))
-        .returning({ id: variants.id, generationJobId: sql<string>`${variants.generationJobId}` });
+        .returning({
+          id: variants.id,
+          generationJobId: sql<string>`${variants.generationJobId}`,
+          generationInput: variants.generationInput,
+        });
       if (jobs.length || qcJobs.length) {
         const boss = await getBoss();
         for (let index = 0; index < jobs.length; index += 500) {
-          await enqueueBatchGeneration(tx, boss, id, jobs.slice(index, index + 500));
+          await enqueueBatchGeneration(tx, boss, id, jobs.slice(index, index + 500).map(
+            ({ id, generationJobId, generationInput }) => ({
+              id, generationJobId, regeneration: generationInput?.regeneration?.request,
+            }),
+          ));
         }
         for (const { id: variantId, jobId } of qcJobs) {
           await enqueueBatchJob(tx, boss, "qc-variant", { source: "batch", batchId: id, variantId }, jobId);

@@ -110,7 +110,7 @@ test("switches batch brands in Arabic and English, then runs a batch with fallba
     await expect(page.getByText(en.Batches.statuses.completed, { exact: true })).toBeVisible({
       timeout: 45_000,
     });
-    await expect(page.getByRole("link", { name: "Review ready images" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: en.Review.batchAction })).toHaveAttribute("href", /^\/review\?batch=/);
     const switches = page.getByRole("region", { name: en.Batches.progress.eventLog });
     await expect(switches.getByText(/Switched from OpenAI.*to Codex CLI/)).toBeVisible();
     await expect(switches.getByText(/QuotaExceeded · Credits/)).toBeVisible();

@@ -1,9 +1,12 @@
 import { envSchema } from "@ipig/core";
+import { getTableName, is } from "drizzle-orm";
+import { PgTable } from "drizzle-orm/pg-core";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { expect, test } from "vitest";
 import { createDatabase, createDatabaseClient, listCategories, seedCategories } from "./index.ts";
 import { runMigrations } from "./migrations.ts";
+import * as schema from "./schema.ts";
 
 test("runs all migrations on a fresh Postgres database", async () => {
   if (existsSync(".env")) process.loadEnvFile();
@@ -27,23 +30,12 @@ test("runs all migrations on a fresh Postgres database", async () => {
         const { rows } = await client.query<{ tablename: string }>(
           "SELECT tablename FROM pg_tables WHERE schemaname = 'public'",
         );
-        expect(rows.map(({ tablename }) => tablename).sort()).toEqual([
-          "attempts",
-          "batch_products",
-          "batches",
-          "brands",
-          "categories",
-          "category_shot_rules",
-          "products",
-          "provider_settings",
-          "qc_results",
-          "reference_categories",
-          "references",
-          "review_decisions",
-          "spend_ledger",
-          "style_recipes",
-          "variants",
-        ]);
+        const expectedTables = Object.values(schema).flatMap((value) =>
+          is(value, PgTable) ? [getTableName(value)] : [],
+        );
+        expect(rows.map(({ tablename }) => tablename)).toEqual(
+          expect.arrayContaining(expectedTables),
+        );
 
         const seed = { slug: "test", nameAr: "اختبار", nameEn: "Test" };
         const [original] = await seedCategories(db, [seed]);

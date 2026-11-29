@@ -611,5 +611,142 @@
       "hasText": "Contains text",
       "hasWatermark": "Contains a watermark"
     }
+  },
+  "Batches": {
+    "title": "Batches",
+    "newBatch": "New batch",
+    "noBrand": "Choose a brand to create a batch.",
+    "empty": "No batches for this brand yet.",
+    "nameAndBrand": "Name & brand",
+    "name": "Batch name",
+    "brand": "Brand",
+    "productsAndReferences": "Products & references",
+    "category": "Category",
+    "allCategories": "All categories",
+    "matchByCategory": "Match references by category",
+    "libraryCount": "{count, plural, one {# reference} other {# references}} · one per image, no repeats per product",
+    "search": "Search by SKU",
+    "statusFilter": "Product status",
+    "allConfirmed": "All confirmed",
+    "analyzed": "Analysis complete",
+    "manual": "Manually confirmed",
+    "selection": "{count, plural, one {# product selected} other {# products selected}}",
+    "noProducts": "No confirmed products match these filters.",
+    "previewCount": "· {planned} of {requested} requested references",
+    "limitedMatches": "Limited matches. Only suitable, distinct references are included.",
+    "reference": "Reference {count}",
+    "variantCount": "Images per product",
+    "imageFormat": "Instagram feed · 4:5 · 1080 × 1350",
+    "providers": "Providers",
+    "primaryProvider": "Primary image provider",
+    "fallbackProvider": "Fallback",
+    "visionProvider": "Vision & QC",
+    "creditsCap": "Credits cap",
+    "providerNames": {
+      "openai": "OpenAI · Credits",
+      "codex": "Codex CLI"
+    },
+    "providerBadges": {
+      "openai": "Credits",
+      "codex": "Codex"
+    },
+    "providerInitials": {
+      "openai": "Cr",
+      "codex": "Cx"
+    },
+    "providerEstimate": "{price} per image · {count} parallel",
+    "automatic": "{provider} (automatic)",
+    "none": "None",
+    "noCap": "No cap",
+    "estimate": "Estimate",
+    "estimateImages": "planned images · {count} requested",
+    "onCredits": "{count} on Credits",
+    "onCodex": "{count} on Codex",
+    "imageCost": "Image cost",
+    "qcCost": "Vision & QC",
+    "totalCost": "Estimated total",
+    "remainingCredits": "Credits remaining",
+    "creditsAfter": "Credits left after",
+    "fallbackEstimate": "The cap may route {count} images to {provider}.",
+    "capWarning": "The remaining budget may be too low for all planned images.",
+    "start": "Start batch",
+    "starting": "Starting batch…",
+    "approval": "Every image needs your approval before export.",
+    "providerEvents": "Provider switches",
+    "providerSwitch": "Switched from {from} to {to} ({reason}).",
+    "switchReasons": {
+      "QuotaExceeded": "quota exceeded",
+      "BillingError": "billing error",
+      "budget_cap": "budget cap reached"
+    },
+    "variants": "Variants",
+    "flagged": "Flagged for review",
+    "plannerReasons": "Reference selection reasons",
+    "prompt": "Generation prompt",
+    "attemptHistory": "Attempt history",
+    "noAttempts": "No attempts yet.",
+    "attemptKinds": {
+      "initial": "Initial generation",
+      "regeneration": "Regeneration"
+    },
+    "duration": "{count} ms",
+    "qcResult": "Quality check",
+    "qcUnavailable": "Quality check unavailable.",
+    "fidelity": "Product fidelity",
+    "scene": "Scene styling",
+    "statuses": {
+      "queued": "Queued",
+      "running": "Running",
+      "completed": "Completed",
+      "failed": "Failed",
+      "canceled": "Canceled",
+      "review": "Ready for review"
+    },
+    "qcStatuses": {
+      "passed": "Passed",
+      "failed": "Failed"
+    },
+    "qcChecks": {
+      "pass": "Pass",
+      "fail": "Fail",
+      "uncertain": "Uncertain"
+    },
+    "checks": {
+      "geometry": "Geometry",
+      "stones": "Stones",
+      "setting": "Setting",
+      "chain": "Chain",
+      "metalColor": "Metal color",
+      "stoneColors": "Stone colors",
+      "placement": "Category placement",
+      "scale": "Plausible scale",
+      "artifacts": "Artifacts",
+      "unwantedMarks": "Text, logos and watermarks",
+      "brandColors": "Brand colors on scene surfaces"
+    },
+    "errors": {
+      "name": "Enter a batch name of up to 100 characters.",
+      "productIds": "Select at least one confirmed product.",
+      "variantsPerProduct": "Choose one to six images per product.",
+      "primaryProvider": "Choose a primary provider.",
+      "fallbackProvider": "Choose a different fallback provider or select None.",
+      "visionProvider": "Choose a vision provider.",
+      "ineligible": "Some selected products are unavailable for the current brand. Review your selection.",
+      "noMatches": "Choose a product with at least one suitable reference.",
+      "providersUnavailable": "Batch generation requires fake mode and enabled providers.",
+      "startFailed": "The batch could not start. Try again."
+    },
+    "reasons": {
+      "category_match": "Matches {category} and its allowed {shotType} shot.",
+      "product_features": "Fits product features ({tags}).",
+      "product_style": "Shares the product style ({tags}).",
+      "product_mood": "Shares the product mood ({tags}).",
+      "category_prop_preference": "Uses props preferred for this shot ({tags}).",
+      "brand_mood": "Fits the mood for {brand} ({tags}).",
+      "brand_preference": "Uses details preferred by {brand} ({tags}).",
+      "camera_direction": "Matches the product photo’s {direction} camera direction.",
+      "camera_elevation": "Camera elevation is close to the product photo ({referenceDegrees}° compared with {productDegrees}°).",
+      "shot_diversity": "Adds a {shotType} shot for variety."
+    }
   }
 }

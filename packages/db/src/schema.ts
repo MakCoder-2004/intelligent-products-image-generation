@@ -1,4 +1,11 @@
-import type { LegacyProductAttributes, ProductAnalysisState, StyleRecipe } from "@ipig/core";
+import type {
+  BatchProviderSwitch,
+  LegacyProductAttributes,
+  ProductAnalysisState,
+  ProviderState,
+  StyleRecipe,
+  VariantReason,
+} from "@ipig/core";
 import {
   boolean,
   doublePrecision,
@@ -38,6 +45,7 @@ export const variantStatus = pgEnum("variant_status", [
   "completed",
   "failed",
   "canceled",
+  "review",
 ]);
 export const attemptStatus = pgEnum("attempt_status", ["running", "succeeded", "failed"]);
 export const qcStatus = pgEnum("qc_status", ["passed", "failed"]);
@@ -179,6 +187,8 @@ export const batches = pgTable(
     status: batchStatus("status").default("queued").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    name: text("name"),
+    routerState: jsonb("router_state").$type<Pick<ProviderState, "batchProvider" | "disabledProviders">>(),
   },
   (table) => [unique().on(table.brandId, table.id)],
 );
@@ -221,6 +231,13 @@ export const variants = pgTable(
     selectedAttemptId: uuid("selected_attempt_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    plannerReasons: jsonb("planner_reasons").$type<VariantReason[]>().default([]).notNull(),
+    generationJobId: uuid("generation_job_id"),
+    generationInput: jsonb("generation_input").$type<{
+      productImageKey: string;
+      referenceImageKey: string;
+      qcPrompt: string;
+    }>(),
   },
   (table): PgTableExtraConfigValue[] => [
     foreignKey({
@@ -254,8 +271,11 @@ export const attempts = pgTable(
     output: jsonb("output").$type<StoredImage>(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    kind: text("kind", { enum: ["initial", "regeneration"] }).default("initial").notNull(),
+    number: integer("number"),
+    nextProvider: provider("next_provider"),
   },
-  (table) => [unique().on(table.variantId, table.id)],
+  (table) => [unique().on(table.variantId, table.id), unique().on(table.variantId, table.number)],
 );
 
 export const qcResults = pgTable("qc_results", {
@@ -405,3 +425,13 @@ export const elementAssets = pgTable(
   },
   (table) => [index().on(table.brandId)],
 );
+
+export const batchEvents = pgTable("batch_events", {
+  id: id(),
+  batchId: uuid("batch_id").notNull().references(() => batches.id, { onDelete: "cascade" }),
+  type: text("type", { enum: ["provider_switch"] }).notNull(),
+  from: provider("from_provider").notNull(),
+  to: provider("to_provider").notNull(),
+  reason: text("reason").$type<BatchProviderSwitch["reason"]>().notNull(),
+  at: timestamp("at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [index().on(table.batchId, table.at)]);

@@ -24,12 +24,18 @@ export const referenceJobPayloadSchema = z.object({
   referenceId: z.uuid(),
   provider: providerIdSchema,
 });
+export const batchJobPayloadSchema = z.object({
+  source: z.literal("batch"),
+  batchId: z.uuid(),
+  variantId: z.uuid(),
+});
+export type BatchJobPayload = z.infer<typeof batchJobPayloadSchema>;
 export const jobPayloadSchemas = {
   "extract-recipe": z.union([fakeJobPayloadSchema, referenceJobPayloadSchema]),
   "suggest-category": fakeJobPayloadSchema,
   "analyze-product": z.union([fakeJobPayloadSchema, productAnalysisJobSchema]),
-  "generate-variant": fakeJobPayloadSchema,
-  "qc-variant": fakeJobPayloadSchema,
+  "generate-variant": z.union([batchJobPayloadSchema, fakeJobPayloadSchema]),
+  "qc-variant": z.union([batchJobPayloadSchema, fakeJobPayloadSchema]),
 } satisfies Record<JobName, z.ZodType>;
 
 export const jobConcurrency = {

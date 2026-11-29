@@ -1,4 +1,4 @@
-import { providerIdSchema, type ProviderId } from "@ipig/core";
+import { providerIdSchema, variantCostByProvider, type ProviderId } from "@ipig/core";
 import { and, eq, inArray, lt, ne, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "./index.ts";
@@ -14,6 +14,7 @@ const dispatchStateSchema = z.object({
   needs_reconciliation: z.literal(true).optional(),
 });
 const reservationMaxAgeMs = 5 * 60 * 1000;
+const qcHoldSchema = z.object({ qc_held: z.literal(true) });
 
 export const usdSchema = z.string().regex(/^\d{1,6}(?:\.\d{1,6})?$/);
 const microsPerDollar = 1_000_000;
@@ -175,24 +176,71 @@ async function lockSpendEntry(tx: Transaction, id: string) {
 export async function dispatchSpend(
   db: Database,
   reservation: SpendEntry,
-  { replayable = false, signal }: { replayable?: boolean; signal?: AbortSignal } = {},
+  {
+    replayable = false,
+    signal,
+    qc,
+  }: { replayable?: boolean; signal?: AbortSignal; qc?: SpendCall } = {},
 ) {
-  if (reservation.status !== "reserved" || reservation.outcome !== null) return;
+  if (
+    reservation.status !== "reserved" ||
+    (reservation.outcome !== null && !qcHoldSchema.safeParse(reservation.outcome).success)
+  ) return;
   return db.transaction(async (tx) => {
-    await lockProvider(tx, reservation.provider);
+    const providers = new Set([reservation.provider, ...(qc ? [qc.provider] : [])]);
+    for (const provider of [...providers].sort()) await lockProvider(tx, provider);
     const entry = await lockSpendEntry(tx, reservation.id);
     signal?.throwIfAborted();
-    if (entry.status !== "reserved" || entry.outcome !== null) return;
+    const held = qcHoldSchema.safeParse(entry.outcome).success;
+    if (entry.status !== "reserved" || (entry.outcome !== null && !held)) return;
 
     const setting = await getProviderSetting(tx, entry.provider);
-    if (setting?.enabled === false) return "disabled";
-    const budget = await readBudget(tx, entry.provider, setting?.budgetCapUsd ?? null, entry.id);
-    if (!fitsBudget(budget, usdToMicros(entry.estimatedCostUsd))) return "cap";
+    if (held && setting?.enabled === false) return "disabled";
+    // A held QC call was already authorized when its image was dispatched.
+    if (!held) {
+      const cost = usdToMicros(entry.estimatedCostUsd);
+      const costs: [ProviderId, number][] = qc
+        ? variantCostByProvider(entry.provider, qc.provider, cost, usdToMicros(qc.estimatedCostUsd))
+        : [[entry.provider, cost]];
+      for (const [provider, micros] of costs) {
+        const config = provider === entry.provider ? setting : await getProviderSetting(tx, provider);
+        const budget = await readBudget(tx, provider, config?.budgetCapUsd ?? null, entry.id);
+        const refusal =
+          config?.enabled === false ? "disabled" : !fitsBudget(budget, micros) ? "cap" : undefined;
+        if (refusal) {
+          if (qc) {
+            await tx.update(spendLedger).set({ status: "released" }).where(eq(spendLedger.id, entry.id));
+          }
+          return refusal;
+        }
+      }
+      if (qc) {
+        const { jobId, attempt, ...call } = spendCallSchema.parse(qc);
+        await tx.insert(spendLedger).values({
+          ...call,
+          idempotencyKey: spendKey(jobId, attempt),
+          outcome: { qc_held: true, image_job_id: entry.idempotencyKey.split(":")[0] },
+        });
+      }
+    }
 
     const outcome = { dispatched: true, ...(replayable ? {} : { replayable: false }) };
     await tx.update(spendLedger).set({ outcome }).where(eq(spendLedger.id, entry.id));
     return "dispatched";
   });
+}
+
+export function releaseQcHold(db: Database, attemptId: string) {
+  return db
+    .update(spendLedger)
+    .set({ status: "released" })
+    .where(
+      and(
+        eq(spendLedger.idempotencyKey, spendKey(attemptId, 1)),
+        eq(spendLedger.status, "reserved"),
+        sql`${spendLedger.outcome} @> '{"qc_held":true}'::jsonb`,
+      ),
+    );
 }
 
 function reconcileTerminalReservations(db: Database, filter: SQL) {
@@ -212,17 +260,20 @@ function reconcileTerminalReservations(db: Database, filter: SQL) {
         sql`(${spendLedger.outcome} @> '{"needs_reconciliation":true}'::jsonb) is not true`,
         sql`not exists (
       select 1 from pgboss.job
-      where id::text = split_part(${spendLedger.idempotencyKey}, ':', 1)
-        and state in ('created', 'retry', 'active')
+      where state in ('created', 'retry', 'active')
+        and (id::text = split_part(${spendLedger.idempotencyKey}, ':', 1)
+          or id::text = ${spendLedger.outcome} ->> 'image_job_id')
     )`,
       ),
     );
 }
 
 export function releaseJobReservations(db: Database, jobId: string) {
+  const id = z.uuid().parse(jobId);
   return reconcileTerminalReservations(
     db,
-    sql`starts_with(${spendLedger.idempotencyKey}, ${`${z.uuid().parse(jobId)}:`})`,
+    sql`(starts_with(${spendLedger.idempotencyKey}, ${`${id}:`})
+      or ${spendLedger.outcome} ->> 'image_job_id' = ${id})`,
   );
 }
 

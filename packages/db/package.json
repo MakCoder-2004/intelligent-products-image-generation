@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./storage": "./src/storage.ts",
+    "./batch-queries": "./src/batch-queries.ts",
     "./canvas-queries": "./src/canvas-queries.ts",
     "./seed/categories": "./src/seed/categories.ts",
     "./jobs": "./src/jobs.ts",

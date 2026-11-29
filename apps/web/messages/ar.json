@@ -611,5 +611,142 @@
       "hasText": "تحتوي الصورة على نص",
       "hasWatermark": "تحتوي الصورة على علامة مائية"
     }
+  },
+  "Batches": {
+    "title": "الدفعات",
+    "newBatch": "دفعة جديدة",
+    "noBrand": "اختر علامة تجارية لإنشاء دفعة.",
+    "empty": "لا توجد دفعات لهذه العلامة التجارية بعد.",
+    "nameAndBrand": "الاسم والعلامة التجارية",
+    "name": "اسم الدفعة",
+    "brand": "العلامة التجارية",
+    "productsAndReferences": "المنتجات والمراجع",
+    "category": "الفئة",
+    "allCategories": "كل الفئات",
+    "matchByCategory": "مطابقة المراجع حسب الفئة",
+    "libraryCount": "{count} مرجع في المكتبة · مرجع لكل صورة دون تكرار للمنتج",
+    "search": "البحث برمز المنتج",
+    "statusFilter": "حالة المنتج",
+    "allConfirmed": "كل المنتجات المؤكدة",
+    "analyzed": "اكتمل التحليل",
+    "manual": "تأكيد يدوي",
+    "selection": "المنتجات المحددة ({count})",
+    "noProducts": "لا توجد منتجات مؤكدة تطابق خيارات البحث.",
+    "previewCount": "· {planned} من {requested} مراجع مطلوبة",
+    "limitedMatches": "المراجع المطابقة محدودة. تُستخدم المراجع المناسبة والمختلفة فقط.",
+    "reference": "المرجع {count}",
+    "variantCount": "الصور لكل منتج",
+    "imageFormat": "منشور إنستغرام · ٤:٥ · ١٠٨٠ × ١٣٥٠",
+    "providers": "المزوّدون",
+    "primaryProvider": "مزوّد الصور الأساسي",
+    "fallbackProvider": "المزوّد البديل",
+    "visionProvider": "الرؤية وفحص الجودة",
+    "creditsCap": "سقف الرصيد",
+    "providerNames": {
+      "openai": "OpenAI · الرصيد",
+      "codex": "Codex CLI"
+    },
+    "providerBadges": {
+      "openai": "الرصيد",
+      "codex": "Codex"
+    },
+    "providerInitials": {
+      "openai": "Cr",
+      "codex": "Cx"
+    },
+    "providerEstimate": "{price} لكل صورة · {count} بالتوازي",
+    "automatic": "{provider} (تلقائي)",
+    "none": "بلا مزوّد بديل",
+    "noCap": "بلا سقف",
+    "estimate": "التقدير",
+    "estimateImages": "صورة مخططة · {count} مطلوبة",
+    "onCredits": "{count} بالرصيد",
+    "onCodex": "{count} عبر Codex",
+    "imageCost": "تكلفة الصور",
+    "qcCost": "الرؤية وفحص الجودة",
+    "totalCost": "التكلفة التقديرية",
+    "remainingCredits": "الرصيد المتبقي",
+    "creditsAfter": "الرصيد بعد الدفعة",
+    "fallbackEstimate": "قد يؤدي بلوغ السقف إلى تحويل {count} صورة إلى {provider}.",
+    "capWarning": "قد لا يكفي الرصيد المتبقي لكل الصور المخططة.",
+    "start": "بدء الدفعة",
+    "starting": "جارٍ بدء الدفعة…",
+    "approval": "كل صورة تحتاج إلى موافقتك قبل التصدير.",
+    "providerEvents": "تبديل المزوّد",
+    "providerSwitch": "تم التبديل من {from} إلى {to} ({reason}).",
+    "switchReasons": {
+      "QuotaExceeded": "نفاد الحصة",
+      "BillingError": "خطأ في الفوترة",
+      "budget_cap": "بلوغ سقف الرصيد"
+    },
+    "variants": "الصور البديلة",
+    "flagged": "تحتاج إلى مراجعة خاصة",
+    "plannerReasons": "أسباب اختيار المرجع",
+    "prompt": "تعليمات التوليد",
+    "attemptHistory": "سجل المحاولات",
+    "noAttempts": "لا توجد محاولات بعد.",
+    "attemptKinds": {
+      "initial": "التوليد الأولي",
+      "regeneration": "إعادة التوليد"
+    },
+    "duration": "{count} مللي ثانية",
+    "qcResult": "فحص الجودة",
+    "qcUnavailable": "فحص الجودة غير متاح.",
+    "fidelity": "مطابقة المنتج",
+    "scene": "تنسيق المشهد",
+    "statuses": {
+      "queued": "في الانتظار",
+      "running": "قيد التنفيذ",
+      "completed": "مكتملة",
+      "failed": "فشلت",
+      "canceled": "ملغاة",
+      "review": "جاهزة للمراجعة"
+    },
+    "qcStatuses": {
+      "passed": "اجتاز",
+      "failed": "لم يجتز"
+    },
+    "qcChecks": {
+      "pass": "مطابق",
+      "fail": "غير مطابق",
+      "uncertain": "غير مؤكد"
+    },
+    "checks": {
+      "geometry": "الشكل الهندسي",
+      "stones": "الأحجار",
+      "setting": "تثبيت الأحجار",
+      "chain": "السلسلة",
+      "metalColor": "لون المعدن",
+      "stoneColors": "ألوان الأحجار",
+      "placement": "الموضع المناسب للفئة",
+      "scale": "تناسب الحجم",
+      "artifacts": "عيوب الصورة",
+      "unwantedMarks": "النصوص والشعارات والعلامات المائية",
+      "brandColors": "ألوان العلامة على أسطح المشهد"
+    },
+    "errors": {
+      "name": "أدخل اسمًا للدفعة لا يتجاوز ١٠٠ حرف.",
+      "productIds": "حدد منتجًا مؤكدًا واحدًا على الأقل.",
+      "variantsPerProduct": "اختر من صورة إلى ست صور لكل منتج.",
+      "primaryProvider": "اختر المزوّد الأساسي.",
+      "fallbackProvider": "اختر مزوّدًا بديلًا مختلفًا أو تابع بلا مزوّد بديل.",
+      "visionProvider": "اختر مزوّد الرؤية.",
+      "ineligible": "بعض المنتجات المحددة غير متاحة للعلامة الحالية. راجع اختيارك.",
+      "noMatches": "اختر منتجًا له مرجع مناسب واحد على الأقل.",
+      "providersUnavailable": "يتطلب توليد الدفعات وضع المحاكاة وتفعيل المزوّدين.",
+      "startFailed": "تعذّر بدء الدفعة. حاول مرة أخرى."
+    },
+    "reasons": {
+      "category_match": "يناسب فئة {category} ونمط التصوير المسموح {shotType}.",
+      "product_features": "يلائم خصائص المنتج ({tags}).",
+      "product_style": "يناسب أسلوب المنتج ({tags}).",
+      "product_mood": "يناسب طابع المنتج ({tags}).",
+      "category_prop_preference": "يستخدم عناصر مفضلة لهذه اللقطة ({tags}).",
+      "brand_mood": "يناسب طابع {brand} ({tags}).",
+      "brand_preference": "يستخدم تفاصيل مفضلة لدى {brand} ({tags}).",
+      "camera_direction": "يطابق اتجاه الكاميرا في صورة المنتج ({direction}).",
+      "camera_elevation": "زاوية ارتفاع الكاميرا قريبة من صورة المنتج ({referenceDegrees}° مقابل {productDegrees}°).",
+      "shot_diversity": "يضيف لقطة {shotType} للتنويع."
+    }
   }
 }

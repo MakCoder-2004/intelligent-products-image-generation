@@ -1,11 +1,12 @@
 import {
   brandIdentitySchema,
   categoryShotRuleSchema,
+  qcResultSchema,
   styleRecipeSchema,
   type BrandIdentity,
   type CategoryShotRule,
 } from "@ipig/core";
-import { and, asc, eq, getTableColumns, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Database } from "./index.ts";
 import {
   attempts,
@@ -397,20 +398,30 @@ export function listBrandBatches(db: Database, brandId: string) {
     .orderBy(asc(batches.createdAt), asc(batches.id));
 }
 
-export function listBrandReviewImages(db: Database, brandId: string) {
-  return db
-    .select({ ...getTableColumns(variants), finalImage: attempts.output })
+export async function listBrandReviewImages(db: Database, brandId: string) {
+  const rows = await db
+    .select({ ...getTableColumns(variants), finalImage: attempts.output, qc: qcResults })
     .from(variants)
     .innerJoin(batches, eq(batches.id, variants.batchId))
     .innerJoin(attempts, eq(attempts.id, variants.selectedAttemptId))
+    .leftJoin(qcResults, eq(qcResults.attemptId, attempts.id))
     .where(
       and(
         eq(batches.brandId, brandId),
-        eq(variants.status, "completed"),
+        inArray(variants.status, ["completed", "review"]),
         isNotNull(attempts.output),
       ),
     )
     .orderBy(asc(variants.createdAt), asc(variants.id));
+  return rows.map(({ qc, ...variant }) => {
+    const result = qcResultSchema.safeParse(qc?.details);
+    const errorCode = qc?.details.errorCode;
+    return {
+      ...variant,
+      flagged: qc?.status === "failed",
+      reasons: result.success ? result.data.reasons : typeof errorCode === "string" ? [errorCode] : [],
+    };
+  });
 }
 
 export async function listBrandRecords<T>(

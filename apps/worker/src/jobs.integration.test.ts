@@ -7,11 +7,17 @@ import {
   listRecentDevJobs,
   openJobDatabase,
 } from "@ipig/db/jobs";
-import { getProviderBudget, reserveSpend, setProviderBudgetCap, spendKey } from "@ipig/db/ledger";
+import {
+  dispatchSpend,
+  getProviderBudget,
+  reserveSpend,
+  setProviderBudgetCap,
+  spendKey,
+} from "@ipig/db/ledger";
 import { runMigrations } from "@ipig/db/migrations";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { createJobHandler, registerJobWorkers } from "./jobs.ts";
 
 test("recovers dispatched jobs, reconciles terminal holds and enforces caps across retries and waits", async () => {
@@ -159,6 +165,72 @@ test("recovers dispatched jobs, reconciles terminal holds and enforces caps acro
       } finally {
         stopHolder.abort();
         await holding;
+      }
+
+      await boss.stop({ graceful: false });
+      boss = createTestBoss();
+      await boss.start();
+      const beforeRestart = await getProviderBudget(db, "openai");
+      const cap = (beforeRestart.spentMicros + beforeRestart.reservedMicros + 200_000) / 1_000_000;
+      await setProviderBudgetCap(db, "openai", String(cap));
+      const realMode = {
+        PROVIDER_MODE: "real",
+        CODEX_BIN: `missing-codex-${randomUUID()}`,
+        get OPENAI_API_KEY(): string {
+          throw new Error("Dev jobs must not read the OpenAI API key");
+        },
+      };
+      const interruptedReal = await Promise.all(
+        (["openai", "codex"] as const).map(async (provider) => {
+          const id = await enqueueJob(boss, queue, { ...data, provider });
+          const reservation = await reserveSpend(db, {
+            jobId: id,
+            attempt: 1,
+            provider,
+            operation: queue,
+            model: `${provider}-image`,
+            estimatedCostUsd: provider === "openai" ? "0.20" : "0",
+          });
+          if (typeof reservation === "string") throw new Error(`Unexpected ${reservation} refusal`);
+          // The older OpenAI checkpoint did not record replayability.
+          expect(
+            await dispatchSpend(db, reservation, { replayable: provider === "openai" }),
+          ).toBe("dispatched");
+          return id;
+        }),
+      );
+      await registerJobWorkers(boss, db, realMode);
+      for (const id of interruptedReal) {
+        await expect.poll(() => status(id), poll).toMatchObject({
+          state: "failed",
+          output: { kind: "NeedsReconciliation" },
+        });
+        expect(await entry(id)).toMatchObject({
+          status: "reserved",
+          outcome: { dispatched: true, needs_reconciliation: true },
+        });
+        expect(await entry(id, 2)).toBeUndefined();
+        expect(await listRecentDevJobs(db)).toContainEqual(
+          expect.objectContaining({ id, errorKind: "NeedsReconciliation" }),
+        );
+      }
+      expect(await getProviderBudget(db, "openai")).toMatchObject({
+        spentMicros: beforeRestart.spentMicros,
+        reservedMicros: beforeRestart.reservedMicros + 200_000,
+        reached: true,
+      });
+
+      await setProviderBudgetCap(db, "openai", null);
+      const fetch = vi.spyOn(globalThis, "fetch")
+        .mockRejectedValue(new Error("Unexpected network request"));
+      try {
+        const handler = createJobHandler(db, realMode);
+        await expect(handler("analyze-product", { id: randomUUID(), data })).resolves.toEqual({
+          description: "A polished ring with a single stone",
+        });
+        expect(fetch).not.toHaveBeenCalled();
+      } finally {
+        fetch.mockRestore();
       }
     } finally {
       try {

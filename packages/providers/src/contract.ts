@@ -20,12 +20,17 @@ export function providerContract<T>(
     provider: ProviderId;
     create: () => ProviderAdapter;
     inputImage: ProviderImage;
+    referenceImage?: ProviderImage;
+    imageMetadata?: Pick<z.output<typeof generatedImageSchema>, "model" | "estimatedCostUsd" | "metadata">;
     generationPrompt: string;
     visionPrompt: string;
     visionSchema: z.ZodType<T>;
     expectedVision: T;
   },
 ) {
+  const images = fixture.referenceImage
+    ? [fixture.inputImage, fixture.referenceImage]
+    : [fixture.inputImage];
   describe(`${name} provider contract`, () => {
     it("returns a decodable 4:5 image with model, cost and duration", async () => {
       const adapter = fixture.create();
@@ -33,7 +38,7 @@ export function providerContract<T>(
       const result = generatedImageSchema.parse(
         await adapter.generate(
           {
-            inputImages: [fixture.inputImage],
+            inputImages: images,
             prompt: fixture.generationPrompt,
             size: "4:5",
           },
@@ -45,12 +50,13 @@ export function providerContract<T>(
         .toBuffer({ resolveWithObject: true });
       expect(data.byteLength).toBeGreaterThan(0);
       expect(info.width * 5).toBe(info.height * 4);
+      if (fixture.imageMetadata) expect(result).toMatchObject(fixture.imageMetadata);
     });
 
     it("returns vision JSON parsed by the supplied schema", async () => {
       const output = await fixture.create().analyze(
         {
-          images: [fixture.inputImage],
+          images,
           prompt: fixture.visionPrompt,
           schema: fixture.visionSchema,
         },
@@ -63,7 +69,7 @@ export function providerContract<T>(
       await expect(
         fixture.create().analyze(
           {
-            images: [fixture.inputImage],
+            images,
             prompt: fixture.visionPrompt,
             schema: z.never(),
           },

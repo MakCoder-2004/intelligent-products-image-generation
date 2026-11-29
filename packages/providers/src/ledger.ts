@@ -6,6 +6,7 @@ import {
   BudgetCapReached,
   getProviderErrorKind,
   InvalidOutput,
+  NeedsReconciliation,
   providerErrorKindSchema,
   providerErrors,
   type ProviderCallContext,
@@ -16,7 +17,8 @@ export const spendFailureSchema = z.object({
   kind: providerErrorKindSchema,
   message: z.string(),
 });
-const outcomeSchema = z.discriminatedUnion("ok", [
+const outcomeSchema = z.union([
+  z.object({ needs_reconciliation: z.literal(true) }),
   spendFailureSchema,
   z.object({ ok: z.literal(true), value: z.json() }),
 ]);
@@ -31,6 +33,7 @@ function spendRefusal(reason: "cap" | "disabled") {
 export async function withSpend<T>(
   db: Database,
   call: SpendCall & {
+    replayable?: boolean;
     signal?: AbortSignal;
     acquireSlot?: () => Promise<() => void>;
     execute: (
@@ -44,13 +47,14 @@ export async function withSpend<T>(
 
   const releaseSlot = reservation.status === "reserved" ? await call.acquireSlot?.() : undefined;
   try {
-    const dispatch = await dispatchSpend(db, reservation, call.signal);
-    if (dispatch) throw spendRefusal(dispatch);
+    const { replayable = false, signal } = call;
+    const dispatch = await dispatchSpend(db, reservation, { replayable, signal });
+    if (dispatch === "disabled" || dispatch === "cap") throw spendRefusal(dispatch);
 
-    const rawOutcome = await settleSpend(db, reservation.id, async (entry) => {
+    const dispatchState = { dispatchedNow: dispatch === "dispatched", replayable };
+    const rawOutcome = await settleSpend(db, reservation.id, dispatchState, async (entry) => {
       call.signal?.throwIfAborted();
       try {
-        // Real adapters (#81) must honor this key so a dispatched request can be safely replayed.
         const value = await call.execute({
           idempotencyKey: entry.idempotencyKey,
           attempt: call.attempt,
@@ -81,6 +85,11 @@ export async function withSpend<T>(
     });
 
     const outcome = outcomeSchema.parse(rawOutcome);
+    if ("needs_reconciliation" in outcome) {
+      throw new NeedsReconciliation(
+        "The previous provider call was interrupted. Its spend remains reserved pending reconciliation.",
+      );
+    }
     if (!outcome.ok) throw new providerErrors[outcome.kind](outcome.message);
     // The checkpoint already contains the validated output of execute.
     return outcome.value as T;

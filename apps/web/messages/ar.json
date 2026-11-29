@@ -353,6 +353,7 @@
     "capReached": "تم بلوغ حدّ الإنفاق.",
     "capBlocked": "هذا الطلب سيتجاوز حدّ الإنفاق لهذا المزوّد.",
     "rateLimited": "بلغ المزوّد حدّ معدل الطلبات.",
+    "needsReconciliation": "انقطع طلب المزوّد. تبقى تكلفته محجوزة حتى تتم تسوية العملية.",
     "providers": {
       "openai": "OpenAI · الرصيد",
       "codex": "Codex CLI"
@@ -372,5 +373,23 @@
       "cancelled": "ملغاة",
       "failed": "فشلت"
     }
+  },
+  "DevProviders": {
+    "mode": "وضع المزوّد",
+    "openaiMockOnly": "تستخدم مهام OpenAI في هذه الصفحة ردودًا تجريبية فقط.",
+    "modes": {
+      "fake": "تجريبي",
+      "real": "فعلي",
+      "openai": "OpenAI فقط",
+      "codex": "Codex فقط"
+    },
+    "codex": {
+      "installed": "مثبّت · يلزم تسجيل الدخول",
+      "loggedIn": "تم تسجيل الدخول",
+      "missing": "أداة سطر الأوامر غير مثبّتة",
+      "unavailable": "الحالة غير متاحة"
+    },
+    "imageMetadata": "<number>{model}</number> · التكلفة المقدّرة <number>{cost}</number>",
+    "preview": "صورة المنتج المولّدة"
   }
 }

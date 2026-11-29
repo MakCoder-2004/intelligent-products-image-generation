@@ -1,0 +1,62 @@
+{
+  "image": {
+    "created": 1795900000,
+    "data": [
+      {
+        "b64_json": "iVBORw0KGgoAAAANSUhEUgAAAFAAAAB4CAIAAADqjOKhAAAACXBIWXMAAAPoAAAD6AG1e1JrAAABK0lEQVR4nO3XUQ1EQQhDUTRdb0/MuN2siAkfcxIEQAttmfP1VM16BwYOw1np3HBEKyrNls62SQoeSVqJlsnSeR7yLX37hsGWugHBrEOO4a5CMOuQYzgMZ6VzwxGtqDRbOg/UrHdg4DCclc4NR7Si0mzpbJuk4JGklWiZLJ3nId/St28YbKkbEMw65BjuKgSzDjmGw3BWOjcc0YpKs6XzQM16BwYOw1np3HBEKyrNls62SQoeSVqJlsnSeR7yLX37hsGWugHBrEOO4a5CMOuQYzgMZ6VzwxGtqDRbOg/UrHdg4DCclc4NR7Si0mzpbJuk4JGklWiZLJ3nId/St28YbKkbEMw65BjuKgSzDjmGw3BWOjcc0YpKs6XzQM16BwYOw1np3HBEKyr9h+AHNQniszdHBk8AAAAASUVORK5CYII="
+      }
+    ]
+  },
+  "vision": {
+    "status": "completed",
+    "model": "gpt-6.1-terra",
+    "output": [
+      {
+        "type": "reasoning"
+      },
+      {
+        "type": "message",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\"description\":\"Ring\"}"
+          }
+        ]
+      }
+    ]
+  },
+  "errors": {
+    "quota": {
+      "error": {
+        "message": "You exceeded your current quota, please check your plan and billing details.",
+        "type": "insufficient_quota",
+        "param": null,
+        "code": "insufficient_quota"
+      }
+    },
+    "billing": {
+      "error": {
+        "message": "Billing hard limit has been reached",
+        "type": "invalid_request_error",
+        "param": null,
+        "code": "billing_hard_limit_reached"
+      }
+    },
+    "rate": {
+      "error": {
+        "message": "Rate limit reached",
+        "type": "rate_limit_error",
+        "param": null,
+        "code": "rate_limit_exceeded"
+      }
+    },
+    "upstream": {
+      "error": {
+        "message": "The server had an error processing your request",
+        "type": "server_error",
+        "param": null,
+        "code": null
+      }
+    }
+  }
+}

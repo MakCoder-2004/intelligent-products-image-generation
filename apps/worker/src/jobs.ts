@@ -1,4 +1,4 @@
-import { styleRecipeSchema } from "@ipig/core";
+import { envSchema, styleRecipeSchema } from "@ipig/core";
 import type { Database } from "@ipig/db";
 import {
   jobConcurrency,
@@ -11,6 +11,7 @@ import {
 } from "@ipig/db/jobs";
 import { latestJobSpend, reconcileReservations, releaseJobReservations } from "@ipig/db/ledger";
 import {
+  BillingError,
   createProviderRegistry,
   getProviderErrorKind,
   isRetryable,
@@ -18,8 +19,12 @@ import {
   spendFailureSchema,
   withSpend,
   type ProviderImage,
+  type ProviderSettings,
 } from "@ipig/providers";
+import { readDevProviderInputs } from "@ipig/providers/fixtures/dev-inputs";
+import { createDevOpenAIProvider } from "@ipig/providers/fixtures/dev-openai";
 import { z } from "zod";
+import { saveDevProviderPreview } from "./dev-provider-preview.ts";
 
 const fixtureImages: ProviderImage[] = [
   {
@@ -54,6 +59,9 @@ const maxAttempts = jobRetryLimit + 1;
 type WorkJob = { id: string; data: unknown; signal: AbortSignal };
 
 export function createJobHandler(db: Database, environment: NodeJS.ProcessEnv = process.env) {
+  const mode = envSchema.shape.PROVIDER_MODE.parse(environment.PROVIDER_MODE);
+  const fake = mode === "fake";
+  const devInputs = () => fake ? Promise.resolve(fixtureImages) : readDevProviderInputs();
   const registry = createProviderRegistry(environment, ({ prompt, qcPassed }) =>
     visionJobs[visionJobName.parse(prompt)].fixture(qcPassed),
   );
@@ -69,8 +77,16 @@ export function createJobHandler(db: Database, environment: NodeJS.ProcessEnv = 
       ? latest.attempt +
         Number(failure.success && isRetryable(failure.data.kind) && latest.attempt < maxAttempts)
       : 1;
-    const settings = await loadProviderSettings(db, provider);
+    const settings = await loadProviderSettings(db, provider, environment);
     const imageJob = name === "generate-variant";
+    const getAdapter = (settings: ProviderSettings) => {
+      if (fake) return registry.getAdapter(settings);
+      if (provider === "openai") {
+        return createDevOpenAIProvider(settings, imageJob ? null : visionJobs[name].fixture(true));
+      }
+      if (mode !== "real") throw new BillingError("Dev jobs require real mode to use Codex CLI");
+      return registry.getAdapter(settings);
+    };
     const call = {
       jobId: job.id,
       attempt,
@@ -78,6 +94,7 @@ export function createJobHandler(db: Database, environment: NodeJS.ProcessEnv = 
       operation: name,
       model: imageJob ? settings.imageModel : settings.visionModel,
       estimatedCostUsd: imageJob ? settings.estimatedImageCostUsd : settings.estimatedVisionCostUsd,
+      replayable: fake,
       signal: job.signal,
       acquireSlot: () => registry.acquireSlot(settings, job.signal),
     };
@@ -86,21 +103,22 @@ export function createJobHandler(db: Database, environment: NodeJS.ProcessEnv = 
       return withSpend(db, {
         ...call,
         execute: async (context) => {
-          const adapter = registry.getAdapter({
+          const adapter = getAdapter({
             ...settings,
             imageModel: context.model,
             estimatedImageCostUsd: context.estimatedCostUsd,
           });
-          const { model, estimatedCostUsd, durationMs } = await adapter.generate(
+          const { image, ...result } = await adapter.generate(
             {
-              inputImages: fixtureImages,
+              inputImages: await devInputs(),
               prompt:
-                "Render a portrait 4:5 placeholder. Preserve the product's shape, stones, setting, chain type and metal color. Do not add text or logos.",
+                "Stage the product from the first image in the style of the second image when supplied. Preserve the product's shape, stones, setting, chain type and metal color. Use portrait 4:5. Do not add text or logos.",
               size: "4:5",
             },
             context,
           );
-          return { model, estimatedCostUsd, durationMs };
+          const previewKey = fake ? undefined : await saveDevProviderPreview(job.id, image, environment);
+          return { ...result, ...(previewKey && { previewKey }) };
         },
       });
     }
@@ -108,13 +126,13 @@ export function createJobHandler(db: Database, environment: NodeJS.ProcessEnv = 
     const schema: z.ZodType = visionJobs[name].schema;
     return withSpend(db, {
       ...call,
-      execute: (context) => {
-        const adapter = registry.getAdapter({
+      execute: async (context) => {
+        const adapter = getAdapter({
           ...settings,
           visionModel: context.model,
           estimatedVisionCostUsd: context.estimatedCostUsd,
         });
-        return adapter.analyze({ images: fixtureImages, prompt: name, schema }, context);
+        return adapter.analyze({ images: await devInputs(), prompt: name, schema }, context);
       },
     });
   };

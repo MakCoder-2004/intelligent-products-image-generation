@@ -266,6 +266,21 @@
 .muted {
   color: var(--color-ink-muted);
 }
+
+.providerStatus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-16);
+}
+
+.preview {
+  display: block;
+  inline-size: calc(var(--size-control-lg) * 2);
+  block-size: auto;
+  aspect-ratio: 4 / 5;
+  margin-block-start: var(--space-8);
+  border-radius: var(--radius-image);
+}
 .warning {
   color: var(--color-warning-text);
 }

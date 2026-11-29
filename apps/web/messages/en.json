@@ -325,5 +325,52 @@
     "manage": "Manage references",
     "referenceAlt": "Reference for this category",
     "emptyReferences": "No references match this category for the selected brand."
+  },
+  "DevJobs": {
+    "title": "Fake provider jobs",
+    "jobType": "Job",
+    "provider": "Provider",
+    "status": "Status",
+    "enqueue": "Enqueue fake job",
+    "enqueuing": "Enqueuing…",
+    "enqueueError": "Could not enqueue the job. Try again.",
+    "recentJobs": "Recent jobs",
+    "empty": "No jobs have been enqueued yet.",
+    "caps": "Budget caps",
+    "capUsed": "Budget cap used",
+    "budgetCap": "Budget cap",
+    "budgetCapUsd": "Budget cap (USD)",
+    "usdPrefix": "$",
+    "saveCap": "Save cap",
+    "savingCap": "Saving…",
+    "capHelp": "Leave blank to remove the cap.",
+    "invalidCap": "Enter a non-negative amount with up to six decimal places.",
+    "saveError": "Could not save the cap. Try again.",
+    "capSaved": "Budget cap saved.",
+    "spendOfCap": "{spend} / {cap}",
+    "reserved": "Reserved for jobs in progress",
+    "warning": "At least {percent} of the cap is in use.",
+    "capReached": "Budget cap reached.",
+    "capBlocked": "This call would exceed the provider's budget cap.",
+    "rateLimited": "The provider is rate limited.",
+    "providers": {
+      "openai": "OpenAI · Credits",
+      "codex": "Codex CLI"
+    },
+    "jobs": {
+      "extract-recipe": "Extract recipe",
+      "suggest-category": "Suggest category",
+      "analyze-product": "Analyze product",
+      "generate-variant": "Generate variant",
+      "qc-variant": "Check variant quality"
+    },
+    "states": {
+      "created": "Queued",
+      "retry": "Retry scheduled",
+      "active": "Running",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "failed": "Failed"
+    }
   }
 }

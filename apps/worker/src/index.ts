@@ -1,30 +1,46 @@
-import { once } from "node:events";
 import { envSchema } from "@ipig/core";
-import { createDatabaseClient } from "@ipig/db";
-import { providerNames } from "@ipig/providers";
+import { createBoss, createJobQueues, openJobDatabase } from "@ipig/db/jobs";
+import { reconcileReservations } from "@ipig/db/ledger";
+import { registerJobWorkers } from "./jobs.ts";
 
 async function runWorker() {
-  const env = envSchema.parse(process.env);
-  const client = createDatabaseClient(env.DATABASE_URL);
+  const env = envSchema.pick({ DATABASE_URL: true, PROVIDER_MODE: true }).parse(process.env);
+  const boss = createBoss(env.DATABASE_URL);
+  const { db, close } = openJobDatabase(env.DATABASE_URL);
   const shutdown = new AbortController();
   const stop = () => shutdown.abort();
 
-  console.info(`Worker starting in ${providerNames[env.PROVIDER_MODE]} mode.`);
+  const stopping = new Promise<void>((resolve) => {
+    shutdown.signal.addEventListener("abort", () => resolve(), { once: true });
+  });
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
 
   try {
-    await client.connect();
-    console.info("Worker connected to Postgres and is idle.");
-    await once(client, "end", { signal: shutdown.signal });
-  } catch (error) {
-    if (!(shutdown.signal.aborted && error instanceof Error && error.name === "AbortError")) {
-      throw error;
+    await boss.start();
+    await createJobQueues(boss);
+    if (!shutdown.signal.aborted) {
+      await registerJobWorkers(boss, db);
+      const reconcileTimer = setInterval(() => {
+        void reconcileReservations(db).catch((error: unknown) => {
+          console.error("Could not reconcile spend reservations:", error);
+        });
+      }, 60_000);
+      console.info(`Worker processing jobs in ${env.PROVIDER_MODE} mode.`);
+      try {
+        await stopping;
+      } finally {
+        clearInterval(reconcileTimer);
+      }
     }
   } finally {
     process.off("SIGINT", stop);
     process.off("SIGTERM", stop);
-    await client.end();
+    try {
+      await boss.stop({ graceful: true, timeout: 30_000 });
+    } finally {
+      await close();
+    }
   }
 }
 

@@ -317,3 +317,83 @@ export const providerSettings = pgTable("provider_settings", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+type CanvasProvenance = {
+  provider: "openai" | "codex";
+  model?: string;
+  estimatedCostUsd?: number;
+  attempts?: number;
+  qc?: { status: "passed" | "failed"; score?: number };
+};
+
+export const canvasDesigns = pgTable("canvas_designs", {
+  id: id(),
+  sourceKey: text("source_key").notNull().unique(),
+  variantId: uuid("variant_id").references(() => variants.id, { onDelete: "set null" }),
+  attemptId: uuid("attempt_id").references(() => attempts.id, { onDelete: "set null" }),
+  provenance: jsonb("provenance").$type<CanvasProvenance>(),
+  baseDocument: jsonb("base_document").notNull(),
+  currentVersion: integer("current_version").default(1).notNull(),
+  revision: uuid("revision").defaultRandom().notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const designVersions = pgTable(
+  "design_versions",
+  {
+    designId: uuid("design_id").notNull().references(() => canvasDesigns.id, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+    name: text("name"),
+    document: jsonb("document").notNull(),
+    author: text("author"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [primaryKey({ columns: [table.designId, table.number] })],
+);
+
+export const designTemplates = pgTable(
+  "design_templates",
+  {
+    id: id(),
+    brandId: uuid("brand_id").notNull().references(() => brands.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    document: jsonb("document").notNull(),
+    placeholders: jsonb("placeholders").$type<string[]>().default([]).notNull(),
+    safeAreas: jsonb("safe_areas").$type<{ x: number; y: number; width: number; height: number }[]>()
+      .default([]).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [unique().on(table.brandId, table.name)],
+);
+
+export const fontAssets = pgTable(
+  "font_assets",
+  {
+    id: id(),
+    brandId: uuid("brand_id").references(() => brands.id, { onDelete: "cascade" }),
+    family: text("family").notNull(),
+    weight: integer("weight").default(400).notNull(),
+    style: text("style").default("normal").notNull(),
+    file: jsonb("file").$type<StoredObject>().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index().on(table.brandId)],
+);
+
+export const elementAssets = pgTable(
+  "element_assets",
+  {
+    id: id(),
+    brandId: uuid("brand_id").references(() => brands.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    kind: text("kind", { enum: ["logo", "sticker", "effect"] }).notNull(),
+    file: jsonb("file").$type<StoredObject>().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index().on(table.brandId)],
+);

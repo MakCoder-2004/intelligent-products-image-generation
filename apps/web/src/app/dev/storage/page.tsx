@@ -1,6 +1,9 @@
 import { createStorage, objectKey, thumbnailKey } from "@ipig/db/storage";
 import { notFound, redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { randomUUID } from "node:crypto";
+import styles from "../../../canvas/editor.module.css";
+import { canvasOpenHref } from "../../../canvas/open-link";
 
 const route = "/dev/storage";
 const devBrandId = "f48aacec-cc0e-4c46-9ab6-e24f9667eab4";
@@ -43,12 +46,13 @@ export default async function StoragePage({
 }) {
   if (process.env.NODE_ENV !== "development") notFound();
 
-  const { id, error } = await searchParams;
+  const [t, { id, error }] = await Promise.all([getTranslations("Canvas.dev"), searchParams]);
+  const key = typeof id === "string" && uploadIdPattern.test(id) ? uploadKey(id) : undefined;
   let previewUrl: string | undefined;
-  if (typeof id === "string" && uploadIdPattern.test(id)) {
+  if (key) {
     const storage = createStorage(devBrandId);
     try {
-      previewUrl = await storage.signedUrl(thumbnailKey(uploadKey(id)));
+      previewUrl = await storage.signedUrl(thumbnailKey(key));
     } finally {
       storage.close();
     }
@@ -56,15 +60,22 @@ export default async function StoragePage({
 
   return (
     <main>
-      <h1>Storage check</h1>
+      <h1>{t("storageTitle")}</h1>
       <form action={uploadImage}>
-        <label htmlFor="image">Image (under 1 MB)</label>{" "}
+        <label htmlFor="image">{t("storageImage")}</label>{" "}
         <input id="image" name="image" type="file" accept="image/*" required />{" "}
-        <button type="submit">Upload</button>
+        <button type="submit">{t("upload")}</button>
       </form>
-      {error === "file" && <p role="alert">Choose an image to upload.</p>}
-      {error === "upload" && <p role="alert">Could not upload the image.</p>}
-      {previewUrl && <img src={previewUrl} alt="Uploaded image thumbnail" />}
+      {error === "file" && <p role="alert">{t("storageFileError")}</p>}
+      {error === "upload" && <p role="alert">{t("storageUploadError")}</p>}
+      {key && previewUrl && (
+        <div className={styles.devGallery}>
+          <img src={previewUrl} alt={t("storagePreview")} />
+          <a className={styles.button} href={canvasOpenHref(key, { from: "dev" })}>
+            {t("openEditor")}
+          </a>
+        </div>
+      )}
     </main>
   );
 }

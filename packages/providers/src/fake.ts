@@ -1,6 +1,11 @@
 import { createHash } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
-import { productAnalysisPrompt, type ProductAnalysis } from "@ipig/core";
+import {
+  productAnalysisPrompt,
+  referenceRecipePromptPrefix,
+  referenceRecipeSchema,
+  type ProductAnalysis,
+} from "@ipig/core";
 import sharp from "sharp";
 import { z } from "zod";
 import {
@@ -37,6 +42,30 @@ export const fakeScenarioSchema = z
 
 export type FakeVisionFixture = (input: { prompt: string; qcPassed: boolean }) => unknown;
 const admittedQuotaCalls = { openai: new Set<string>(), codex: new Set<string>() };
+
+const fakeReferenceRecipe = {
+  shotType: "Flat lay",
+  pose: null,
+  bodyPlacement: null,
+  composition: "Diagonal placement with negative space",
+  surface: "Matte paper",
+  scene: "A continuous paper backdrop",
+  props: [],
+  lighting: "Diffuse daylight",
+  lightingDirection: "From the upper edge",
+  lightingQuality: "Soft",
+  lightingTemperature: "Neutral",
+  camera: { angle: "Top down", framing: "Tight crop", depthOfField: "Deep" },
+  moodTags: ["quiet", "minimal"],
+  recolorSlots: [
+    { kind: "background", surface: "Paper backdrop", paletteSlot: "neutral", material: "paper", status: "observed", evidence: "The matte paper extends across the frame" },
+    { kind: "fabric", surface: "Fabric", paletteSlot: "secondary", status: "absent" },
+    { kind: "prop", surface: "Raised edge", paletteSlot: "accent", status: "uncertain", evidence: "A blurred edge is too soft to identify" },
+  ],
+  suitableCategories: ["chain-bracelet", "hand-chain"],
+  hasText: false,
+  hasWatermark: false,
+} satisfies z.input<typeof referenceRecipeSchema>;
 
 export function createFakeProvider(
   settings: ProviderSettings,
@@ -98,11 +127,12 @@ export function createFakeProvider(
       }
       const sample = createHash("sha256").update(key).digest().readUInt32BE() / 2 ** 32;
       const qcPassed = scenario.kind !== "qc_fail_rate" || sample >= scenario.value;
-      const parsed = await input.schema.safeParseAsync(
-        prompt.startsWith(productAnalysisPrompt)
-          ? fakeProductAnalysis(prompt.slice(productAnalysisPrompt.length).trim())
-          : visionFixture({ prompt, qcPassed }),
-      );
+      const fixture = prompt.startsWith(productAnalysisPrompt)
+        ? fakeProductAnalysis(prompt.slice(productAnalysisPrompt.length).trim())
+        : prompt.startsWith(referenceRecipePromptPrefix)
+          ? fakeReferenceRecipe
+          : visionFixture({ prompt, qcPassed });
+      const parsed = await input.schema.safeParseAsync(fixture);
       if (!parsed.success) {
         throw new InvalidOutput("Fake vision output did not match its schema", {
           cause: parsed.error,

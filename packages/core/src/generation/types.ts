@@ -40,13 +40,26 @@ export const productObservationSchema = z.object({
 
 const paletteSlotSchema = z.enum(["primary", "secondary", "neutral", "accent"]);
 
+export const recolorSlotSchema = z.object({
+  kind: z.enum(["background", "fabric", "prop"]),
+  surface: text,
+  paletteSlot: paletteSlotSchema,
+  material: text.optional(),
+  status: z.enum(["observed", "uncertain", "absent"]).optional(),
+  evidence: text.optional(),
+});
+
 export const styleRecipeSchema = z.object({
   shotType: text,
   pose: text.optional(),
   bodyPlacement: text.optional(),
   composition: text,
   lighting: text,
-  camera: cameraSchema.optional(),
+  lightingDirection: text.optional(),
+  lightingQuality: text.optional(),
+  lightingTemperature: text.optional(),
+  camera: cameraSchema.extend({ framing: text.optional(), depthOfField: text.optional() }).optional(),
+  surface: text.optional(),
   scene: text.optional(),
   props: tags.optional(),
   styleTags: tags.optional(),
@@ -55,16 +68,9 @@ export const styleRecipeSchema = z.object({
   requiredProductTags: tags.optional(),
   excludedProductTags: tags.optional(),
   preserveMaterials: tags.optional(),
-  recolorSlots: z
-    .array(
-      z.object({
-        kind: z.enum(["background", "fabric", "prop"]),
-        surface: text,
-        paletteSlot: paletteSlotSchema,
-        material: text.optional(),
-      }),
-    )
-    .optional(),
+  recolorSlots: z.array(recolorSlotSchema).optional(),
+  hasText: z.boolean().optional(),
+  hasWatermark: z.boolean().optional(),
 });
 
 export const referenceSchema = z.object({

@@ -384,7 +384,7 @@ export function listCategoryReferences(db: Database, brandId: string, categoryId
     .select({ id: references.id, image: references.image })
     .from(references)
     .innerJoin(referenceCategories, eq(referenceCategories.referenceId, references.id))
-    .where(and(eq(references.brandId, brandId), eq(referenceCategories.categoryId, categoryId)))
+    .where(and(eq(references.brandId, brandId), eq(referenceCategories.categoryId, categoryId), isNull(references.archivedAt)))
     .orderBy(asc(references.createdAt), asc(references.id))
     .limit(6);
 }

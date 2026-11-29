@@ -1,4 +1,9 @@
-import { productAnalysisPromptForFake, productAnalysisSchema } from "@ipig/core";
+import {
+  composeReferenceRecipePrompt,
+  productAnalysisPromptForFake,
+  productAnalysisSchema,
+  referenceRecipeSchema,
+} from "@ipig/core";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { providerContract } from "./contract.ts";
@@ -55,6 +60,15 @@ describe("fake provider scenarios", () => {
       category: { suggested: "unsupported", confidence: 0.97 },
       attributes: { metalColor: "Silver-toned", stones: null },
     });
+  });
+
+  it("returns the recipe fixture for extraction prompts and honors invalid_json", async () => {
+    const input = { images: [inputImage], prompt: composeReferenceRecipePrompt([]), schema: referenceRecipeSchema };
+    const context = { idempotencyKey: "reference-job:1", attempt: 1 };
+    expect((await createFakeProvider(settings).analyze(input, context)).recolorSlots.map(({ status }) => status))
+      .toEqual(["observed", "absent", "uncertain"]);
+    await expect(createFakeProvider(settings, "invalid_json").analyze(input, context))
+      .rejects.toBeInstanceOf(InvalidOutput);
   });
 
   it.each(["quota_after:1.5", "slow:-1", "qc_fail_rate:1.1"])(

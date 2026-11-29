@@ -33,7 +33,9 @@ export function composePrompt(input: PromptInput): string {
         details.filter((value) => value !== undefined).join(", "),
       );
     }) ?? [];
-  const recolorSlots = recipe.recolorSlots ?? [];
+  const recolorSlots = (recipe.recolorSlots ?? []).filter(
+    ({ status }) => status === undefined || status === "observed",
+  );
   const recolorInstructions = recolorSlots.flatMap(({ kind, surface, paletteSlot }) => {
     const color = brand.palette[paletteSlot];
     return color
@@ -88,7 +90,13 @@ export function composePrompt(input: PromptInput): string {
     detail("Body placement", recipe.bodyPlacement),
     detail("Composition", recipe.composition),
     detail("Lighting", recipe.lighting),
+    detail("Lighting direction", recipe.lightingDirection),
+    detail("Lighting quality", recipe.lightingQuality),
+    detail("Lighting temperature", recipe.lightingTemperature),
     detail("Reference camera angle", cameraDetail(recipe.camera)),
+    detail("Framing", recipe.camera?.framing),
+    detail("Depth of field", recipe.camera?.depthOfField),
+    detail("Existing surface", recipe.surface),
     detail("Existing scene", recipe.scene),
     detail("Existing scene details", recipe.sceneTags),
     detail("Existing props", recipe.props),

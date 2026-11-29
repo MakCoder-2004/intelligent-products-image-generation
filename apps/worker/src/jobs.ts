@@ -1,4 +1,4 @@
-import { envSchema, styleRecipeSchema } from "@ipig/core";
+import { envSchema, productAnalysisJobSchema, styleRecipeSchema } from "@ipig/core";
 import type { Database } from "@ipig/db";
 import {
   jobConcurrency,
@@ -10,6 +10,7 @@ import {
   type JobName,
 } from "@ipig/db/jobs";
 import { latestJobSpend, reconcileReservations, releaseJobReservations } from "@ipig/db/ledger";
+import { failProductAnalysis } from "@ipig/db/product-queries";
 import {
   BillingError,
   createProviderRegistry,
@@ -25,6 +26,7 @@ import { readDevProviderInputs } from "@ipig/providers/fixtures/dev-inputs";
 import { createDevOpenAIProvider } from "@ipig/providers/fixtures/dev-openai";
 import { z } from "zod";
 import { saveDevProviderPreview } from "./dev-provider-preview.ts";
+import { analyzeProduct } from "./handlers/products.ts";
 
 const fixtureImages: ProviderImage[] = [
   {
@@ -70,7 +72,8 @@ export function createJobHandler(db: Database, environment: NodeJS.ProcessEnv = 
     name: JobName,
     job: { id: string; data: unknown; signal?: AbortSignal },
   ) {
-    const { provider } = jobPayloadSchemas[name].parse(job.data);
+    const payload = jobPayloadSchemas[name].parse(job.data);
+    const { provider } = payload;
     const latest = await latestJobSpend(db, job.id, maxAttempts);
     const failure = spendFailureSchema.safeParse(latest?.outcome);
     const attempt = latest
@@ -98,6 +101,10 @@ export function createJobHandler(db: Database, environment: NodeJS.ProcessEnv = 
       signal: job.signal,
       acquireSlot: () => registry.acquireSlot(settings, job.signal),
     };
+
+    if (name === "analyze-product" && payload.source === "product") {
+      return analyzeProduct(db, payload, call, settings, registry, environment);
+    }
 
     if (imageJob) {
       return withSpend(db, {
@@ -146,7 +153,12 @@ export async function registerJobWorkers(
   const handleJob = createJobHandler(db, environment);
   await reconcileReservations(db);
   await boss.work(terminalJobQueue, { includeMetadata: true }, async ([job]) => {
-    if (job.sourceId) await releaseJobReservations(db, job.sourceId);
+    if (!job.sourceId) return;
+    await releaseJobReservations(db, job.sourceId);
+    if (job.sourceName === "analyze-product") {
+      const payload = productAnalysisJobSchema.safeParse(job.data);
+      if (payload.success) await failProductAnalysis(db, payload.data, job.sourceId);
+    }
   });
   await Promise.all(
     jobNameSchema.options.map((name) =>
@@ -155,26 +167,29 @@ export async function registerJobWorkers(
         {
           localConcurrency: jobConcurrency[name],
           perJobResults: true,
+          ...(name === "analyze-product" && { batchSize: 4, burstWhenBatchFull: true }),
         },
-        async ([job]: WorkJob[]) => {
-          try {
-            const output = await handleJob(name, job);
-            return [{ id: job.id, status: "completed" as const, output }];
-          } catch (error) {
-            const kind = getProviderErrorKind(error);
-            if (!kind && !(error instanceof z.ZodError) && !job.signal.aborted) {
-              console.error(`Job ${job.id} failed:`, error);
-            }
-            const terminal =
-              error instanceof z.ZodError || (kind !== undefined && !isRetryable(kind));
-            return [
-              {
+        async (jobs: WorkJob[]) => {
+          const results = [];
+          for (const job of jobs) {
+            try {
+              const output = await handleJob(name, job);
+              results.push({ id: job.id, status: "completed" as const, output });
+            } catch (error) {
+              const kind = getProviderErrorKind(error);
+              if (!kind && !(error instanceof z.ZodError) && !job.signal.aborted) {
+                console.error(`Job ${job.id} failed:`, error);
+              }
+              const terminal =
+                error instanceof z.ZodError || (kind !== undefined && !isRetryable(kind));
+              results.push({
                 id: job.id,
                 status: terminal ? ("deadletter" as const) : ("failed" as const),
                 output: { kind: kind ?? (terminal ? "InvalidPayload" : "JobFailed") },
-              },
-            ];
+              });
+            }
           }
+          return results;
         },
       ),
     ),

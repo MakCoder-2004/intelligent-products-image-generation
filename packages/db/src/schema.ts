@@ -1,4 +1,4 @@
-import type { StyleRecipe } from "@ipig/core";
+import type { LegacyProductAttributes, ProductAnalysisState, StyleRecipe } from "@ipig/core";
 import {
   boolean,
   doublePrecision,
@@ -55,13 +55,6 @@ const usd = (name: string) => numeric(name, { precision: 12, scale: 6 });
 
 type Palette = Partial<Record<"primary" | "secondary" | "neutral" | "accent", string>>;
 type Font = StoredObject & { family: string; weight?: number; style?: string };
-type ProductAttributes = {
-  metal?: string;
-  stones?: string[];
-  style?: string;
-  colors?: string[];
-  description?: string;
-};
 
 export const brands = pgTable("brands", {
   id: id(),
@@ -155,7 +148,10 @@ export const products = pgTable(
     suggestedCategoryId: uuid("suggested_category_id").references(() => categories.id),
     categoryConfidence: doublePrecision("category_confidence"),
     categoryId: uuid("category_id").references(() => categories.id),
-    attributes: jsonb("attributes").$type<ProductAttributes>().default({}).notNull(),
+    attributes: jsonb("attributes")
+      .$type<LegacyProductAttributes | ProductAnalysisState>()
+      .default({})
+      .notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

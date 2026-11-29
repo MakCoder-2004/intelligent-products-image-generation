@@ -82,7 +82,7 @@ function apiError(status: number, body: unknown) {
 
 export function createOpenAIProvider(
   settings: ProviderSettings,
-  env: NodeJS.ProcessEnv = process.env,
+  env: Readonly<Record<string, string | undefined>> = process.env,
   request: typeof fetch = fetch,
 ): ProviderAdapter {
   const config = openAIEnvSchema.parse(env);

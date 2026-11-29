@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
+import ar from "../../apps/web/messages/ar.json" with { type: "json" };
+import en from "../../apps/web/messages/en.json" with { type: "json" };
 
-test("home loads without browser errors", async ({ page }) => {
+test("the studio shell loads in Arabic and remembers the switch to English", async ({ page }) => {
   const errors: string[] = [];
 
   page.on("console", (message) => {
@@ -11,8 +13,28 @@ test("home loads without browser errors", async ({ page }) => {
   const response = await page.goto("/");
 
   expect(response?.ok()).toBe(true);
-  await expect(
-    page.getByRole("heading", { name: "Intelligent Products Image Generation" }),
-  ).toBeVisible();
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("lang", "ar");
+  await expect(html).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("heading", { name: ar.Pages.overview.title })).toBeVisible();
+  const rail = page.getByRole("navigation", { name: ar.Shell.navigation });
+  await expect(rail.getByRole("link", { name: ar.Pages.overview.title })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(rail.getByRole("link", { name: ar.Pages.references.title, exact: true })).toHaveAttribute(
+    "href",
+    "/references",
+  );
+  await expect(page.getByRole("button", { name: ar.Shell.noBrand })).toBeDisabled();
+
+  await page.getByRole("button", { name: ar.Shell.switchLanguage }).click();
+  await expect(html).toHaveAttribute("lang", "en");
+  await expect(html).toHaveAttribute("dir", "ltr");
+  await expect(page.getByRole("heading", { name: en.Pages.overview.title })).toBeVisible();
+
+  await page.reload();
+  await expect(html).toHaveAttribute("dir", "ltr");
+  await expect(page.getByRole("navigation", { name: en.Shell.navigation })).toBeVisible();
   expect(errors).toEqual([]);
 });

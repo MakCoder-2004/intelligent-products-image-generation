@@ -1,0 +1,207 @@
+.frame {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: var(--size-rail) minmax(0, 1fr);
+  gap: var(--size-gutter);
+  min-block-size: 100dvb;
+  padding: var(--size-gutter);
+}
+
+.rail,
+.main {
+  background: var(--color-surface);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-6);
+  padding-block: var(--space-12);
+}
+
+.logo,
+.navLink {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-control);
+  text-decoration: none;
+}
+
+.logo {
+  inline-size: var(--size-control);
+  block-size: var(--size-control);
+  margin-block-end: var(--space-10);
+  background: var(--color-chrome);
+  color: var(--color-surface);
+}
+
+.logoDot {
+  fill: var(--color-accent);
+}
+
+.navGroup {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.navGroup + .navGroup::before {
+  content: "";
+  justify-self: center;
+  inline-size: var(--space-24);
+  margin-block: var(--space-6);
+  border-block-start: thin solid var(--color-fill-strong);
+}
+
+.navLink {
+  inline-size: var(--size-touch-min);
+  block-size: var(--size-touch-min);
+  color: var(--color-ink-subtle);
+}
+
+.navLink:hover {
+  background: var(--color-fill-muted);
+  color: var(--color-ink);
+}
+
+.navLink[aria-current="page"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.railIcon,
+.controlIcon {
+  flex: none;
+}
+
+.railIcon {
+  inline-size: var(--space-20);
+  block-size: var(--space-20);
+}
+
+.controlIcon {
+  inline-size: var(--space-16);
+  block-size: var(--space-16);
+}
+
+.workspace {
+  display: flex;
+  gap: var(--size-gutter);
+  min-inline-size: 0;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  min-inline-size: 0;
+  padding-block: var(--space-20) var(--space-24);
+  padding-inline: clamp(var(--space-12), 2vi, var(--space-24));
+}
+
+.header,
+.headerControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.title {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: var(--type-title-1-size);
+  font-weight: var(--type-title-1-weight);
+  line-height: var(--type-title-1-line);
+  letter-spacing: var(--type-title-1-tracking);
+  overflow-wrap: anywhere;
+}
+
+.title:lang(ar) {
+  letter-spacing: var(--type-body-tracking);
+}
+
+.brand,
+.language {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-block-size: var(--size-control);
+  padding-inline: var(--space-14);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
+
+.brand {
+  background: var(--color-surface-subtle);
+  color: var(--color-ink-muted);
+  text-align: start;
+}
+
+.language {
+  min-block-size: var(--size-touch-min);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: var(--type-section-weight);
+  cursor: pointer;
+}
+
+.language:hover {
+  background: var(--color-fill-muted);
+}
+
+.skipLink {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--space-12);
+  inset-inline-start: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-accent-text);
+}
+
+.skipLink:not(:focus) {
+  clip-path: inset(50%);
+}
+
+.logo:focus-visible,
+.navLink:focus-visible,
+.language:focus-visible,
+.skipLink:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.emptyState {
+  margin: 0;
+  padding: var(--space-24);
+  border: thin solid var(--color-divider);
+  border-radius: var(--radius-card);
+  color: var(--color-ink-muted);
+}
+
+@media (forced-colors: active) {
+  .logo:focus-visible,
+  .navLink:focus-visible,
+  .language:focus-visible,
+  .skipLink:focus-visible {
+    outline: medium solid Highlight;
+    outline-offset: var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .navLink,
+  .language {
+    transition: background-color var(--motion-hover), color var(--motion-hover);
+  }
+}

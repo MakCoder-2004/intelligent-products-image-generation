@@ -1,7 +1,7 @@
 import { HeadBucketCommand, S3Client } from "@aws-sdk/client-s3";
 import { envSchema } from "@ipig/core";
 import { createDatabaseClient } from "@ipig/db";
-import { copy } from "../../copy";
+import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
@@ -48,23 +48,24 @@ async function checkStorage() {
 async function getStatus(check: () => Promise<void>) {
   try {
     await check();
-    return copy.status.ok;
+    return "ok" as const;
   } catch {
-    return copy.status.error;
+    return "error" as const;
   }
 }
 
 export default async function HealthPage() {
+  const t = await getTranslations("DevHealth");
   const [database, storage] = await Promise.all([getStatus(checkDatabase), getStatus(checkStorage)]);
 
   return (
     <main>
-      <h1>{copy.healthTitle}</h1>
+      <h1>{t("healthTitle")}</h1>
       <dl>
-        <dt>{copy.database}</dt>
-        <dd>{database}</dd>
-        <dt>{copy.storage}</dt>
-        <dd>{storage}</dd>
+        <dt>{t("database")}</dt>
+        <dd>{t(`status.${database}`)}</dd>
+        <dt>{t("storage")}</dt>
+        <dd>{t(`status.${storage}`)}</dd>
       </dl>
     </main>
   );

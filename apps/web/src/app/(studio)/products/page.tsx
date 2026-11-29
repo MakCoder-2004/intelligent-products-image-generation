@@ -1,0 +1,5 @@
+import { SectionPage } from "../section-page";
+
+export default function ProductsPage() {
+  return <SectionPage section="products" />;
+}

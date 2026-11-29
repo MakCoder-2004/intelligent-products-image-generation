@@ -6,7 +6,10 @@
     ".": "./src/index.ts",
     "./storage": "./src/storage.ts",
     "./canvas-queries": "./src/canvas-queries.ts",
-    "./seed/categories": "./src/seed/categories.ts"
+    "./seed/categories": "./src/seed/categories.ts",
+    "./jobs": "./src/jobs.ts",
+    "./ledger": "./src/ledger.ts",
+    "./migrations": "./src/migrations.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.750.0",
@@ -15,6 +18,7 @@
     "@ipig/core": "workspace:*",
     "drizzle-orm": "^0.44.0",
     "pg": "^8.16.0",
+    "pg-boss": "^12.40.0",
     "sharp": "^0.35.5",
     "zod": "^4.1.0"
   },

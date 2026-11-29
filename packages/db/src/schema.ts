@@ -304,6 +304,7 @@ export const spendLedger = pgTable(
     actualCostUsd: usd("actual_cost_usd"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    outcome: jsonb("outcome"),
   },
   (table) => [index().on(table.provider, table.createdAt)],
 );
@@ -318,6 +319,8 @@ export const providerSettings = pgTable("provider_settings", {
   enabled: boolean("enabled").default(false).notNull(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
+  estimatedImageCostUsd: usd("estimated_image_cost_usd"),
+  estimatedVisionCostUsd: usd("estimated_vision_cost_usd"),
 });
 
 type CanvasProvenance = {

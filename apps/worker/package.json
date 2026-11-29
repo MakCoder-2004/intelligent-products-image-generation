@@ -11,6 +11,7 @@
   "dependencies": {
     "@ipig/core": "workspace:*",
     "@ipig/db": "workspace:*",
-    "@ipig/providers": "workspace:*"
+    "@ipig/providers": "workspace:*",
+    "zod": "^4.1.0"
   }
 }

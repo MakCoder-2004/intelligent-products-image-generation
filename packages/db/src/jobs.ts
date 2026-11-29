@@ -1,0 +1,110 @@
+import { envSchema, providerIdSchema } from "@ipig/core";
+import { sql } from "drizzle-orm";
+import pg from "pg";
+import { PgBoss } from "pg-boss";
+import { z } from "zod";
+import { createDatabase, type Database } from "./index.ts";
+
+export const jobNameSchema = z.enum([
+  "extract-recipe",
+  "suggest-category",
+  "analyze-product",
+  "generate-variant",
+  "qc-variant",
+]);
+export type JobName = z.infer<typeof jobNameSchema>;
+
+const fakeJobPayloadSchema = z.object({
+  source: z.literal("dev"),
+  provider: providerIdSchema,
+});
+export const jobPayloadSchemas = {
+  "extract-recipe": fakeJobPayloadSchema,
+  "suggest-category": fakeJobPayloadSchema,
+  "analyze-product": fakeJobPayloadSchema,
+  "generate-variant": fakeJobPayloadSchema,
+  "qc-variant": fakeJobPayloadSchema,
+} satisfies Record<JobName, z.ZodType>;
+
+export const jobConcurrency = {
+  "extract-recipe": 2,
+  "suggest-category": 2,
+  "analyze-product": 2,
+  "generate-variant": 1,
+  "qc-variant": 2,
+} satisfies Record<JobName, number>;
+
+export const jobRetryLimit = 5;
+export const terminalJobQueue = "release-job-reservations";
+export const devJobFormSchema = z.object({ name: jobNameSchema, provider: providerIdSchema });
+
+export function createBoss(databaseUrl: string, { consumer = true } = {}) {
+  const connectionString = envSchema.shape.DATABASE_URL.parse(databaseUrl);
+  const boss = new PgBoss({
+    connectionString,
+    schedule: false,
+    supervise: consumer,
+    registerInstance: consumer,
+    superviseIntervalSeconds: 10,
+    monitorIntervalSeconds: 10,
+  });
+  boss.on("error", (error: Error) => console.error("Job queue error:", error));
+  return boss;
+}
+
+export function openJobDatabase(connectionString: string) {
+  const pool = new pg.Pool({ connectionString, connectionTimeoutMillis: 5000 });
+  pool.on("error", (error) => console.error("Job database connection error:", error));
+  return { db: createDatabase(pool), close: () => pool.end() };
+}
+
+export async function createJobQueues(boss: PgBoss) {
+  await boss.createQueue(terminalJobQueue);
+  await Promise.all(
+    jobNameSchema.options.map(async (name) => {
+      await boss.createQueue(name, {
+        retryLimit: jobRetryLimit,
+        retryDelay: 2,
+        retryBackoff: true,
+        retryDelayMax: 30,
+        heartbeatSeconds: 15,
+        deadLetter: terminalJobQueue,
+      });
+      const queue = await boss.getQueue(name);
+      if (queue?.deadLetter !== terminalJobQueue) {
+        await boss.updateQueue(name, { deadLetter: terminalJobQueue });
+      }
+    }),
+  );
+}
+
+export async function enqueueJob(boss: PgBoss, name: JobName, input: unknown) {
+  const id = await boss.send(name, jobPayloadSchemas[name].parse(input));
+  if (!id) throw new Error("The job could not be enqueued");
+  return id;
+}
+
+const recentJobSchema = z.object({
+  id: z.uuid(),
+  name: jobNameSchema,
+  provider: providerIdSchema,
+  state: z.enum(["created", "retry", "active", "completed", "cancelled", "failed"]),
+  errorKind: z.string().nullable(),
+});
+
+export async function listRecentDevJobs(db: Database) {
+  const {
+    rows: [queue],
+  } = await db.execute(sql`select to_regclass('pgboss.job') as table_name`);
+  if (!queue?.table_name) return [];
+
+  const { rows } = await db.execute(sql`
+    select id, name, state, data ->> 'provider' as provider, output ->> 'kind' as "errorKind"
+    from pgboss.job
+    where data @> '{"source":"dev"}'::jsonb
+      and name in (${sql.join(jobNameSchema.options.map((name) => sql`${name}`), sql`, `)})
+    order by created_on desc, id desc
+    limit 20
+  `);
+  return z.array(recentJobSchema).parse(rows);
+}

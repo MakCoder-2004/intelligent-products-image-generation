@@ -29,12 +29,14 @@
   --color-credits: #4F46E5;
   --color-credits-soft: #EEF0FF;
   --color-credits-tint: #F5F6FF;
+  --color-credits-border: #D6D9F5;
   --color-credits-text: #3730A3;
   --color-credits-text-strong: #26217A;
   --color-codex: #0F766E;
   --color-codex-chart: #0D9488;
   --color-codex-soft: #E3F5F2;
   --color-codex-tint: #F2FAF8;
+  --color-codex-border: #CDE9E4;
   --color-codex-text: #0F5F58;
   --color-codex-text-strong: #0B4A45;
   --color-success: #22A05B;
@@ -116,6 +118,8 @@
   --size-rail: 64px;
   --size-inspector: 340px;
   --size-gutter: 12px;
+  --size-cap-field-width: 110px;
+  --size-cap-field-height: 34px;
   --shadow-panel: 0 1px 2px rgba(22,24,29,0.06);
   --shadow-segment-on: 0 1px 3px rgba(22,24,29,0.12);
   --shadow-hover: 0 10px 24px -12px rgba(22,24,29,0.25);

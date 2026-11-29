@@ -1,0 +1,30 @@
+{
+  "App": {
+    "title": "Showcase Studio"
+  },
+  "Shell": {
+    "navigation": "Main",
+    "home": "Showcase Studio home",
+    "skipToContent": "Skip to content",
+    "noBrand": "No brand selected",
+    "languageCodes": "EN · ع",
+    "switchLanguage": "Switch to Arabic"
+  },
+  "Pages": {
+    "overview": { "title": "Overview", "empty": "No studio activity yet." },
+    "products": { "title": "Products", "empty": "No products uploaded yet." },
+    "batches": { "title": "Batches", "empty": "No batches created yet." },
+    "review": { "title": "Review", "empty": "No images waiting for review." },
+    "references": { "title": "References", "empty": "No references added yet." },
+    "brands": { "title": "Brands", "empty": "No brands added yet." },
+    "categories": { "title": "Categories", "empty": "No categories added yet." },
+    "spend": { "title": "Spend and usage", "empty": "No usage recorded yet." },
+    "settings": { "title": "Settings", "empty": "No settings available yet." }
+  },
+  "DevHealth": {
+    "healthTitle": "Service health",
+    "database": "Postgres",
+    "storage": "MinIO bucket",
+    "status": { "ok": "OK", "error": "Error" }
+  }
+}

@@ -1,0 +1,13 @@
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-body-weight);
+  line-height: var(--type-body-line);
+}
+
+html:lang(ar) body {
+  font-family: var(--font-sans-ar);
+}

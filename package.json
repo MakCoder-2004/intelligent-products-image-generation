@@ -15,7 +15,8 @@
     "verify": "corepack pnpm run lint && corepack pnpm run typecheck && corepack pnpm run test",
     "test:e2e": "playwright test --project=chromium",
     "verify:ui": "playwright test --project=chromium-headed --headed",
-    "seed:demo": "corepack pnpm --filter @ipig/worker run seed:demo"
+    "seed:demo": "corepack pnpm --filter @ipig/worker run seed:demo",
+    "tokens": "node apps/web/scripts/tokens-to-css.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

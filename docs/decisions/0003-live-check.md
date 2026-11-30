@@ -23,9 +23,11 @@ All 10 product analyses, 7 reference recipes and 20 QC responses met the existin
 
 ## Changes and retry
 
-The prompt now directs the model to preserve visible link spacing, openings, charm order and connectors, with room in the frame to see those details. For eligible recolor surfaces, the hex defines the visible base color while retaining natural shading. The rules add a curved-prop shot for anklets, a single-piece wrist shot for bangles, and a hanging prop or bust shot for natural-stone necklaces. These additions let the planner use compatible staging found in the reference recipes.
+The tuned prompt emphasized visible link spacing, openings, charm order and connectors, with room in the frame to see those details. It also emphasized the supplied hex as the visible base color for eligible surfaces while retaining natural shading. The rules add a curved-prop shot for anklets, a single-piece wrist shot for bangles, and a hanging prop or bust shot for natural-stone necklaces. These additions let the planner use compatible staging found in the reference recipes.
 
 The original batch's automatic QC regeneration recovered the hand chain and anklet, bringing that batch to seven passes. The tuned batch retried each of the five first-pass failures once and recovered the hand chain. The bracelet and necklaces still showed link geometry drift, and three tuned outputs missed the brand palette. Both batches were checked in Arabic and English in the Review grid.
+
+The owner preferred the first-generation images. The original prompt remains the app default. The evaluation command's retry phase retains the tuned profile to reproduce the experiment.
 
 The ledger recorded 57 Codex operations: 10 product analyses, 7 recipe extractions, 20 image generations and 20 QC calls. The API cost estimate was $0. ChatGPT subscription usage had no dollar amount in the ledger.
 

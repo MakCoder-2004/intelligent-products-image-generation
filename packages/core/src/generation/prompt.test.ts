@@ -60,6 +60,16 @@ function withRecipe(recipe: Partial<StyleRecipe>): PromptInput["variant"] {
 }
 
 describe("composePrompt", () => {
+  it("keeps the tuned evaluation instructions behind an explicit prompt profile", () => {
+    const standard = composePrompt(input);
+    const tuned = composePrompt(input, "evaluation-tuned");
+    expect(standard).toBe(composePrompt(input, "standard"));
+    for (const instruction of ["substitute a denser link pattern", "material's visible base color"]) {
+      expect(standard).not.toContain(instruction);
+      expect(tuned).toContain(instruction);
+    }
+  });
+
   it("states when no stones are visible and leaves unknown stone details uncertain", () => {
     const empty = composePrompt({ ...input, product: { ...input.product, stones: [] } });
     const unknown = composePrompt({ ...input, product: { ...input.product, stones: undefined } });

@@ -120,11 +120,15 @@ async function main() {
     const planned = new Set(planning?.plans.filter(({ plan }) => plan.variants.length).map(({ product }) => product.id));
     const missing = selected.filter(({ id }) => !planned.has(id));
     if (missing.length) throw new Error(`Confirm categories, targets and compatible references for ${missing.map(({ sku }) => sku).join(", ")}`);
-    const started = await startPlannedBatch(db, boss, run.brandId, batchId, {
-      name: phase === "retry" ? "Codex CLI quality evaluation retry" : "Codex CLI quality evaluation",
-      productIds, variantsPerProduct: 1,
-      primaryProvider: "codex", visionProvider: "codex", fallbackProvider: null,
-    });
+    const started = await startPlannedBatch(
+      db, boss, run.brandId, batchId,
+      {
+        name: phase === "retry" ? "Codex CLI quality evaluation retry" : "Codex CLI quality evaluation",
+        productIds, variantsPerProduct: 1,
+        primaryProvider: "codex", visionProvider: "codex", fallbackProvider: null,
+      },
+      { promptProfile: phase === "retry" ? "evaluation-tuned" : "standard" },
+    );
     if (started.error) throw new Error(`Evaluation batch could not start: ${started.error}`);
     console.info({ brandId: run.brandId, batchId });
     while (true) {

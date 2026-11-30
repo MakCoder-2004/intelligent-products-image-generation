@@ -2,6 +2,7 @@ import { promptInputSchema } from "./types.ts";
 import type { PromptInput } from "./types.ts";
 
 export const generationPromptPrefix = "Jewelry showcase prompt v1";
+export type GenerationPromptProfile = "standard" | "evaluation-tuned";
 
 function detail(label: string, value?: string | number | string[]) {
   const content = Array.isArray(value) ? value.join(", ") : value;
@@ -15,13 +16,14 @@ function cameraDetail(camera: PromptInput["product"]["camera"]) {
     : `${camera.angle} (${camera.elevationDegrees}° elevation)`;
 }
 
-export function composePrompt(input: PromptInput): string {
+export function composePrompt(input: PromptInput, profile: GenerationPromptProfile = "standard"): string {
   const { product, variant, brand, provider } = promptInputSchema.parse(input);
   if (product.targetNeedsConfirmation) {
     throw new Error("Confirm the target jewelry before composing a generation prompt.");
   }
 
   const { recipe } = variant.reference;
+  const tuned = profile === "evaluation-tuned";
   const stoneFacts =
     product.stones?.map((stone, index) => {
       const details = [
@@ -61,12 +63,14 @@ export function composePrompt(input: PromptInput): string {
       : undefined,
     "Use image 1 as the source of truth for the jewelry. Replace the jewelry in image 2 with the exact target piece from image 1. Use image 2 for staging only.",
     "Never change the product's stones, shape, geometry, setting, chain type, metal color or stone colors. Preserve stone count and cut where known, and keep the original metal and material appearance.",
-    "Keep the spacing, openings, and order of visible links and charms, including any open ends or connectors. Leave room in the frame to show those details clearly. Do not fill gaps or substitute a denser link pattern.",
+    tuned
+      ? "Keep the spacing, openings, and order of visible links and charms, including any open ends or connectors. Leave room in the frame to show those details clearly. Do not fill gaps or substitute a denser link pattern."
+      : undefined,
     "Keep skin unchanged. Retain the appearance of existing scene materials. Do not invent fabric or props. Do not add new surfaces.",
     recolorInstructions.length
       ? "Recolor only the listed non-product surfaces already visible in image 2. Keep other surface colors unchanged."
       : "Keep all existing scene colors unchanged.",
-    recolorInstructions.length
+    tuned && recolorInstructions.length
       ? "Use each supplied hex as the material's visible base color. Keep natural highlights and shadows, and avoid a lighting cast that shifts the recolored area toward a different hue."
       : undefined,
     "Generate a 4:5 portrait with no text, no logos, and no extra jewelry. These preservation and scene constraints take priority over recipe and brand directions.",

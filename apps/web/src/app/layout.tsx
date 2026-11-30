@@ -1,4 +1,5 @@
 import { Geist, Geist_Mono, IBM_Plex_Sans_Arabic } from "next/font/google";
+import Script from "next/script";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
@@ -38,6 +39,24 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     >
       <body>
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        {process.env.NODE_ENV === "development" && (
+          <Script id="colorzilla-hydration" strategy="beforeInteractive">{`
+            (() => {
+              const body = document.body;
+              if (!body) return;
+
+              const marker = "cz-shortcut-listen";
+              const clearMarker = () => body.removeAttribute(marker);
+              clearMarker();
+
+              if (document.readyState !== "complete") {
+                const observer = new MutationObserver(clearMarker);
+                observer.observe(body, { attributes: true, attributeFilter: [marker] });
+                window.addEventListener("load", () => observer.disconnect(), { once: true });
+              }
+            })();
+          `}</Script>
+        )}
       </body>
     </html>
   );

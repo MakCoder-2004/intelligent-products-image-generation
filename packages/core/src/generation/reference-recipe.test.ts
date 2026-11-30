@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { composePrompt } from "./prompt.ts";
-import { composeReferenceRecipePrompt, referenceRecipeSchema } from "./reference-recipe.ts";
+import { composeReferenceRecipePrompt, handChainPlacementSceneTag, referenceRecipeSchema } from "./reference-recipe.ts";
 import { referenceSchema } from "./types.ts";
 
 const paper = {
@@ -123,6 +123,11 @@ describe("reference extraction recipes", () => {
     expect(prompt).toContain("use an allowed bodyPlacement label when it is visibly supported");
     expect(prompt).toContain("Keep details about the position and framing in pose and composition");
     expect(composeReferenceRecipePrompt([])).toContain("Return [] for suitableCategories");
+    expect(prompt).not.toContain(handChainPlacementSceneTag);
+    expect(composeReferenceRecipePrompt([{
+      category: "hand-chain",
+      shots: [{ shotType: "Worn on back of hand", allowedBodyPlacements: ["back of hand"] }],
+    }])).toContain(handChainPlacementSceneTag);
     expect(prompt).toContain("fabric and props only when they are visibly present");
     expect(prompt).toContain(
       "Ignore the reference's jewelry, lettering, logos and watermarks as generation requirements",

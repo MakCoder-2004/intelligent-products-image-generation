@@ -1,9 +1,15 @@
 import { isHighRejection } from "../reference-feedback.ts";
+import { handChainPlacementSceneTag } from "./reference-recipe.ts";
 import { plannerInputSchema } from "./types.ts";
 import type { PlannerInput, Reference, VariantPlan, VariantReason } from "./types.ts";
 
 const normalize = (value: string) => value.toLowerCase();
 const HIGH_REJECTION_SCORE_PENALTY = 5;
+const handChainSourcePlacements = new Map([
+  ["on wrist", "wrist"],
+  ["on wrist (stacked)", "wrist"],
+  ["on finger", "finger"],
+]);
 
 function tagSet(values: string[] = []) {
   return new Set(values.map(normalize));
@@ -115,6 +121,15 @@ export function planVariants(input: PlannerInput): VariantPlan {
       const { recipe } = reference;
       const shot = normalize(recipe.shotType);
       let shotRule = categoryShots.get(shot);
+      const sourcePlacement = handChainSourcePlacements.get(shot);
+      const handChainRule =
+        !shotRule && category === "hand-chain" && sourcePlacement &&
+        normalize(recipe.bodyPlacement ?? "") === sourcePlacement &&
+        tagSet(recipe.sceneTags).has(handChainPlacementSceneTag)
+          ? categoryShots.get("worn on back of hand")
+          : undefined;
+      shotRule ??= handChainRule;
+
       // One scene can use different shot labels in different tagged categories.
       if (!shotRule && shot === "hung on prop or bust" && !recipe.bodyPlacement) {
         const curvedShot = "draped over curved prop";
@@ -129,6 +144,7 @@ export function planVariants(input: PlannerInput): VariantPlan {
       if (!shotRule) return [];
 
       const matchedShot = normalize(shotRule.shotType);
+      const bodyPlacement = handChainRule ? "back of hand" : recipe.bodyPlacement;
       const recipeTags = [
         ...(recipe.styleTags ?? []),
         ...(recipe.moodTags ?? []),
@@ -136,7 +152,7 @@ export function planVariants(input: PlannerInput): VariantPlan {
       ];
       if (
         (batchShots && !batchShots.has(matchedShot)) ||
-        !matchesPlacement(recipe.bodyPlacement, shotRule.placements) ||
+        !matchesPlacement(bodyPlacement, shotRule.placements) ||
         recipe.requiredProductTags?.some((tag) => !productTags.has(normalize(tag))) ||
         matchingTags(recipe.excludedProductTags, productTags).length > 0 ||
         matchingTags(recipeTags, brandAvoided).length > 0
@@ -159,6 +175,17 @@ export function planVariants(input: PlannerInput): VariantPlan {
       const brandTags = matchingTags(recipeTags, brandPreferred);
       const camera = cameraFit(product, reference);
       const shotType = matchedShot === shot ? recipe.shotType : shotRule.shotType;
+      const plannedRecipe = matchedShot === shot ? recipe : {
+        ...recipe,
+        shotType,
+        ...(handChainRule && {
+          bodyPlacement,
+          pose: [
+            recipe.pose,
+            "Frame the wrist and fingers of the same hand so the product's original connections across the back of the hand remain visible.",
+          ].filter(Boolean).join(" "),
+        }),
+      };
       const reasons: VariantReason[] = [
         {
           code: "category_match",
@@ -179,7 +206,7 @@ export function planVariants(input: PlannerInput): VariantPlan {
 
       return [
         {
-          reference: matchedShot === shot ? reference : { ...reference, recipe: { ...recipe, shotType } },
+          reference: plannedRecipe === recipe ? reference : { ...reference, recipe: plannedRecipe },
           shot: matchedShot,
           reasons,
           score:

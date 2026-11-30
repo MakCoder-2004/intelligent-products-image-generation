@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planVariants, renderVariantReasons } from "../index.ts";
 import type { PlannerInput, Reference, StyleRecipe, VariantReason } from "../index.ts";
+import { handChainPlacementSceneTag } from "./reference-recipe.ts";
 
 function reference(id: string, shotType: string, recipe: Partial<StyleRecipe> = {}): Reference {
   return {
@@ -198,6 +199,50 @@ describe("planVariants", () => {
       genericShot,
       genericShot,
     ]);
+  });
+
+  it("adapts only tagged wrist or finger shots with a visible hand-chain placement", () => {
+    const visible = (id: string, shotType: string, bodyPlacement: string) => ({
+      ...reference(id, shotType, { bodyPlacement, sceneTags: [handChainPlacementSceneTag] }),
+      categories: ["hand-chain", "ring"],
+    });
+    const wrist = visible("wrist", "On wrist", "wrist");
+    const finger = visible("finger", "On finger", "finger");
+    const flat = { ...reference("flat", "Flat lay"), categories: ["hand-chain"] };
+    const request: PlannerInput = {
+      ...input,
+      product: { ...input.product, confirmedCategory: "hand-chain" },
+      categoryRule: {
+        category: "hand-chain",
+        shots: [
+          { shotType: "Worn on back of hand", allowedBodyPlacements: ["back of hand"] },
+          { shotType: "Flat lay" },
+        ],
+      },
+      references: [
+        wrist, finger, flat,
+        { ...wrist, id: "obscured", recipe: { ...wrist.recipe, sceneTags: [] } },
+        visible("wrong-placement", "On wrist", "ankle"),
+        visible("not-worn", "Held in hand", "wrist"),
+        { ...finger, id: "ring-only", categories: ["ring"] },
+      ],
+    };
+
+    const plan = planVariants(request);
+    expect(plan.variants.map(({ reference }) => reference.id)).toEqual(["finger", "flat", "wrist"]);
+    expect(plan.variants[0]?.reference.recipe).toMatchObject({
+      shotType: "Worn on back of hand",
+      bodyPlacement: "back of hand",
+      pose: expect.stringContaining("original connections"),
+    });
+    expect(plan.variants[0]?.reasons[0]).toMatchObject({ values: { shotType: "Worn on back of hand" } });
+    expect(finger.recipe).toMatchObject({ shotType: "On finger", bodyPlacement: "finger" });
+    expect(planVariants({ ...request, allowedShotTypes: ["Flat lay"] }).variants.map(
+      ({ reference }) => reference.id,
+    )).toEqual(["flat"]);
+    expect(planVariants({
+      ...request, categoryRule: { category: "hand-chain", shots: [{ shotType: "Flat lay" }] },
+    }).variants.map(({ reference }) => reference.id)).toEqual(["flat"]);
   });
 
   it("requires a placement for shots with allowed placements", () => {

@@ -4,6 +4,7 @@ import { createStorage } from "@ipig/db/storage";
 import { listBatchTemplateApplications, listTemplates } from "@ipig/db/template-queries";
 import { ArrowLeft } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
@@ -12,7 +13,9 @@ import { getSelectedBrandId, withDatabase } from "../../../../brand/selection";
 import { ProviderBadge } from "../../../../components/provider-badge";
 import { ShellHeader } from "../../shell-header";
 import shell from "../../shell.module.css";
+import { canOpenOwnerTerminal } from "../owner-terminal";
 import { matchesProviderFilter, parseProviderFilter, providerFilters } from "../provider-filter";
+import { batchGenerationMode } from "../providers";
 import { BatchControls } from "./batch-controls";
 import { BatchTemplateButton } from "./batch-template";
 import styles from "./batch-run.module.css";
@@ -53,6 +56,8 @@ export default async function BatchDetailsPage({ params, searchParams }: Props) 
   if (!run) notFound();
 
   const { batch, variants } = run;
+  const awaitingOwner = run.ownerPresent && batch.status === "paused";
+  const canLaunch = awaitingOwner && batchGenerationMode() === "ownerPresent" && canOpenOwnerTerminal(await headers());
   const active = isBatchActive(batch.status);
   const path = `/batches/${batch.id}`;
   const filter = parseProviderFilter(search.provider);
@@ -104,13 +109,13 @@ export default async function BatchDetailsPage({ params, searchParams }: Props) 
                 </h1>
                 <span className={styles.runStatus} data-state={batch.status} role="status">
                   {active && <span className={styles.dot} aria-hidden />}
-                  {t(`statuses.${batch.status}`)}
+                  {t(awaitingOwner ? "progress.awaitingOwner" : `statuses.${batch.status}`)}
                 </span>
               </div>
             }
             actions={
               <>
-                <BatchControls id={id} status={batch.status} ownerPresent={run.ownerPresent} />
+                <BatchControls id={id} status={batch.status} ownerPresent={run.ownerPresent} canLaunch={canLaunch} />
                 <BatchTemplateButton key={filter} batchId={id} filter={filter} eligible={hasReviewImages}
                   choices={run.templates} applications={run.templateApplications} />
                 {hasReviewImages && <Link className={shell.language} href={`/review?batch=${id}`}>
@@ -120,9 +125,9 @@ export default async function BatchDetailsPage({ params, searchParams }: Props) 
             }
           />
         </div>
-        {run.ownerPresent && batch.status === "paused" && (
+        {awaitingOwner && (
           <div className={styles.ownerCommand}>
-            <p>{t("progress.ownerCommand")}</p>
+            <p>{t(canLaunch ? "progress.ownerLaunchHint" : "progress.ownerCommand")}</p>
             <code dir="ltr">corepack pnpm batch:codex --batch {id}</code>
           </div>
         )}

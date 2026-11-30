@@ -1169,6 +1169,12 @@
     },
     "progress": {
       "ownerCommand": "نفّذ هذا الأمر من مجلد مشروع الاستوديو. أكّد الدفعة في الطرفية وأبقها مفتوحة أثناء التوليد.",
+      "awaitingOwner": "بانتظار التأكيد",
+      "runOwnerBatch": "تشغيل الدفعة",
+      "ownerLaunchHint": "اختر تشغيل الدفعة لفتح PowerShell، ثم اكتب RUN للبدء. يمكنك أيضًا تنفيذ الأمر أدناه من مجلد مشروع الاستوديو.",
+      "ownerTerminalOpened": "فُتح PowerShell. اكتب RUN فيه لبدء الدفعة.",
+      "ownerTerminalUnavailable": "يتعذّر فتح الطرفية لهذه الدفعة من هنا. إذا كانت الدفعة بانتظار التأكيد، استخدم الأمر أدناه.",
+      "ownerTerminalFailed": "تعذّر فتح PowerShell. نفّذ الأمر أدناه من مجلد مشروع الاستوديو.",
       "title": "التقدّم",
       "percentComplete": "اكتمل {percent, number}٪",
       "settled": "صور انتهت معالجتها",

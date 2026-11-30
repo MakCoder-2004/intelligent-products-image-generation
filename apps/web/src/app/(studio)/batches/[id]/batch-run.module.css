@@ -80,6 +80,16 @@
   cursor: pointer;
 }
 
+.control[data-variant="primary"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.control[data-variant="primary"]:hover {
+  background: var(--color-accent-hover);
+}
+
 .control[data-variant="danger"] {
   border-color: var(--color-danger-border);
   color: var(--color-danger-text);
@@ -89,7 +99,8 @@
   background: var(--color-fill-muted);
 }
 
-.control:disabled {
+.control:disabled,
+.control[data-variant="primary"]:disabled {
   background: var(--color-fill-muted);
   color: var(--color-ink-disabled);
   cursor: wait;
@@ -110,6 +121,11 @@
 .ownerCommand code {
   overflow-wrap: anywhere;
   text-align: start;
+}
+
+.controlStatus {
+  margin: 0;
+  color: var(--color-ink-muted);
 }
 
 .controlError {

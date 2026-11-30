@@ -68,7 +68,6 @@ async function connect(url: URL, purpose: Purpose, signal: AbortSignal) {
         agent: false,
         signal,
         family: selected.family,
-        autoSelectFamily: false,
         // Preserve the hostname for Host and TLS certificate checks. Connect only to the validated address.
         lookup: (_host, _options, callback) => callback(null, selected.address, selected.family),
         headers: {

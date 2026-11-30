@@ -76,7 +76,10 @@ const genericFonts = new Set([
 
 function readFamily(value: string) {
   const name = cleanText(value.split(",")[0].replace(/^["']|["']$/g, ""), 80);
-  return name && !genericFonts.has(name.toLowerCase()) && /^[\p{L}\p{N} _-]+$/u.test(name)
+  return name &&
+    !genericFonts.has(name.toLowerCase()) &&
+    !/font[ -]?awesome|icons?|icomoon|dashicons|dingbats/i.test(name) &&
+    /^[\p{L}\p{N} _-]+$/u.test(name)
     ? name
     : undefined;
 }

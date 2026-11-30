@@ -129,7 +129,7 @@ The standard presets supply starting names and shot rules when approved from a s
 | خاتم | Ring | On finger (hand pose), held between fingers, on plinth / ring box, macro on surface |
 | خلخال | Anklet | On ankle (sand, stone step, water edge), flat lay on fabric, draped on prop, draped over curved prop |
 | انسيال | Chain bracelet | On wrist, draped over curved prop, flat lay |
-| Hand Chain | Hand chain | Worn on back of hand (fingers spread), flat lay |
+| Hand Chain | Hand chain | Worn on back of hand (fingers spread), flat lay. Tagged wrist or finger poses can be adapted when the same hand, wrist, and finger are visibly clear for the connection. |
 | اسوره | Bangle | On wrist, on wrist (stacked), standing on plinth, on fabric |
 | سلسله | Necklace / chain | On neck / collarbone, hung on prop or bust, held in hand, on draped fabric |
 | سلسله احجار طبيعيه | Natural-stone necklace | On neck, natural props (raw stones, wood, botanicals), hung on prop or bust, flat lay |

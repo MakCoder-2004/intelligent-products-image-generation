@@ -18,7 +18,8 @@
     "./review-input": "./src/review-input.ts",
     "./export-queries": "./src/export-queries.ts",
     "./spend-queries": "./src/spend-queries.ts",
-    "./feedback-queries": "./src/feedback-queries.ts"
+    "./feedback-queries": "./src/feedback-queries.ts",
+    "./template-queries": "./src/template-queries.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.750.0",

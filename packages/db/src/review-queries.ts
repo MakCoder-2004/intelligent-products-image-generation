@@ -192,7 +192,7 @@ export async function getReviewQueue(db: Database, brandId: string, filters: Rev
   return {
     counts,
     active,
-    items: visible.flatMap(({ generationInput, batchStatus, productId, referenceId, action, qc, ...row }) => {
+    items: visible.flatMap(({ generationInput, productId, referenceId, action, qc, ...row }) => {
       if (!row.output) return [];
       const entries = historyByVariant.get(row.id) ?? [];
       const selected = entries.find(({ id }) => id === row.attemptId);
@@ -203,7 +203,7 @@ export async function getReviewQueue(db: Database, brandId: string, filters: Rev
         output: row.output,
         state: reviewState(action),
         qc: currentQuality,
-        canRegenerate: !!generationInput && batchStatus !== "paused" && batchStatus !== "canceled",
+        canRegenerate: !!generationInput && row.batchStatus !== "paused" && row.batchStatus !== "canceled",
         differentReference: !!planAlternate?.({ productId, referenceId, generationInput }),
         refusal: generationInput?.regeneration?.refusal,
         provenance: {

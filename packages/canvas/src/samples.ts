@@ -1,6 +1,7 @@
 import { lightEffectLayer } from "./effects.ts";
 import { canvasFormats, resizeCanvas } from "./formats.ts";
 import { effectBlendModeSchema, lightEffectSchema, migrateDocument, neutralAdjustments, type CanvasDocument, type ImageAdjustments } from "./schema.ts";
+import { createTemplate, fillTemplate } from "./templates.ts";
 
 // A small synthetic RGB image with no color profile, shared verbatim by the two renderers.
 export const sampleSourcePng =
@@ -221,6 +222,19 @@ const anchored = migrateDocument({
   ],
 });
 
+export const templateSample = fillTemplate(createTemplate(migrateDocument({
+  ...fixture,
+  size: canvasFormats[0],
+  layers: originalSamples["arabic-text"].layers.map((layer, index) => ({
+    ...layer, y: index === 0 ? 0.16 : 0.82, fontFamily: "Tajawal",
+  })),
+}), {
+  "1080x1350": [
+    { layerId: "ar", field: "productName", locale: "ar" },
+    { layerId: "mixed", field: "productName", locale: "en" },
+  ],
+}), fixture.baseImage.key, { nameAr: "خاتم ذهبي", nameEn: "Gold ring" });
+
 export const canvasSamples: Record<string, CanvasDocument> = {
   ...originalSamples,
   ...filters,
@@ -236,4 +250,5 @@ export const canvasSamples: Record<string, CanvasDocument> = {
   "light-effects": migrateDocument({ ...fixture, layers: effectLayers }),
   "square-reflow": resizeCanvas(anchored, canvasFormats[1], "color", fixture.background),
   "story-reflow": resizeCanvas(anchored, canvasFormats[2], "blur", fixture.background),
+  "template-full-resolution": templateSample,
 };

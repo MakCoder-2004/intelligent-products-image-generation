@@ -7,6 +7,7 @@ import {
   neutralAdjustments,
   type CanvasDocument,
   type CanvasLayer,
+  type CanvasSnapshot,
   type ImageAdjustments,
 } from "./schema.ts";
 import { makeText } from "./text.ts";
@@ -122,18 +123,19 @@ function makeLayerContent(
   width: number,
   height: number,
   fontScale: number,
-  images: SceneImages,
+  images?: SceneImages,
 ) {
   const config = { width, height, globalCompositeOperation: item.blendMode };
   switch (item.type) {
     case "image":
     case "logo":
     case "sticker": {
+      if (!images) return new Konva.Rect(config);
       const image = images.get(item.key);
       return image && new Konva.Image({ ...config, image: image.source });
     }
     case "text":
-      return makeText(item, width, height, fontScale);
+      return makeText(item, width, height, fontScale, !images);
     case "shape": {
       const paint = {
         fill: item.color,
@@ -171,7 +173,7 @@ function makeLayerContent(
         ...paint,
         cornerRadius: Math.min(width / 2, height / 2, item.radius * fontScale),
       });
-      const placeholder = item.placeholderKey && images.get(item.placeholderKey);
+      const placeholder = item.placeholderKey && images?.get(item.placeholderKey);
       if (item.shape !== "frame" || !placeholder) return rect;
       const frame = new Konva.Group();
       frame.add(
@@ -194,8 +196,9 @@ function makeLayerContent(
 // Both runtimes attach this group to a single Konva layer so blend modes see the base image.
 export function buildScene(document: CanvasDocument, images: SceneImages) {
   const { width, height } = document.size;
-  const artboard = new Konva.Group({ clipX: 0, clipY: 0, clipWidth: width, clipHeight: height });
-  const layers = new Map<string, Konva.Group>();
+  const artboard = new Konva.Group({
+    name: "canvas-artboard", clipX: 0, clipY: 0, clipWidth: width, clipHeight: height,
+  });
   artboard.add(new Konva.Rect({ width, height, fill: document.background, listening: false }));
   const base = images.get(document.baseImage.key);
   if (base) {
@@ -203,9 +206,18 @@ export function buildScene(document: CanvasDocument, images: SceneImages) {
     artboard.add(makeBaseImage(document, base));
   }
 
+  return { artboard, layers: addLayerNodes(document, artboard, images) };
+}
+
+function addLayerNodes(
+  { size: { width, height }, layers: items }: CanvasSnapshot,
+  artboard: Konva.Group,
+  images?: SceneImages,
+) {
+  const layers = new Map<string, Konva.Group>();
   function addLayers(items: readonly CanvasLayer[], parent: Konva.Group) {
     for (const item of items) {
-      if (isHidden(item)) continue;
+      if (isHidden(item) || (!images && (item.type === "effect" || item.opacity === 0))) continue;
       const node = new Konva.Group({
         x: item.x * width,
         y: item.y * height,
@@ -232,6 +244,19 @@ export function buildScene(document: CanvasDocument, images: SceneImages) {
       layers.set(item.id, node);
     }
   }
-  addLayers(document.layers, artboard);
-  return { artboard, layers };
+  addLayers(items, artboard);
+  return layers;
+}
+
+export function renderedLayerBounds(snapshot: CanvasSnapshot) {
+  const artboard = new Konva.Group();
+  const nodes = addLayerNodes(snapshot, artboard);
+  try {
+    return new Map([...nodes].map(([id, node]) => [
+      id,
+      node.getClientRect({ relativeTo: artboard, _forDrawing: true }),
+    ]));
+  } finally {
+    artboard.destroy();
+  }
 }

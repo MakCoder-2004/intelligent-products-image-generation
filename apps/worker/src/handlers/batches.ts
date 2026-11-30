@@ -696,15 +696,20 @@ export async function handleBatchJob(
   payload: BatchJobPayload,
   job: Job,
 ) {
-  if ((services.environment.PROVIDER_MODE ?? "fake") !== "fake") {
-    throw new BillingError("Batch providers are available in fake mode for this workflow");
-  }
+  assertBatchProvidersAuthorized(services.environment);
   try {
     return await (name === "generate-variant"
       ? generateVariant(services, payload, job)
       : qcVariant(services, payload, job));
   } catch (error) {
     if (!(error instanceof BatchSpendBlocked)) throw error;
+  }
+}
+
+export function assertBatchProvidersAuthorized(environment: NodeJS.ProcessEnv) {
+  // Batch jobs carry no live owner authorization. ADR 0002 also bars unattended Codex.
+  if ((environment.PROVIDER_MODE ?? "fake") !== "fake") {
+    throw new BillingError("Batch providers are available in fake mode for this workflow");
   }
 }
 

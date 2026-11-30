@@ -9,6 +9,7 @@ import sharp from "sharp";
 import { z } from "zod";
 import { providerContract } from "./contract.ts";
 import { createFakeProvider } from "./fake.ts";
+import { locateProduct } from "./locate-product.ts";
 import { InvalidOutput, QuotaExceeded, RateLimited, type ProviderImage } from "./types.ts";
 
 const inputImage: ProviderImage = {
@@ -46,6 +47,16 @@ for (const provider of ["openai", "codex"] as const) {
 }
 
 describe("fake provider scenarios", () => {
+  it("validates the deterministic product location and fixture override", async () => {
+    const context = { idempotencyKey: "locate-product:1", attempt: 1 };
+    const box = { x: 0.1, y: 0.2, width: 0.3, height: 0.4 };
+    await expect(locateProduct(createFakeProvider(settings), inputImage, context)).resolves.toEqual({
+      x: 0.3, y: 0.3, width: 0.4, height: 0.4,
+    });
+    await expect(locateProduct(createFakeProvider(settings, "ok", undefined, box), inputImage, context)).resolves.toEqual(box);
+    const outside = createFakeProvider(settings, "ok", undefined, { ...box, width: 0.95 });
+    await expect(locateProduct(outside, inputImage, context)).rejects.toBeInstanceOf(InvalidOutput);
+  });
   it("tints the transparent mask region and preserves pixels outside it", async () => {
     const size = { width: 2, height: 1 };
     const original = Buffer.from([140, 110, 90, 140, 110, 90]);

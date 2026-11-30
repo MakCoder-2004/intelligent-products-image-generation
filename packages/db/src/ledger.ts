@@ -9,6 +9,7 @@ type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type LedgerRead = Pick<Database, "select">;
 type SpendEntry = typeof spendLedger.$inferSelect;
 const imageJobSchema = z.object({ image_job_id: z.uuid().optional() });
+const undispatchedJobSchema = z.strictObject({ image_job_id: z.uuid() });
 const dispatchStateSchema = imageJobSchema.extend({
   dispatched: z.literal(true),
   replayable: z.literal(false).optional(),
@@ -19,9 +20,13 @@ const qcReservationSchema = z.strictObject({
   image_job_id: z.uuid(),
   qc_held: z.literal(true).optional(),
 });
-const batchBlockedSchema = z.object({ batch_blocked: z.literal(true) });
+const batchBlockedSchema = z.strictObject({ batch_blocked: z.literal(true) });
 type BatchStatus = typeof batches.$inferSelect.status;
 export type BatchSpendGuard = (tx: Transaction, status: BatchStatus) => Promise<boolean>;
+
+export function batchAllowsSpend(status: BatchStatus) {
+  return status !== "paused" && status !== "canceled";
+}
 
 async function lockSpendBatch(tx: Transaction, id: string | null | undefined) {
   if (!id) return;
@@ -48,10 +53,11 @@ async function batchSpendBlocked(
   guard: BatchSpendGuard | undefined,
 ) {
   if (batchBlockedSchema.safeParse(entry?.outcome).success) return true;
-  if (status === undefined || (entry && !isPendingSpend(entry))) return false;
-  const allowed = guard ? await guard(tx, status) : status !== "paused" && status !== "canceled";
+  if (status === undefined || (entry && !isPendingSpend(entry) && entry.operation !== "locate-product"))
+    return false;
+  const allowed = guard ? await guard(tx, status) : batchAllowsSpend(status);
   if (allowed) return false;
-  if (entry) {
+  if (entry && isPendingSpend(entry)) {
     await tx
       .update(spendLedger)
       .set({ status: "released", outcome: { batch_blocked: true } })
@@ -217,16 +223,34 @@ export async function reserveSpend(db: Database, input: SpendCall, guard?: Batch
         throw new Error("A spend key was reused for a different call");
       }
     }
-    if (await batchSpendBlocked(tx, batchStatus, existing, guard)) return "batch_blocked";
-    if (existing) return existing;
+    // Product location keys outlive individual jobs. The caller holds the image lock.
+    // Only reclaim rows without a dispatch checkpoint or a provider outcome.
+    const reclaim =
+      existing?.operation === "locate-product" &&
+      existing.status === "released" &&
+      (existing.outcome === null ||
+        undispatchedJobSchema.safeParse(existing.outcome).success ||
+        batchBlockedSchema.safeParse(existing.outcome).success);
+    if (await batchSpendBlocked(tx, batchStatus, reclaim ? undefined : existing, guard))
+      return "batch_blocked";
+    if (existing && !reclaim) return existing;
 
     const setting = await getProviderSetting(tx, call.provider);
     if (setting?.enabled === false) return "disabled";
     if (!(await canSpend(tx, call.provider, call.estimatedCostUsd))) return "cap";
 
+    const outcome = imageJobId ? { image_job_id: imageJobId } : null;
+    if (existing) {
+      const [row] = await tx
+        .update(spendLedger)
+        .set({ ...call, outcome, status: "reserved", updatedAt: new Date() })
+        .where(eq(spendLedger.id, existing.id))
+        .returning();
+      return row;
+    }
     const [row] = await tx
       .insert(spendLedger)
-      .values({ ...call, idempotencyKey, outcome: imageJobId ? { image_job_id: imageJobId } : null })
+      .values({ ...call, idempotencyKey, outcome })
       .returning();
     return row;
   });
@@ -248,7 +272,7 @@ export async function dispatchSpend(
     guard,
   }: { replayable?: boolean; signal?: AbortSignal; qc?: SpendCall; guard?: BatchSpendGuard } = {},
 ) {
-  if (!isPendingSpend(reservation)) return;
+  if (!isPendingSpend(reservation) && reservation.operation !== "locate-product") return;
   return db.transaction(async (tx) => {
     const batchStatus = await lockSpendBatch(tx, reservation.batchId);
     const providers = new Set([reservation.provider, ...(qc ? [qc.provider] : [])]);

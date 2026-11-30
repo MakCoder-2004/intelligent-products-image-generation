@@ -172,6 +172,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
           brandId={brandId}
           productId={product.id}
           initialSku={product.sku}
+          initialNamesAndPrice={{ nameAr: product.nameAr, nameEn: product.nameEn, price: product.price }}
           initialAttributes={
             completed?.editedAttributes ?? (targetOptions ? undefined : analysis?.attributes)
           }

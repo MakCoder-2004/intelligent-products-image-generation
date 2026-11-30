@@ -10,11 +10,13 @@ import {
 import {
   dispatchSpend,
   getProviderBudget,
+  releaseJobReservations,
   reserveSpend,
   setProviderBudgetCap,
   spendKey,
 } from "@ipig/db/ledger";
 import { runMigrations } from "@ipig/db/migrations";
+import { BillingError, withSpend } from "@ipig/providers";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { expect, test, vi } from "vitest";
@@ -232,6 +234,34 @@ test("recovers dispatched jobs, reconciles terminal holds and enforces caps acro
       } finally {
         fetch.mockRestore();
       }
+
+      // Product-location keys survive a failed application. Only a reservation
+      // released before dispatch may be used by the next application's job.
+      const location = {
+        jobId: randomUUID(),
+        imageJobId: randomUUID(),
+        attempt: 1,
+        provider: "openai" as const,
+        operation: "locate-product",
+        model: "fake-openai-vision",
+        estimatedCostUsd: "0.01",
+      };
+      await expect(withSpend(db, {
+        ...location,
+        prepare: async () => { throw new Error("Storage unavailable"); },
+      })).rejects.toThrow("Storage unavailable");
+      await releaseJobReservations(db, location.imageJobId);
+      expect(await entry(location.jobId)).toMatchObject({ status: "released" });
+      const execute = vi.fn(async () => { throw new BillingError("Provider refused"); });
+      for (let application = 0; application < 2; application++) {
+        await expect(withSpend(db, { ...location, imageJobId: randomUUID(), execute }))
+          .rejects.toThrow("Provider refused");
+      }
+      expect(execute).toHaveBeenCalledTimes(1);
+      expect(await entry(location.jobId)).toMatchObject({
+        status: "released",
+        outcome: { ok: false, kind: "BillingError" },
+      });
     } finally {
       try {
         await boss.stop({ graceful: false });

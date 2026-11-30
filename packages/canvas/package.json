@@ -13,7 +13,8 @@
     "./font-node": "./src/font-node.ts",
     "./formats": "./src/formats.ts",
     "./effects": "./src/effects.ts",
-    "./ai-edit": "./src/ai-edit.ts"
+    "./ai-edit": "./src/ai-edit.ts",
+    "./templates": "./src/templates.ts"
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.1.1",

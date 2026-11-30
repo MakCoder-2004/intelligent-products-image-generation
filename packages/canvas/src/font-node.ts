@@ -150,7 +150,7 @@ function prepareFace(alias: string, weight: string, read: () => Promise<Buffer>)
 }
 
 export async function registerDocumentFonts(
-  document: CanvasDocument,
+  document: Pick<CanvasDocument, "layers">,
   resolveFont: (key: string) => Promise<Buffer>,
 ) {
   const { faces, keys } = documentFonts(document);

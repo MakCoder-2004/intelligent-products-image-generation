@@ -7,10 +7,11 @@ import {
   type CanvasDocument,
 } from "@ipig/canvas/schema";
 import { canvasEditStatusSchema, canvasProvenanceSchema, storedCanvasEditSchema, type CanvasEditStatus, type CanvasProvenance, type StoredCanvasEdit } from "@ipig/canvas/ai-edit";
-import { availableFormats } from "@ipig/canvas/formats";
-import { qcResultSchema, type QcResult } from "@ipig/core";
+import { availableFormats, canvasSnapshot } from "@ipig/canvas/formats";
+import { qcResultSchema, type ExportDesign, type QcResult } from "@ipig/core";
 import { and, count, desc, eq, max, ne, sql } from "drizzle-orm";
 import { fromDrizzle } from "pg-boss";
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import type { Database } from "./index.ts";
 import { enqueueJob, type createBoss } from "./jobs.ts";
@@ -114,6 +115,17 @@ export async function getCanvasDesign(db: Database, id: string) {
     )
     .where(eq(canvasDesigns.id, id));
   return row && { ...row.design, document: migrateDocument(row.document) };
+}
+
+export function canvasExportDesign(design: NonNullable<Awaited<ReturnType<typeof getCanvasDesign>>>): ExportDesign {
+  const original = canvasSnapshot(migrateDocument(design.baseDocument));
+  return {
+    id: design.id,
+    revision: design.revision,
+    editedFormats: availableFormats(design.document)
+      .filter((snapshot) => !isDeepStrictEqual(snapshot, original))
+      .map(({ size }) => size),
+  };
 }
 
 export async function getCanvasProvenance(db: Database, attemptId: string) {
@@ -270,7 +282,7 @@ export function updateCanvasDesign(db: Database, designId: string, input: Canvas
   });
 }
 
-async function nextCanvasVersion(db: Pick<Database, "select">, designId: string) {
+export async function nextCanvasVersion(db: Pick<Database, "select">, designId: string) {
   const [row] = await db.select({ version: max(designVersions.number) }).from(designVersions)
     .where(eq(designVersions.designId, designId));
   return (row.version ?? 0) + 1;

@@ -1,11 +1,40 @@
 import "konva/napi-backend";
 import Konva from "konva";
+import sharp from "sharp";
 import { loadNodeImage, registerDocumentFonts } from "./font-node.ts";
 import { rasterizeSceneImage } from "./image.ts";
 import { buildScene, loadSceneImages } from "./render.ts";
-import { migrateDocument } from "./schema.ts";
+import { canvasFormatId, migrateDocument, type CanvasDocument } from "./schema.ts";
+import { availableFormats } from "./formats.ts";
+import { positionTemplate, type TemplateImage } from "./templates.ts";
 
 export { registerFont } from "./font-node.ts";
+
+export async function positionTemplateForRender(
+  document: CanvasDocument,
+  image: TemplateImage,
+  resolveFont: (key: string) => Promise<Buffer>,
+) {
+  for (const snapshot of availableFormats(document)) {
+    await registerDocumentFonts(snapshot, resolveFont);
+  }
+  return positionTemplate(document, image);
+}
+
+export async function flattenCanvas(
+  input: unknown,
+  format: string,
+  encoding: "png" | "jpeg",
+  resolveImage: (key: string) => Promise<Buffer>,
+  resolveFont?: (key: string) => Promise<Buffer>,
+) {
+  const document = migrateDocument(input);
+  const snapshot = availableFormats(document).find(({ size }) => canvasFormatId(size) === format);
+  if (!snapshot) return;
+  const png = await renderPng({ ...snapshot, version: document.version }, resolveImage, resolveFont);
+  return encoding === "png" ? png :
+    sharp(png).jpeg({ quality: 95, chromaSubsampling: "4:4:4" }).toBuffer();
+}
 
 export async function renderPng(
   input: unknown,

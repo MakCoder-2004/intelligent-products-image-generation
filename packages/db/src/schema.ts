@@ -28,6 +28,7 @@ import type { StoredImage, StoredObject } from "./storage.ts";
 import type { StoredCanvasEdit } from "@ipig/canvas/ai-edit";
 import type { CanvasDocument } from "@ipig/canvas/schema";
 import type { QcResult } from "@ipig/core";
+import type { TemplateDocument } from "@ipig/canvas/templates";
 
 export const provider = pgEnum("provider", ["openai", "codex"]);
 export const extractionStatus = pgEnum("extraction_status", [
@@ -174,6 +175,9 @@ export const products = pgTable(
       .notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    nameAr: text("name_ar"),
+    nameEn: text("name_en"),
+    price: numeric("price", { precision: 14, scale: 6 }),
   },
   (table) => [unique().on(table.brandId, table.sku), unique().on(table.brandId, table.id)],
 );
@@ -414,6 +418,7 @@ export const designTemplates = pgTable(
       .default([]).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    previewKey: text("preview_key"),
   },
   (table) => [unique().on(table.brandId, table.name)],
 );
@@ -488,3 +493,42 @@ export const exports = pgTable("exports", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (table) => [index().on(table.brandId, table.createdAt)]);
+
+export const productLocations = pgTable("product_locations", {
+  attemptId: uuid("attempt_id").primaryKey().references(() => attempts.id, { onDelete: "cascade" }),
+  box: jsonb("box").$type<{ x: number; y: number; width: number; height: number }>().notNull(),
+  createdAt: createdAt(),
+});
+
+export const templateApplications = pgTable("template_applications", {
+  id: id(),
+  templateId: uuid("template_id").references(() => designTemplates.id, { onDelete: "set null" }),
+  templateName: text("template_name").notNull(),
+  document: jsonb("document").$type<TemplateDocument>().notNull(),
+  brandId: uuid("brand_id").notNull().references(() => brands.id),
+  scope: jsonb("scope").notNull(),
+  status: text("status", { enum: ["running", "completed", "undone"] }).default("running").notNull(),
+  total: integer("total").notNull(),
+  done: integer("done").default(0).notNull(),
+  failed: integer("failed").default(0).notNull(),
+  undoneAt: timestamp("undone_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (table) => [index().on(table.brandId, table.createdAt)]);
+
+export const templateApplicationItems = pgTable("template_application_items", {
+  id: id(),
+  applicationId: uuid("application_id").notNull().references(() => templateApplications.id, { onDelete: "cascade" }),
+  variantId: uuid("variant_id").references(() => variants.id, { onDelete: "set null" }),
+  attemptId: uuid("attempt_id").references(() => attempts.id, { onDelete: "set null" }),
+  sourceKey: text("source_key").notNull(),
+  thumbnailKey: text("thumbnail_key"),
+  designId: uuid("design_id").references(() => canvasDesigns.id, { onDelete: "set null" }),
+  expectedRevision: uuid("expected_revision"),
+  previousVersion: integer("previous_version"),
+  appliedVersion: integer("applied_version"),
+  createdDesign: boolean("created_design").default(false).notNull(),
+  status: text("status", { enum: ["queued", "applied", "failed", "undone", "kept"] }).default("queued").notNull(),
+}, (table) => [
+  unique().on(table.applicationId, table.variantId),
+  unique().on(table.applicationId, table.sourceKey),
+]);

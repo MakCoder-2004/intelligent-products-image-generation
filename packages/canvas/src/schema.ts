@@ -199,6 +199,9 @@ const canvasSnapshotSchema = z.strictObject({
 });
 
 export type CanvasSnapshot = z.infer<typeof canvasSnapshotSchema>;
+export const canvasTemplateSnapshotSchema = z.custom(validTree, "Invalid canvas layer tree").pipe(
+  canvasSnapshotSchema.extend({ baseImage: canvasSnapshotSchema.shape.baseImage.omit({ key: true }) }),
+);
 const snapshotSchema = z.custom(validTree, "Invalid canvas layer tree").pipe(canvasSnapshotSchema);
 export const canvasDocumentSchema = z.custom(validTree, "Invalid canvas layer tree").pipe(
   canvasSnapshotSchema.extend({

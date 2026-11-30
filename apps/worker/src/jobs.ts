@@ -8,11 +8,13 @@ import {
   jobPayloadSchemas,
   jobRetryLimit,
   terminalJobQueue,
+  templateJobPayloadSchema,
   workerJobNameSchema,
   type createBoss,
   type JobName,
 } from "@ipig/db/jobs";
 import { failCanvasEdit } from "@ipig/db/canvas-queries";
+import { failTemplateItem } from "@ipig/db/template-queries";
 import { latestJobSpend, reconcileReservations, releaseJobReservations } from "@ipig/db/ledger";
 import { failProductAnalysis } from "@ipig/db/product-queries";
 import {
@@ -34,6 +36,7 @@ import { finishFailedBatchJob, handleBatchJob } from "./handlers/batches.ts";
 import { handleCanvasEdit } from "./handlers/canvas-edits.ts";
 import { analyzeProduct } from "./handlers/products.ts";
 import { extractReferenceRecipe, finishFailedReferenceJob } from "./handlers/references.ts";
+import { handleTemplate } from "./handlers/templates.ts";
 
 const fixtureImages: ProviderImage[] = [
   {
@@ -87,6 +90,10 @@ export function createJobHandler(
       const { exportId } = exportZipJobPayloadSchema.parse(job.data);
       const { buildExportZip } = await import("./export/zip.ts");
       return buildExportZip(db, exportId, environment, job.signal);
+    }
+    if (name === "apply-template") {
+      const { applicationId } = templateJobPayloadSchema.parse(job.data);
+      return handleTemplate({ db, registry, environment }, applicationId, job);
     }
     if (name === "canvas-ai-edit") {
       const payload = canvasEditJobPayloadSchema.parse(job.data);
@@ -203,6 +210,10 @@ export async function registerJobWorkers(
         await finishFailedExport(db, payload.data.exportId, environment);
       }
     }
+    if (job.sourceName === "apply-template") {
+      const payload = templateJobPayloadSchema.safeParse(job.data);
+      if (payload.success) await failTemplateItem(db, payload.data.applicationId, job.sourceId);
+    }
   });
   await Promise.all(
     workerJobNameSchema.options.map((name) =>
@@ -212,7 +223,7 @@ export async function registerJobWorkers(
           localConcurrency: jobConcurrency[name],
           perJobResults: true,
           ...(name === "generate-variant" && { groupConcurrency: 1 }),
-          ...(name === "analyze-product" && { batchSize: 4, burstWhenBatchFull: true }),
+          ...((name === "analyze-product" || name === "apply-template") && { batchSize: 4, burstWhenBatchFull: true }),
         },
         async (jobs: WorkJob[]) => {
           const results = [];

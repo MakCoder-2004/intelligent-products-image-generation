@@ -13,7 +13,7 @@ export const jobNameSchema = z.enum([
   "generate-variant",
   "qc-variant",
 ]);
-export const workerJobNameSchema = z.enum([...jobNameSchema.options, "canvas-ai-edit", "export-zip"]);
+export const workerJobNameSchema = z.enum([...jobNameSchema.options, "canvas-ai-edit", "export-zip", "apply-template"]);
 export type JobName = z.infer<typeof workerJobNameSchema>;
 
 const fakeJobPayloadSchema = z.object({
@@ -38,6 +38,10 @@ export const canvasEditJobPayloadSchema = z.strictObject({
   designId: z.uuid(),
 });
 export const exportZipJobPayloadSchema = z.strictObject({ exportId: z.uuid() });
+export const templateJobPayloadSchema = z.strictObject({
+  source: z.literal("template"),
+  applicationId: z.uuid(),
+});
 export const jobPayloadSchemas = {
   "extract-recipe": z.union([fakeJobPayloadSchema, referenceJobPayloadSchema]),
   "suggest-category": fakeJobPayloadSchema,
@@ -46,6 +50,7 @@ export const jobPayloadSchemas = {
   "qc-variant": z.union([batchJobPayloadSchema, fakeJobPayloadSchema]),
   "canvas-ai-edit": canvasEditJobPayloadSchema,
   "export-zip": exportZipJobPayloadSchema,
+  "apply-template": templateJobPayloadSchema,
 } satisfies Record<JobName, z.ZodType>;
 
 export const jobConcurrency = {
@@ -56,6 +61,7 @@ export const jobConcurrency = {
   "qc-variant": 2,
   "canvas-ai-edit": 1,
   "export-zip": 1,
+  "apply-template": 2,
 } satisfies Record<JobName, number>;
 
 export const jobRetryLimit = 5;

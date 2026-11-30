@@ -596,6 +596,40 @@ div.layer:hover:not(:disabled) {
   inline-size: 100%;
 }
 
+.templateGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.templateCard {
+  display: grid;
+  gap: var(--space-4);
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: var(--space-4);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.templateCard :is(img, span) {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: var(--radius-segment);
+  background: var(--color-fill-muted);
+}
+.templateGrid bdi,
+.templateGrid summary {
+  overflow-wrap: anywhere;
+}
+
 .editor select {
   font: inherit;
   color: inherit;

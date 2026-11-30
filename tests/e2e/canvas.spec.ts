@@ -7,9 +7,12 @@ import english from "../../apps/web/messages/en.json" with { type: "json" };
 import { readBundledFont } from "../../packages/canvas/src/font-node.ts";
 import { customFontAlias } from "../../packages/canvas/src/fonts.ts";
 import { sampleFontFile, sampleSourcePng } from "../../packages/canvas/src/samples";
+import { pngDifference } from "../../packages/canvas/visual/pixels.ts";
+import { createJobHandler } from "../../apps/worker/src/jobs.ts";
 import { envSchema } from "../../packages/core/src/index.ts";
 import { createDatabase, createDatabaseClient, getBrand } from "../../packages/db/src/index.ts";
-import { createStorage } from "../../packages/db/src/storage.ts";
+import { createBoss, createJobQueues, openJobDatabase } from "../../packages/db/src/jobs.ts";
+import { createStorage, objectKey } from "../../packages/db/src/storage.ts";
 
 const ar = messages.Canvas;
 const en = english.Canvas;
@@ -239,4 +242,169 @@ test("keeps a saved adjustment and accepts the next edit after reload", async ({
   await expect(conflict).toHaveCount(0);
   await saveExposure("-2");
   await expect(conflict).toHaveCount(0);
+});
+
+test("applies an Arabic/English brand template, preserves approval, and undoes a filtered bulk apply", async ({
+  page, arabicBrand,
+}) => {
+  test.setTimeout(120_000);
+  const databaseUrl = envSchema.shape.DATABASE_URL.parse(process.env.DATABASE_URL);
+  const client = createDatabaseClient(databaseUrl);
+  const { db, close } = openJobDatabase(databaseUrl);
+  const boss = createBoss(databaseUrl, { consumer: false });
+  const storage = createStorage(arabicBrand);
+  const batch = randomUUID();
+  const variant = randomUUID();
+  const attempt = randomUUID();
+  const product = randomUUID();
+  const reference = randomUUID();
+  const source = objectKey(arabicBrand, "variants", attempt, "original.png");
+  const bytes = Buffer.from(sampleSourcePng, "base64");
+  const arName = "خاتم ذهبي";
+  const enName = "Gold ring";
+  const arTemplates = messages.Templates;
+  const enTemplates = english.Templates;
+  let started = false;
+  let connected = false;
+  try {
+    await client.connect();
+    connected = true;
+    const image = await storage.putImage({ key: source, bytes, contentType: "image/png" });
+    await client.query("insert into products (id, brand_id, sku, image, name_ar, name_en) values ($1,$2,$3,$4,$5,$6)",
+      [product, arabicBrand, "GOLD-01", image, arName, enName]);
+    await client.query('insert into "references" (id, brand_id, file_name, image) values ($1,$2,$3,$4)',
+      [reference, arabicBrand, "template-reference.png", image]);
+    await client.query(`insert into batches (id, brand_id, variants_per_product, primary_provider, vision_provider, status)
+      values ($1,$2,1,'codex','codex','completed')`, [batch, arabicBrand]);
+    await client.query("insert into batch_products (batch_id, product_id, brand_id) values ($1,$2,$3)", [batch, product, arabicBrand]);
+    await client.query(`insert into variants (id, batch_id, product_id, reference_id, position, prompt_snapshot, status)
+      values ($1,$2,$3,$4,1,'Display ring','completed')`, [variant, batch, product, reference]);
+    await client.query(`insert into attempts (id, variant_id, provider, model, status, estimated_cost_usd, output)
+      values ($1,$2,'codex','fake','succeeded',0,$3)`, [attempt, variant, image]);
+    await client.query("update variants set selected_attempt_id = $1 where id = $2", [attempt, variant]);
+    await client.query("insert into review_decisions (variant_id, attempt_id, action) values ($1,$2,'approve')", [variant, attempt]);
+    await boss.start();
+    started = true;
+    await createJobQueues(boss);
+    const handler = createJobHandler(db, { ...process.env, PROVIDER_MODE: "fake", FAKE_PROVIDER_SCENARIO: "ok" }, boss);
+    await boss.work("apply-template", async ([job]) => handler("apply-template", job));
+
+    const query = new URLSearchParams({ key: source, variantId: variant, attemptId: attempt, from: "batch" });
+    await page.goto(`/canvas/open?${query}`);
+    await expect(page).toHaveURL(/\/canvas\/[0-9a-f-]+\?from=batch/);
+    const editor = page.url();
+    const rail = page.getByRole("navigation", { name: ar.toolRail });
+    const inspector = page.getByRole("complementary", { name: ar.inspector });
+    await rail.getByRole("button", { name: ar.tools.text, exact: true }).click();
+    for (const text of ["Arabic label", "English label"]) {
+      await page.getByRole("button", { name: ar.addText, exact: true }).click();
+      const input = inspector.getByRole("textbox", { name: ar.textContent });
+      await expect(input).toHaveValue(ar.defaultText);
+      await autosave(page, () => input.fill(text));
+    }
+    await page.getByRole("button", { name: ar.saveTemplate, exact: true }).click();
+    const save = page.getByRole("dialog", { name: arTemplates.save });
+    await save.getByRole("textbox", { name: arTemplates.name }).fill("Bilingual ring");
+    for (const text of ["Arabic label", "English label"]) {
+      await save.getByRole("combobox", { name: new RegExp(text) }).selectOption("productName");
+    }
+    await save.getByRole("combobox", { name: arTemplates.valueLanguage, exact: true }).last().selectOption("en");
+    await save.getByRole("button", { name: arTemplates.save, exact: true }).click();
+    const template = page.getByRole("button", { name: arTemplates.applyNamed.replace("{name}", "Bilingual ring") });
+    await expect(template).toBeVisible({ timeout: 15_000 });
+    await template.click();
+    for (const name of [arName, enName]) {
+      await expect(inspector.getByRole("button", { name: new RegExp(name) })).toBeVisible({ timeout: 30_000 });
+    }
+    await page.getByRole("button", { name: messages.Shell.switchLanguage }).click();
+    await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+    await expect(page.getByRole("complementary", { name: en.inspector }).getByRole("button", { name: new RegExp(enName) })).toBeVisible();
+
+    const templateEditor = new URL(editor);
+    const designId = templateEditor.pathname.split("/").at(-1);
+    const versionBeforeBulk = await client.query<{ current_version: number }>("select current_version from canvas_designs where id = $1", [designId]);
+    await page.goto(`/batches/${batch}?provider=codex`);
+    await page.getByRole("button", { name: enTemplates.apply, exact: true }).click();
+    const bulk = page.getByRole("dialog", { name: enTemplates.apply });
+    await bulk.getByRole("combobox", { name: enTemplates.choose }).selectOption({ label: "Bilingual ring" });
+    await expect(bulk.getByRole("combobox", { name: enTemplates.scope })).toHaveValue("filtered");
+    await bulk.getByRole("button", { name: enTemplates.apply, exact: true }).click();
+    const openApplied = page.getByRole("link", { name: enTemplates.openEditor });
+    await expect(openApplied).toHaveAttribute("href",
+      new RegExp(`^${templateEditor.pathname}\\?from=template&application=`), { timeout: 30_000 });
+    const resultsUrl = page.url();
+    await openApplied.click();
+    await expect(page.getByRole("complementary", { name: en.inspector })
+      .getByRole("button", { name: new RegExp(enName) })).toBeVisible();
+    const preview = await page.waitForFunction(() => {
+      type Artboard = {
+        getAbsolutePosition(): { x: number; y: number };
+        getAbsoluteScale(): { x: number };
+        clipWidth(): number;
+        clipHeight(): number;
+        toDataURL(config: { x: number; y: number; width: number; height: number; pixelRatio: number }): string;
+      };
+      const konva = (window as Window & {
+        Konva?: { stages: { findOne(selector: string): Artboard | undefined }[] };
+      }).Konva;
+      const board = konva?.stages.map((stage) => stage.findOne(".canvas-artboard")).find(Boolean);
+      if (!board) return;
+      const position = board.getAbsolutePosition();
+      const scale = board.getAbsoluteScale().x;
+      return board.toDataURL({
+        ...position,
+        width: board.clipWidth() * scale + 1e-6,
+        height: board.clipHeight() * scale + 1e-6,
+        pixelRatio: 1 / scale,
+      });
+    });
+    const dataUrl = await preview.jsonValue();
+    if (!dataUrl) throw new Error("The applied design's editor preview is missing");
+    const browserPng = Buffer.from(dataUrl.split(",")[1], "base64");
+    await page.getByRole("button", { name: en.export, exact: true }).click();
+    const exported = page.waitForEvent("download");
+    await page.getByRole("button", { name: /PNG.*1080.*1350/ }).click();
+    const download = await exported;
+    expect(download.suggestedFilename()).toBe("canvas-1080x1350.png");
+    const serverPng = await readFile((await download.path())!);
+    const parity = await pngDifference(browserPng, serverPng, 1080, 1350);
+    expect(parity.different).toBeLessThan(0.025);
+    expect(parity.mean).toBeLessThan(3);
+
+    await page.goto(resultsUrl);
+    await page.getByRole("button", { name: enTemplates.undo }).click();
+    await expect(page.getByText(enTemplates.undone)).toBeVisible();
+    const versionAfterUndo = await client.query("select current_version from canvas_designs where id = $1", [designId]);
+    expect(versionAfterUndo.rows).toEqual(versionBeforeBulk.rows);
+    expect((await client.query("select action from review_decisions where attempt_id = $1", [attempt])).rows)
+      .toEqual([{ action: "approve" }]);
+    expect((await client.query("select id from spend_ledger where attempt_id = $1 and operation = 'locate-product'", [attempt])).rowCount).toBe(1);
+    expect(Buffer.from((await storage.get(source)).bytes)).toEqual(bytes);
+  } finally {
+    try {
+      if (started) await boss.stop();
+      if (connected) {
+        const previews = await client.query<{ key: string | null }>(`select preview_key as key from design_templates where brand_id = $1
+          union all select i.thumbnail_key from template_application_items i
+          join template_applications a on a.id = i.application_id where a.brand_id = $1`, [arabicBrand]);
+        for (const { key } of previews.rows) if (key) await storage.delete(key);
+        await client.query("delete from template_applications where brand_id = $1", [arabicBrand]);
+        await client.query("delete from canvas_designs where source_key = $1", [source]);
+        await client.query("delete from spend_ledger where batch_id = $1", [batch]);
+        await client.query("delete from review_decisions where variant_id = $1", [variant]);
+        await client.query("update variants set selected_attempt_id = null where id = $1", [variant]);
+        await client.query("delete from attempts where id = $1", [attempt]);
+        await client.query("delete from variants where id = $1", [variant]);
+        await client.query("delete from batches where id = $1", [batch]);
+        await client.query("delete from products where id = $1", [product]);
+        await client.query('delete from "references" where id = $1', [reference]);
+      }
+      await storage.delete(source);
+      await storage.delete(`${arabicBrand}/variants/${attempt}/thumbnails/original.png.webp`);
+    } finally {
+      storage.close();
+      await close();
+      await client.end();
+    }
+  }
 });

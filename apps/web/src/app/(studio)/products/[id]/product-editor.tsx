@@ -23,6 +23,7 @@ export function ProductEditor({
   brandId,
   productId,
   initialSku,
+  initialNamesAndPrice,
   initialAttributes,
   targetOptions,
   category,
@@ -30,6 +31,7 @@ export function ProductEditor({
   brandId: string;
   productId: string;
   initialSku: string;
+  initialNamesAndPrice: Record<"nameAr" | "nameEn" | "price", string | null>;
   initialAttributes?: ProductAttributes;
   targetOptions?: string[];
   category?: string;
@@ -57,6 +59,9 @@ export function ProductEditor({
       brandId,
       productId,
       sku: data.get("sku"),
+      nameAr: optionalText(data.get("nameAr")),
+      nameEn: optionalText(data.get("nameEn")),
+      price: optionalText(data.get("price")),
       resolvedTarget: resolvedTarget ?? undefined,
     };
     const colors = optionalText(data.get("dominantColors"));
@@ -111,6 +116,15 @@ export function ProductEditor({
           maxLength={200}
         />
       </label>
+      {(["nameAr", "nameEn", "price"] as const).map((field) => (
+        <label className={styles.field} key={field}>
+          <span>{t(field)}</span>
+          <input className={styles.input} name={field} dir={field === "nameAr" ? "rtl" : "ltr"}
+            defaultValue={initialNamesAndPrice[field] ?? ""}
+            maxLength={field === "price" ? 15 : 200}
+            inputMode={field === "price" ? "decimal" : undefined} />
+        </label>
+      ))}
       <p>
         {t("category")}{" "}
         <bdi className={category ? styles.confirmed : styles.hint}>

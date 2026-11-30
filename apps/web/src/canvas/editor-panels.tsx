@@ -86,14 +86,9 @@ export function ToolPanel({
             </button>
           </>
         )}
-        {tool !== "templates" && (
-          <fieldset disabled={disabled} className={styles.controls}>
-            {children}
-          </fieldset>
-        )}
-        {tool === "templates" && (
-          <p className={styles.muted}>{t("toolUnavailable")}</p>
-        )}
+        <fieldset disabled={disabled} className={styles.controls}>
+          {children}
+        </fieldset>
       </aside>
     </>
   );

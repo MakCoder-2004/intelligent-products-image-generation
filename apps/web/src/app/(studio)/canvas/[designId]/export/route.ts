@@ -1,6 +1,4 @@
-import { availableFormats } from "@ipig/canvas/formats";
-import { renderPng } from "@ipig/canvas/node";
-import { canvasFormatId } from "@ipig/canvas/schema";
+import { flattenCanvas } from "@ipig/canvas/node";
 import { getCanvasDesign, getCanvasProvenance } from "@ipig/db/canvas-queries";
 import { z } from "zod";
 import { readCanvasFont } from "../../../../../canvas/font-server";
@@ -34,12 +32,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ desi
   if (data.blocked) return new Response(null, { status: 403 });
   const { design } = data;
   if (design.revision !== revision) return new Response(null, { status: 409 });
-  const snapshot = availableFormats(design.document).find(({ size }) => canvasFormatId(size) === format);
-  if (!snapshot) return new Response(null, { status: 404 });
-
   const brandPrefix = design.sourceKey.split("/")[0] + "/";
-  const png = await renderPng(
-    { ...snapshot, version: design.document.version },
+  const png = await flattenCanvas(
+    design.document, format, "png",
     async (key) => {
       const image = key.startsWith(brandPrefix) && await readCanvasImage(key);
       if (!image || (image.contentType === "image/svg+xml" && !isSafeStickerSvg(image.bytes))) {
@@ -53,6 +48,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ desi
       return Buffer.from(font.bytes);
     },
   );
+  if (!png) return new Response(null, { status: 404 });
   return new Response(Uint8Array.from(png), {
     headers: {
       "Content-Type": "image/png",

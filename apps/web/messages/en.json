@@ -480,6 +480,42 @@
     "error": "Could not switch brands. Try again."
   },
   "BrandKit": {
+    "website": {
+      "title": "Import from your website",
+      "url": "Website address",
+      "placeholder": "your-store.com",
+      "hint": "Use a public storefront page to find its logo, colors, typefaces, and style cues.",
+      "import": "Scan website",
+      "importing": "Scanning website…",
+      "invalid": "Enter a valid public website address.",
+      "unavailable": "Could not read this website. Try the public storefront address or fill in the kit manually.",
+      "empty": "This page didn’t expose brand details. Try the storefront homepage.",
+      "review": "Review the draft, then edit the kit before creating your brand.",
+      "apply": "Apply to brand kit",
+      "applied": "Draft applied. You can edit the fields before creating the brand.",
+      "logo": "{name} logo",
+      "stagedLogo": "Website logo selected for this brand",
+      "removeLogo": "Remove imported logo",
+      "typefaces": "Detected typefaces",
+      "moods": {
+        "minimal": "Minimal",
+        "refined": "Refined",
+        "modern": "Modern",
+        "handcrafted": "Handcrafted",
+        "natural": "Natural",
+        "bold": "Bold",
+        "playful": "Playful",
+        "classic": "Classic"
+      },
+      "rules": {
+        "palette": "Use the brand palette for backgrounds, surfaces, and props.",
+        "mood": "Use the brand mood to guide lighting, composition, and prop choices.",
+        "type": "Use these typefaces for canvas typography where available: {fonts}.",
+        "logo": "Place the brand logo on a separate canvas layer.",
+        "preserve": "Keep the original jewelry colors and materials when applying the brand palette.",
+        "render": "Keep text and logos out of the generated image. Add them in the canvas."
+      }
+    },
     "title": "Brands",
     "kit": "Brand kit",
     "new": "New brand",

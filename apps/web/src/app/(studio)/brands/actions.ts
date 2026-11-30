@@ -17,6 +17,7 @@ import { z } from "zod";
 import { brandCookie, withDatabase, writeBrandCookie } from "../../../brand/selection";
 import { hexColor, paletteSlots, splitLines } from "../../../brand/profile";
 import { assetKindSchema, readBrandAsset } from "./asset-files";
+import { websiteLogoSchema } from "./website-import-types";
 
 const lines = z
   .string()
@@ -58,11 +59,19 @@ export async function saveBrand(id: string | null, _state: State, form: FormData
   });
   if (!result.success) return "invalid";
 
+  const inputLogo = id === null ? form.get("websiteLogo") : null;
+  const logoValue = inputLogo === null ? undefined : websiteLogoSchema.safeParse(inputLogo);
+  if (logoValue && !logoValue.success) return "invalid";
+  const logo = logoValue?.success
+    ? await readBrandAsset("logo", new File([new Uint8Array(Buffer.from(logoValue.data, "base64"))], "website-logo.png", { type: "image/png" }))
+    : undefined;
+  if (logoValue?.success && !logo) return "invalid";
+
   let saved;
   try {
     saved =
       id === null
-        ? await withDatabase((db) => createBrand(db, result.data))
+        ? await createBrandWithLogo(result.data, logo)
         : await withDatabase((db) => updateBrandProfile(db, id, result.data));
   } catch {
     return "failed";
@@ -74,6 +83,26 @@ export async function saveBrand(id: string | null, _state: State, form: FormData
   }
   refresh();
   return "saved";
+}
+
+async function createBrandWithLogo(
+  profile: z.output<typeof brandSchema>,
+  logo?: Awaited<ReturnType<typeof readBrandAsset>>,
+) {
+  if (!logo) return withDatabase((db) => createBrand(db, profile));
+  const id = randomUUID();
+  const storage = createStorage(id);
+  const key = objectKey(id, "brand-assets", randomUUID(), logo.name);
+  try {
+    const stored = await storage.put(key, logo.bytes, logo.contentType);
+    return await withDatabase((db) => createBrand(db, { ...profile, id, logo: stored }));
+  } catch (error) {
+    const absent = await withDatabase((db) => getBrand(db, id)).then((row) => !row).catch(() => false);
+    if (absent) await storage.delete(key).catch((cleanup: unknown) => console.error("Website logo cleanup failed", cleanup));
+    throw error;
+  } finally {
+    storage.close();
+  }
 }
 
 export async function archiveBrandAction(id: string): Promise<State> {

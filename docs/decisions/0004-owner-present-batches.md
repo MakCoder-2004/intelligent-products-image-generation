@@ -9,5 +9,5 @@ This extends the local, supervised use described in [ADR 0002](0002-codex-cli-pr
 ## Run a prepared batch
 
 1. Select the products and image count in New Batch, then choose **Prepare Codex batch**.
-2. From the project folder in PowerShell, run the command shown on the batch page.
+2. On the local Windows studio, select **Run batch** to open PowerShell. You can also run the displayed command from the project folder.
 3. Review the batch, type **RUN**, and stay with the terminal until the run finishes. The browser shows progress and opens the finished images in Review.

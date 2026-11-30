@@ -4,14 +4,17 @@ import {
   batchControlSchema,
   batchSettingsSchema,
   controlBatch,
+  getBrandBatch,
   startPlannedBatch,
 } from "@ipig/db/batch-queries";
-import { createOwnerBatchQueues } from "@ipig/db/jobs";
+import { createOwnerBatchQueues, hasOwnerBatchQueues } from "@ipig/db/jobs";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getSelectedBrandId, withDatabase } from "../../../brand/selection";
 import { getAnalysisProducer as getJobProducer } from "../products/analysis-queue";
+import { canOpenOwnerTerminal, openOwnerTerminal } from "./owner-terminal";
 import { batchGenerationMode, getBatchProviderOptions } from "./providers";
 
 export type BatchFormState = {
@@ -38,6 +41,33 @@ export async function updateBatchStatus(id: string, control: unknown) {
   } catch (error) {
     console.error("Could not update batch status", error);
     return { error: "controlFailed" as const };
+  }
+}
+
+export async function launchOwnerBatch(id: string) {
+  const batchId = z.uuid().safeParse(id);
+  const request = await headers();
+  const origin = z.url({ protocol: /^https?$/ }).safeParse(request.get("origin"));
+  if (!batchId.success || batchGenerationMode() !== "ownerPresent" || !canOpenOwnerTerminal(request) ||
+      !origin.success || new URL(origin.data).host.toLowerCase() !== request.get("host")?.toLowerCase()) {
+    return { error: "ownerTerminalUnavailable" as const };
+  }
+  const brandId = await getSelectedBrandId();
+  if (!brandId) return { error: "ownerTerminalUnavailable" as const };
+
+  try {
+    const eligible = await withDatabase(async (db) => {
+      const batch = await getBrandBatch(db, brandId, batchId.data);
+      return batch?.status === "paused" && batch.primaryProvider === "codex" &&
+        batch.visionProvider === "codex" && !batch.fallbackProvider &&
+        await hasOwnerBatchQueues(db, batchId.data);
+    });
+    if (!eligible) return { error: "ownerTerminalUnavailable" as const };
+    await openOwnerTerminal(batchId.data);
+    return {};
+  } catch (error) {
+    console.error("Could not open the owner batch terminal", error);
+    return { error: "ownerTerminalFailed" as const };
   }
 }
 

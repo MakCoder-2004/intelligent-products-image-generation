@@ -1169,6 +1169,12 @@
     },
     "progress": {
       "ownerCommand": "Run this command from the studio project folder. Confirm the batch in the terminal and keep it open during generation.",
+      "awaitingOwner": "Awaiting confirmation",
+      "runOwnerBatch": "Run batch",
+      "ownerLaunchHint": "Select Run batch to open PowerShell, then type RUN there to start. You can also run the command below from the studio project folder.",
+      "ownerTerminalOpened": "PowerShell opened. Type RUN there to start the batch.",
+      "ownerTerminalUnavailable": "This batch cannot open a terminal here. Use the command shown below if the batch is awaiting confirmation.",
+      "ownerTerminalFailed": "Could not open PowerShell. Run the command below from the studio project folder.",
       "title": "Progress",
       "percentComplete": "{percent}% complete",
       "settled": "Variants settled",

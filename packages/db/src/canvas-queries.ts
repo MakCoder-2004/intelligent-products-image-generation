@@ -18,6 +18,7 @@ import { enqueueJob, type createBoss } from "./jobs.ts";
 import { latestAttemptDecision, reviewState } from "./review-queries.ts";
 import {
   attempts,
+  brands,
   canvasDesigns,
   canvasEditJobs,
   designVersions,
@@ -33,6 +34,21 @@ type CanvasSource = {
   attemptId?: string;
   provenance?: CanvasProvenance;
 };
+
+// Use the brand row even before a design exists or is linked to a generation attempt.
+// Canvas writers can share the lock. Export validation holds the conflicting lock through signing.
+export async function lockCanvasBrand(db: Database, brandId: string, mode: "share" | "no key update" = "share") {
+  if (!z.uuid().safeParse(brandId).success) return;
+  await db.select({ id: brands.id }).from(brands).where(eq(brands.id, brandId)).for(mode);
+}
+
+async function lockCanvasDesignBrand(db: Database, designId: string) {
+  const [design] = await db.select({ sourceKey: canvasDesigns.sourceKey }).from(canvasDesigns)
+    .where(eq(canvasDesigns.id, designId));
+  if (!design) return false;
+  await lockCanvasBrand(db, design.sourceKey.split("/")[0]);
+  return true;
+}
 
 export async function findCanvasAttempt(db: Database, source: CanvasSource) {
   const [attempt] = await db
@@ -68,6 +84,7 @@ export async function openCanvasDesign(
   const provenance = source.provenance && canvasProvenanceSchema.parse(source.provenance);
 
   return db.transaction(async (tx) => {
+    await lockCanvasBrand(tx, key.split("/")[0]);
     const [created] = await tx
       .insert(canvasDesigns)
       .values({
@@ -102,7 +119,7 @@ export async function openCanvasDesign(
   });
 }
 
-export async function getCanvasDesign(db: Database, id: string) {
+export async function getCanvasDesign(db: Database, id: string, revision?: string) {
   const [row] = await db
     .select({ design: canvasDesigns, document: designVersions.document })
     .from(canvasDesigns)
@@ -113,7 +130,7 @@ export async function getCanvasDesign(db: Database, id: string) {
         eq(designVersions.number, canvasDesigns.currentVersion),
       ),
     )
-    .where(eq(canvasDesigns.id, id));
+    .where(and(eq(canvasDesigns.id, id), revision ? eq(canvasDesigns.revision, revision) : undefined));
   return row && { ...row.design, document: migrateDocument(row.document) };
 }
 
@@ -209,6 +226,7 @@ export type CanvasMutation = z.infer<typeof canvasMutationSchema>;
 
 export function updateCanvasDesign(db: Database, designId: string, input: CanvasMutation) {
   return db.transaction(async (tx) => {
+    if (!await lockCanvasDesignBrand(tx, designId)) return { status: "missing" } as const;
     const [design] = await tx
       .select()
       .from(canvasDesigns)
@@ -372,6 +390,7 @@ export function completeCanvasEdit(db: Database, input: {
   id: string; designId: string; document: CanvasDocument; provenance: CanvasProvenance; quality: QcResult;
 }) {
   return db.transaction(async (tx) => {
+    if (!await lockCanvasDesignBrand(tx, input.designId)) return;
     const [design] = await tx.select().from(canvasDesigns).where(eq(canvasDesigns.id, input.designId)).for("update");
     if (!design) return;
     const [job] = await tx.select().from(canvasEditJobs)

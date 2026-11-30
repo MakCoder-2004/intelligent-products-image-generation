@@ -2,11 +2,12 @@ import { resizeCanvas } from "@ipig/canvas/formats";
 import type { ExportOptions } from "@ipig/core";
 import { schema } from "@ipig/db";
 import { getCanvasDesign, openCanvasDesign, updateCanvasDesign } from "@ipig/db/canvas-queries";
-import { claimExport, exportApprovalsAreCurrent, recordExportUpload } from "@ipig/db/export-queries";
+import { claimExport, exportApprovalsAreCurrent, lockExportScope, recordExportUpload, storedExportScope } from "@ipig/db/export-queries";
 import { saveReviewDecision } from "@ipig/db/review-queries";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
+import { setTimeout } from "node:timers/promises";
 import sharp from "sharp";
 import { expect, test } from "vitest";
 import { readStoredZip } from "./read-zip.test-fixture.ts";
@@ -96,10 +97,19 @@ test("retries an interrupted ZIP, includes the requested edit, and tracks change
   expect(metadata).toContain("ITEM-003_1_4x5.jpg,ITEM-003,خاتم,Ring,Export batch,Export reference,Credits,fake-image,0.050000,1,passed,");
   expect(metadata).not.toContain("ITEM-004");
 
-  expect(await updateCanvasDesign(db, designId, {
-    action: "save", revision: randomUUID(), expectedRevision: revision,
-    document: { ...editedDocument, background: "#F5F5F5" },
-  })).toMatchObject({ status: "ok" });
+  let save: ReturnType<typeof updateCanvasDesign> | undefined;
+  await db.transaction(async (tx) => {
+    await lockExportScope(tx, brandId, storedExportScope(ready!), options);
+    expect(await exportApprovalsAreCurrent(tx, ready!)).toBe(true);
+    save = updateCanvasDesign(db, designId, {
+      action: "save", revision: randomUUID(), expectedRevision: revision,
+      document: { ...editedDocument, background: "#F5F5F5" },
+    });
+    const waiting = Symbol("waiting for ZIP validation");
+    expect(await Promise.race([save, setTimeout(100, waiting)])).toBe(waiting);
+    expect(await exportApprovalsAreCurrent(tx, ready!)).toBe(true);
+  });
+  expect(await save).toMatchObject({ status: "ok" });
   expect(await exportApprovalsAreCurrent(db, ready!)).toBe(false);
 
   const originalSnapshot = {

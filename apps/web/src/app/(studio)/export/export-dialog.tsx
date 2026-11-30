@@ -25,7 +25,7 @@ export function ExportDialog({ brandId, brandName, target, onQueued, onClose }: 
   const requestId = useRef<string>(null);
   const [summary, setSummary] = useState<Summary>();
   const [progress, setProgress] = useState<Progress>();
-  const [content, setContent] = useState<ExportOptions["content"]>("original");
+  const [content, setContent] = useState<ExportOptions["content"]>("edited");
   const [formats, setFormats] = useState<ExportFormat[]>();
   const [error, setError] = useState<"unavailable" | "startFailed" | "empty">();
   const [submitting, startTransition] = useTransition();

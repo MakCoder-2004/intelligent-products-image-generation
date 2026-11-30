@@ -77,7 +77,37 @@ it("keeps distinct SKUs distinct after escaping and shortening", () => {
   const prefix = "خاتم".repeat(30);
   const long = [...names(`${prefix}01`), ...names(`${prefix}02`)];
   expect(new Set(long).size).toBe(long.length);
-  expect(long.every((name) => name.length <= 255)).toBe(true);
+  expect(long.every((name) => name.startsWith("خاتم") && new TextEncoder().encode(name).length <= 255)).toBe(true);
+});
+
+it("preserves Unicode letters, marks and digits in NFKC and disambiguates case", () => {
+  const used = new Set<string>();
+  const name = (sku: string) => exportFiles({ ...variant, sku }, null, { content: "original" }, used)[0].filename;
+  expect(name("ﺧﺎﺗَﻢ ١٢-Ａ")).toBe("خاتَم ١٢-A_3_4x5.jpg");
+  expect(name("خاتَم ١٢-a")).toBe("خاتَم ١٢-a-2_3_4x5.jpg");
+  expect(name("É")).toBe("É_3_4x5.jpg");
+  expect(name("e\u0301")).toBe("é-2_3_4x5.jpg");
+});
+
+it("escapes unsafe characters and trailing dots and spaces", () => {
+  const name = (sku: string) => exportFiles({ ...variant, sku }, null, { content: "original" }, new Set())[0].filename;
+  expect(name('A<>:"/\\|?*%\u0000\u007F\u202E')).toBe("A%3C%3E%3A%22%2F%5C%7C%3F%2A%25%00%7F%E2%80%AE_3_4x5.jpg");
+  expect(name("RING .01. ")).toBe("RING .01%2E%20_3_4x5.jpg");
+});
+
+it("escapes Windows device names, including those before an extension", () => {
+  const devices = ["CON", "PRN", "AUX", "NUL", ...Array.from({ length: 9 }, (_, i) => `COM${i + 1}`),
+    ...Array.from({ length: 9 }, (_, i) => `LPT${i + 1}`)];
+  const name = (sku: string) => exportFiles({ ...variant, sku }, null, { content: "original" }, new Set())[0].filename;
+  for (const device of devices) expect(name(device)).toMatch(/^%[\dA-F]{2}/u);
+  expect(name("con.jpg")).toBe("%63on.jpg_3_4x5.jpg");
+  expect(name("LPT¹.name")).toBe("%4CPT1.name_3_4x5.jpg");
+  expect(name("COM10.jpg")).toBe("COM10.jpg_3_4x5.jpg");
+});
+
+it("keeps exact small dimensions distinct from preset aspect ratio labels", () => {
+  expect(files({ content: "edited" }, { ...design, editedFormats: [square, { width: 1, height: 1 }] })
+    .map(({ filename }) => filename)).toEqual(["RING-02_3_1x1_edited.jpg", "RING-02_3_1x1px_edited.jpg"]);
 });
 
 it("accepts saved canvas dimensions and rejects unusable export options", () => {

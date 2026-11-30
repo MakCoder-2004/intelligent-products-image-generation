@@ -1,5 +1,5 @@
 import { exportFiles, type ExportFile, type ExportOptions } from "@ipig/core";
-import type { ExportItem } from "@ipig/db/export-queries";
+import type { ExportEdit, ExportItem } from "@ipig/db/export-queries";
 import type { createStorage } from "@ipig/db/storage";
 import { Readable, type Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -17,10 +17,10 @@ type WritableExportFile = ExportFile & {
 };
 
 export function resolveExportFiles(
-  { storage, usedStems, brandId, environment }: FileContext, item: ExportItem, options: ExportOptions,
+  { storage, usedStems, brandId, environment }: FileContext,
+  item: ExportItem, edit: ExportEdit | undefined, options: ExportOptions,
 ): WritableExportFile[] {
-  const { design } = item;
-  return exportFiles(item, design, options, usedStems).map((file) => ({
+  return exportFiles(item, edit?.design, options, usedStems).map((file) => ({
     ...file,
     async writeTo(destination, signal) {
       if (file.kind === "original") {
@@ -29,7 +29,7 @@ export function resolveExportFiles(
         return;
       }
       signal.throwIfAborted();
-      const jpeg = design && await flattenDesign(brandId, design.document, file.format, "jpeg", environment);
+      const jpeg = edit && await flattenDesign(brandId, edit.document, file.format, "jpeg", environment);
       if (!jpeg) throw new Error("Missing edited export format");
       await pipeline(Readable.from([jpeg]), destination, { signal });
     },

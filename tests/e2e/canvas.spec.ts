@@ -387,11 +387,16 @@ test("applies a brand template from Review, exports the edit, and undoes bulk ap
     for (const [locale, copy] of [["en", english], ["ar", messages]] as const) {
       await page.goto(review);
       await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
-      await page.locator(`#review-${variant}`).focus();
-      await page.keyboard.press("x");
-      const apply = page.getByRole("button", { name: copy.Templates.apply, exact: true });
+      const filtered = page.getByRole("button", { name: copy.Templates.applyFiltered, exact: true });
+      await expect(filtered).toBeEnabled();
+      if (locale === "en") {
+        await page.locator(`#review-${variant}`).focus();
+        await page.keyboard.press("x");
+      }
+      const action = locale === "en" ? copy.Templates.apply : copy.Templates.applyFiltered;
+      const apply = page.getByRole("button", { name: action, exact: true });
       await apply.click();
-      const picker = page.getByRole("dialog", { name: copy.Templates.apply });
+      const picker = page.getByRole("dialog", { name: action, exact: true });
       await picker.getByRole("combobox", { name: copy.Templates.choose })
         .selectOption({ label: "Bilingual ring" });
       await page.screenshot({ path: testInfo.outputPath(`review-template-${locale}.png`) });
@@ -414,7 +419,7 @@ test("applies a brand template from Review, exports the edit, and undoes bulk ap
       await page.goto(review);
       await page.getByRole("button", { name: copy.Export.batch, exact: true }).click();
       const zipDialog = page.getByRole("dialog", { name: copy.Export.title });
-      await zipDialog.getByRole("radio", { name: new RegExp(copy.Export.edited) }).check();
+      await expect(zipDialog.getByRole("radio", { name: new RegExp(copy.Export.edited) })).toBeChecked();
       await expect(zipDialog.getByText(copy.Export.editedFallback)).toBeVisible();
       await expect(zipDialog.getByRole("checkbox", { name: "1080 × 1350" })).toBeChecked();
       await page.screenshot({ path: testInfo.outputPath(`review-edited-export-${locale}.png`) });

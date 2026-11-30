@@ -30,23 +30,46 @@ export function resolveEditedFormats(
   return (formats ?? design.editedFormats).map(exportFormatId).filter((id) => available.delete(id));
 }
 
+const utf8 = new TextEncoder();
+const unsafeFilenameCharacter = /[<>:"/\\|?*%\p{Cc}\p{Cs}\p{Bidi_Control}]/u;
+const windowsDeviceName = /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]) *(?:\.|$)/iu;
+
+function escapeCharacter(character: string) {
+  return Array.from(utf8.encode(character), (byte) => `%${byte.toString(16).toUpperCase().padStart(2, "0")}`).join("");
+}
+
 function encodeSku(sku: string) {
-  const bytes = new TextEncoder().encode(sku);
-  const encoded = Array.from(bytes, (byte) => {
-    const character = String.fromCharCode(byte);
-    return /^[A-Za-z0-9._ -]$/u.test(character)
-      ? character
-      : `%${byte.toString(16).toUpperCase().padStart(2, "0")}`;
-  }).join("");
-  if (encoded.length <= 180) return encoded;
+  const normalized = sku.normalize("NFKC");
+  const stem = normalized.replace(/[. ]+$/u, "");
+  const reserved = windowsDeviceName.test(stem);
+  const parts = Array.from(stem, (character, index) =>
+    (reserved && index === 0) || unsafeFilenameCharacter.test(character) ? escapeCharacter(character) : character,
+  ).concat(Array.from(normalized.slice(stem.length), escapeCharacter));
+  const encoded = parts.join("");
+  if (utf8.encode(encoded).length <= 180) return encoded;
+
+  let prefix = "";
+  let length = 0;
+  for (const part of parts) {
+    length += utf8.encode(part).length;
+    if (length > 160) break;
+    prefix += part;
+  }
 
   // Keep long names within filesystem limits. %H cannot occur in an escaped SKU.
   let hash = 0xcbf29ce484222325n;
-  for (const byte of bytes) {
+  for (const byte of utf8.encode(normalized)) {
     hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
   }
-  return `${encoded.slice(0, 160)}%H${hash.toString(16).padStart(16, "0")}`;
+  return `${prefix}%H${hash.toString(16).padStart(16, "0")}`;
 }
+
+const formatLabels: Readonly<Record<string, string>> = {
+  "1080x1350": "4x5",
+  "1080x1080": "1x1",
+  "1080x1920": "9x16",
+};
+const presetLabels = new Set(Object.values(formatLabels));
 
 export function exportFiles(
   variant: ExportVariant,
@@ -56,10 +79,10 @@ export function exportFiles(
 ): ExportFile[] {
   const sku = encodeSku(variant.sku);
   let stem = `${sku}_${variant.position}`;
-  for (let suffix = 2; usedStems.has(stem.toLowerCase()); suffix++) {
+  for (let suffix = 2; usedStems.has(stem.toUpperCase()); suffix++) {
     stem = `${sku}-${suffix}_${variant.position}`;
   }
-  usedStems.add(stem.toLowerCase());
+  usedStems.add(stem.toUpperCase());
   const original: ExportFile = {
     kind: "original",
     filename: `${stem}_4x5.jpg`,
@@ -67,14 +90,7 @@ export function exportFiles(
     key: variant.output.key,
   };
   const edited = resolveEditedFormats(design, options).map((format): ExportFile => {
-    const label =
-      format === "1080x1350"
-        ? "4x5"
-        : format === "1080x1080"
-          ? "1x1"
-          : format === "1080x1920"
-            ? "9x16"
-            : format;
+    const label = formatLabels[format] ?? (presetLabels.has(format) ? `${format}px` : format);
     return {
       kind: "edited",
       filename: `${stem}_${label}_edited.jpg`,

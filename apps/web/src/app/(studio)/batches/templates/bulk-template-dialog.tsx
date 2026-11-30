@@ -9,7 +9,7 @@ import { queueCanvasTemplate } from "../../../../canvas/template-actions";
 import shell from "../../shell.module.css";
 import styles from "./templates.module.css";
 
-export type BulkTemplateScope = Extract<z.infer<typeof templateScopeSchema>, { type: "batch" | "selection" }>;
+export type BulkTemplateScope = Exclude<z.infer<typeof templateScopeSchema>, { type: "single" }>;
 
 export function BulkTemplateDialog({ choices, scope, onClose }: {
   choices: { id: string; name: string }[];
@@ -62,7 +62,7 @@ export function BulkTemplateDialog({ choices, scope, onClose }: {
   return (
     <dialog ref={dialog} aria-labelledby={title} className={styles.dialog}
       onCancel={(event) => { event.preventDefault(); if (!pending) close(); }}>
-      <h2 id={title}>{t("apply")}</h2>
+      <h2 id={title}>{t(scope.type === "filtered" ? "applyFiltered" : "apply")}</h2>
       <form className={styles.form} onSubmit={apply}>
         {choices.length === 0 ? <p>{t("empty")}</p> : (
           <>

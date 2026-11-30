@@ -1,4 +1,4 @@
-import { exportApprovalsAreCurrent, getBrandExport, lockExportBatches, storedExportScope } from "@ipig/db/export-queries";
+import { exportApprovalsAreCurrent, getBrandExport, lockExportScope, storedExportScope } from "@ipig/db/export-queries";
 import { createStorage } from "@ipig/db/storage";
 import { z } from "zod";
 import { getSelectedBrandId, withDatabase } from "../../../../../brand/selection";
@@ -11,7 +11,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const row = await getBrandExport(tx, brandId, id);
     const headers = new Headers({ "Cache-Control": "no-store" });
     if (row?.status !== "ready" || !row.fileKey) return new Response(null, { status: 404, headers });
-    await lockExportBatches(tx, brandId, storedExportScope(row));
+    await lockExportScope(tx, brandId, storedExportScope(row), row.options);
     if (!await exportApprovalsAreCurrent(tx, row)) {
       headers.set("Location", `/export?export=${id}`);
       return new Response(null, { status: 303, headers });

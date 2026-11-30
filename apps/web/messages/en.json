@@ -595,6 +595,7 @@
     "empty": "No brand templates yet.",
     "unavailable": "Templates are available for images in the selected brand.",
     "apply": "Apply template",
+    "applyFiltered": "Apply template to current filter",
     "applyNamed": "Apply template {name}",
     "applying": "Applying template…",
     "manage": "Manage",

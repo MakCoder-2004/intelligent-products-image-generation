@@ -52,7 +52,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       const queue = await getReviewQueue(tx, brandId, filters);
       const spend = batch ? (await getBatchSpend(tx, batch.id)).find(({ provider }) => provider === "openai") : undefined;
       const [latestExport] = await listBrandExports(tx, brandId, 1);
-      const templates = filters.decision === "approved" ? await listTemplates(tx, brandId) : [];
+      const templates = queue.items.length ? await listTemplates(tx, brandId) : [];
       return { batches, batch, categories, queue, spend, latestExport, templates };
     }, { isolationLevel: "repeatable read", accessMode: "read only" }),
   ) : undefined;

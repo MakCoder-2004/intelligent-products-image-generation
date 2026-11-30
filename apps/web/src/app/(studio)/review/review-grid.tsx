@@ -137,6 +137,7 @@ export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId
   const index = Math.max(0, queue.items.findIndex(({ id }) => id === selectedId));
   const item = queue.items[index];
   const selectable = filters.decision === "approved";
+  const hasFilteredResults = queue.items.length > 0;
   const selection = useReviewSelection(selectable ? queue.items : []);
   const [templateScope, setTemplateScope] = useState<BulkTemplateScope>();
   const [exportTarget, setExportTarget] = useState<ExportDialogTarget | undefined>(() =>
@@ -318,7 +319,7 @@ export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId
             </label>
             <span className={styles.legend}>{t("arrowLegend")}</span>
           </div>
-          {brandId && (batchId || selectable || lastExportId) && (
+          {brandId && (batchId || selectable || hasFilteredResults || lastExportId) && (
             <div className={styles.exportActions}>
               {selectable && !!queue.items.length && <span aria-live="polite">
                 {exports("selectionCount", { count: selection.selectedIds.length })}
@@ -330,6 +331,10 @@ export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId
                 <button key={id} type="button" aria-haspopup="dialog" onClick={run}
                   disabled={!selection.selectedIds.length}>{label}</button>
               ))}
+              {hasFilteredResults && <button type="button" aria-haspopup="dialog"
+                onClick={() => setTemplateScope({ type: "filtered", filters })}>
+                {templateMessages("applyFiltered")}
+              </button>}
               {lastExportId && <button type="button" onClick={() => showExport(lastExportId)}>{exports("viewStatus")}</button>}
               {lastExportId && <Link href="/export">{exports("history")}</Link>}
             </div>

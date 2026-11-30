@@ -3,7 +3,8 @@
 
 import type { Database } from "@ipig/db";
 import {
-  claimExport, failExport, getExportItems, publishExport, recordExportUpload, storedExportScope, updateExportProgress,
+  claimExport, failExport, getExportItems, loadExportEdit, publishExport, recordExportUpload, storedExportScope, updateExportProgress,
+  type ExportManifestEntry,
 } from "@ipig/db/export-queries";
 import { createStorage } from "@ipig/db/storage";
 import { randomUUID } from "node:crypto";
@@ -14,6 +15,7 @@ import { resolveExportFiles } from "./files.ts";
 import { metadataHeader, metadataRow } from "./metadata.ts";
 
 type Storage = ReturnType<typeof createStorage>;
+class StaleExport extends Error {}
 
 async function discard(storage: Storage, key: string) {
   await storage.delete(key).catch((error: unknown) => console.error("Could not remove export staging object", error));
@@ -73,11 +75,15 @@ export async function buildExportZip(
     const completion = Promise.all([transfer, upload]);
     void completion.catch((error: unknown) => abort.abort(error));
     const rows = [metadataHeader];
+    const manifest: ExportManifestEntry[] = [];
     const context = { storage, usedStems: new Set<string>(), brandId: row.brandId, environment };
     try {
       for (const [index, item] of items.entries()) {
         signal.throwIfAborted();
-        for (const file of resolveExportFiles(context, item, options)) {
+        const { variantId, attemptId, decisionId, design } = item;
+        const edit = design ? await loadExportEdit(db, design) : undefined;
+        if (design && !edit) throw new StaleExport();
+        for (const file of resolveExportFiles(context, item, edit, options)) {
           const entry = addImageEntry(zip, file.filename);
           try {
             await file.writeTo(entry, signal);
@@ -87,6 +93,7 @@ export async function buildExportZip(
           }
           rows.push(metadataRow(file, item));
         }
+        manifest.push({ variantId, attemptId, decisionId, design: edit?.design });
         const done = index + 1;
         if (done % 10 === 0 || done === items.length) {
           await updateExportProgress(db, id, stagingKey, done, items.length);
@@ -98,6 +105,10 @@ export async function buildExportZip(
     } catch (error) {
       abort.abort(error);
       await Promise.allSettled([transfer, upload]);
+      if (error instanceof StaleExport) {
+        await failExport(db, id, "stale", stagingKey);
+        return;
+      }
       throw signal.reason ?? error;
     }
 
@@ -105,7 +116,7 @@ export async function buildExportZip(
     // Publish the completed object by switching the DB pointer. This avoids copying the ZIP
     // and also fences expired worker attempts that finish after a newer attempt.
     discardStaging = false;
-    const status = await publishExport(db, row, stagingKey, options, items, rows.length - 1);
+    const status = await publishExport(db, row, stagingKey, options, manifest, rows.length - 1);
     discardStaging = status !== "ready";
     if (status === "stale") await failExport(db, id, "stale", stagingKey);
   } finally {

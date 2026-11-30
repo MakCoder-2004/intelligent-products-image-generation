@@ -5,7 +5,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { fromDrizzle } from "pg-boss";
 import { z } from "zod";
 import type { Database } from "./index.ts";
-import { nextCanvasVersion } from "./canvas-queries.ts";
+import { lockCanvasBrand, nextCanvasVersion } from "./canvas-queries.ts";
 import { templateJobPayloadSchema, type createBoss } from "./jobs.ts";
 import { batchAllowsSpend } from "./ledger.ts";
 import { reviewQcSchema, reviewStateSchema } from "./review-input.ts";
@@ -397,6 +397,7 @@ export function completeTemplateItem(
       .where(and(eq(items.id, input.itemId), eq(items.applicationId, input.applicationId)))
       .for("update");
     if (item?.status !== "queued") return;
+    await lockCanvasBrand(tx, item.sourceKey.split("/")[0]);
     if (item.variantId) {
       const [batch] = await tx
         .select({ status: batches.status })
@@ -475,6 +476,7 @@ export function completeTemplateItem(
 
 export function undoTemplateApplication(db: Database, brandId: string, applicationId: string) {
   return db.transaction(async (tx) => {
+    await lockCanvasBrand(tx, brandId);
     const [app] = await tx
       .select()
       .from(applications)

@@ -1,8 +1,8 @@
 "use server";
 
-import { exportFormatId, exportOptionsSchema, exportScopeSchema } from "@ipig/core";
+import { exportFormatId, exportOptionsSchema, exportScopeSchema, type ExportFormat } from "@ipig/core";
 import {
-  exportApprovalsAreCurrent, exportBuildOptions, getBrandExport, getExportItems, getExportSummary, requestExport, storedExportScope,
+  exportApprovalsAreCurrent, exportBuildOptions, getBrandExport, getExportItems, getExportSummary, loadExportEdit, requestExport, storedExportScope,
 } from "@ipig/db/export-queries";
 import { createStorage } from "@ipig/db/storage";
 import { z } from "zod";
@@ -18,8 +18,11 @@ export async function previewExport(brand: string, input: unknown) {
   const summary = await withDatabase((db) => db.transaction(async (tx) => {
     const summary = await getExportSummary(tx, brandId, scope.data);
     const items = summary.count ? await getExportItems(tx, brandId, scope.data, true) : [];
-    const formats = new Map(items.flatMap(({ design }) =>
-      (design?.editedFormats ?? []).map((size) => [exportFormatId(size), size] as const)));
+    const formats = new Map<string, ExportFormat>();
+    for (const { design } of items) {
+      const edit = design && await loadExportEdit(tx, design);
+      for (const size of edit?.design.editedFormats ?? []) formats.set(exportFormatId(size), size);
+    }
     return { ...summary, formats: [...formats.values()] };
   }, { isolationLevel: "repeatable read", accessMode: "read only" }));
   if (!summary.thumbnails.length) return summary;
@@ -45,16 +48,16 @@ export async function queueExport(brand: string, input: unknown) {
 export async function readExport(brand: string, id: string) {
   const brandId = await getSelectedBrandId();
   if (!z.uuid().safeParse(id).success || !brandId || brand !== brandId) return;
-  return withDatabase(async (db) => {
-    const row = await getBrandExport(db, brandId, id);
+  return withDatabase((db) => db.transaction(async (tx) => {
+    const row = await getBrandExport(tx, brandId, id);
     if (!row) return;
     const { status, done, total, itemCount, error } = row;
-    if (error === "stale" || (status === "ready" && !await exportApprovalsAreCurrent(db, row))) {
+    if (error === "stale" || (status === "ready" && !await exportApprovalsAreCurrent(tx, row))) {
       return {
         status: "failed" as const, done, total, itemCount, error: "stale" as const,
         rebuild: { scope: storedExportScope(row), options: exportBuildOptions(row.options) },
       };
     }
     return { status, done, total, itemCount, error };
-  });
+  }, { isolationLevel: "repeatable read", accessMode: "read only" }));
 }

@@ -40,7 +40,8 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       ? [...new Set([target.description, ...(target.competingTargets ?? [])])]
       : undefined;
   const name = (state && productNameFromFilename(state.filename)) || product.sku;
-  const suggested = categories.find(({ id }) => id === product.suggestedCategoryId);
+  const { suggested: suggestedSlug, proposal } = analysis?.category ?? {};
+  const suggested = categories.find(({ id, slug }) => id === product.suggestedCategoryId || slug === suggestedSlug);
   const confirmed = categories.find(({ id }) => id === product.categoryId);
   const storage = createStorage(brandId);
   let original: string;
@@ -117,6 +118,10 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                 <p>
                   {suggested ? (
                     <bdi>{categoryLabel(suggested, locale)}</bdi>
+                  ) : proposal ? (
+                    <Link href={`/products#product-${product.id}`}>
+                      {t("reviewCategory", { name: categoryLabel(proposal, locale) })}
+                    </Link>
                   ) : (
                     t(
                       analysis.category.suggested === "unsupported"

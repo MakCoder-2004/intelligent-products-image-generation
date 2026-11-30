@@ -44,13 +44,13 @@ export function ProviderSelect({
   );
 }
 
-export function ReferenceUpload({ brandId }: { brandId: string }) {
+export function ReferenceUpload({ brandId, defaultProvider }: { brandId: string; defaultProvider: ProviderId }) {
   const t = useTranslations("References");
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const uploading = useRef(false);
   const hintId = useId();
-  const [provider, setProvider] = useState<ProviderId>("openai");
+  const [provider, setProvider] = useState<ProviderId>(defaultProvider);
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number }>();
   const [uploaded, setUploaded] = useState(0);

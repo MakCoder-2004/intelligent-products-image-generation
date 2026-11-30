@@ -1,4 +1,49 @@
 {
+  "StudioOverview": {
+    "title": "Overview",
+    "createBrand": "Create brand",
+    "welcome": "Set up your studio",
+    "start": "Create a brand, then upload product and reference photos to start your first batch.",
+    "products": "Products",
+    "needsCategory": "{count, plural, one {# needs a category} other {# need a category}}",
+    "waiting": "Waiting for review",
+    "acrossBatches": "{count, plural, one {Across # batch} other {Across # batches}}",
+    "approved": "Approved in the last 7 days",
+    "spent": "OpenAI credits spent",
+    "cap": "Budget {cap}",
+    "recentBatches": "Recent batches",
+    "allBatches": "All batches",
+    "noBatches": "Your batches will appear here once you start one.",
+    "review": "Review queue",
+    "openReview": "Open review",
+    "queue": "{count, plural, =0 {No images are waiting for review.} one {# image is waiting for review.} other {# images are waiting for review.}}",
+    "providers": "Providers",
+    "manage": "Manage settings",
+    "primary": "Primary",
+    "available": "Available",
+    "disabled": "Unavailable",
+    "openProducts": "Product library",
+    "openReferences": "References ({count, number})",
+    "categories": "Categories"
+  },
+  "StudioSettings": {
+    "title": "Settings",
+    "routing": "Provider routing",
+    "primary": "Primary provider",
+    "textModel": "Text and vision model",
+    "imageModel": "Image generation model",
+    "save": "Save settings",
+    "saving": "Saving settings…",
+    "saved": "Settings saved.",
+    "invalid": "Choose an available model for each provider.",
+    "creditsKeyNeeded": "Set OPENAI_API_KEY on this machine to use OpenAI credits.",
+    "mode": {
+      "fake": "The studio is running in test mode. Jobs use simulated responses.",
+      "real": "The primary provider is preselected for new work. You can change it per job.",
+      "codex": "The studio is running in Codex-only mode. New work uses Codex while this mode is active.",
+      "openai": "The studio is running in OpenAI-only mode. New work uses OpenAI while this mode is active."
+    }
+  },
   "App": {
     "title": "Showcase Studio"
   },
@@ -496,6 +541,11 @@
     "archiveFailed": "Could not archive the brand. Try again."
   },
   "CategoryRules": {
+    "createCategory": "Add category",
+    "firstShot": "First shot type",
+    "firstShotHint": "Optional. You can add more shot rules after saving.",
+    "cancelCreate": "Cancel",
+    "duplicate": "A category with this name already exists.",
     "title": "Categories",
     "category": "Category",
     "empty": "No categories yet. Load the demo seed to add the eight categories.",
@@ -637,6 +687,9 @@
     }
   },
   "Products": {
+    "reviewCategory": "Review proposed category: {name}",
+    "createAndAssign": "Create category and confirm",
+    "categoryCreated": "Category confirmed and assigned.",
     "nameAr": "Product name in Arabic",
     "nameEn": "Product name in English",
     "price": "Price",
@@ -688,6 +741,7 @@
     "categoryConfidence": "Category confidence",
     "lowConfidence": "Low confidence",
     "statuses": {
+      "newCategory": "New category suggested",
       "suggested": "Suggested",
       "confirmed": "Confirmed",
       "unsupported": "Unsupported category",

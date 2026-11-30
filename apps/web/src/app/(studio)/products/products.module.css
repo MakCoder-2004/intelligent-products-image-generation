@@ -536,3 +536,13 @@ p.error {
     outline-offset: var(--space-4);
   }
 }
+
+.proposal summary {
+  color: var(--color-accent-text);
+  cursor: pointer;
+}
+
+.proposal ul {
+  margin-block: var(--space-6);
+  padding-inline-start: var(--space-20);
+}

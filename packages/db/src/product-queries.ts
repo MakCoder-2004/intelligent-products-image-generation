@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   productAnalysisJobSchema,
-  productCategorySchema,
+  categorySlugSchema,
   productHighConfidence,
   productObservationFromSaved,
   type ProductAnalysis,
@@ -12,11 +12,16 @@ import { and, asc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { fromDrizzle, type PgBoss } from "pg-boss";
 import type { Database } from "./index.ts";
 import { categories, products } from "./schema.ts";
+import { createCategoryWithRules } from "./queries.ts";
+import { defaultCategories } from "./seed/categories.ts";
 
 export type Product = typeof products.$inferSelect;
 
 const analysisStatus = sql<string>`${products.attributes}->>'status'`;
 const analysisJobId = sql<string>`${products.attributes}->>'jobId'`;
+const suggestedId = sql<string | null>`coalesce(${products.suggestedCategoryId}, (
+  select ${categories.id} from ${categories} where ${categories.slug} = (${products.attributes}#>>'{analysis,category,suggested}')
+))`;
 const targetResolved = or(
   and(
     sql`${products.attributes}#>>'{analysis,target,ambiguous}' is distinct from 'true'`,
@@ -47,7 +52,6 @@ export function listProductCategories(db: Database) {
       nameEn: categories.nameEn,
     })
     .from(categories)
-    .where(inArray(categories.slug, productCategorySchema.options))
     .orderBy(asc(categories.nameEn));
 }
 
@@ -60,7 +64,6 @@ export async function listBatchEligibleProducts(db: Database, brandId: string) {
       and(
         eq(products.brandId, brandId),
         readyForCategory,
-        inArray(categories.slug, productCategorySchema.options),
       ),
     )
     .orderBy(asc(products.sku));
@@ -129,19 +132,25 @@ export async function finishProductAnalysis(
   analysis: ProductAnalysis,
 ) {
   const { suggested, confidence } = analysis.category;
-  const suggestedCategory = productCategorySchema.safeParse(suggested);
+  const suggestedCategory = categorySlugSchema.safeParse(suggested);
   const [category] = suggestedCategory.success
     ? await db
         .select({ id: categories.id })
         .from(categories)
         .where(eq(categories.slug, suggestedCategory.data))
     : [];
+  const preset = defaultCategories.find(({ slug }) => slug === suggested);
+  const proposal = preset && {
+    nameAr: preset.nameAr, nameEn: preset.nameEn,
+    rules: preset.rules.map(({ shotType, bodyPlacement, props }) => ({ shotType, bodyPlacement: bodyPlacement ?? null, props: props ?? [] })),
+  };
+  const savedAnalysis = proposal ? { ...analysis, category: { ...analysis.category, proposal } } : analysis;
   await db
     .update(products)
     .set({
       suggestedCategoryId: category?.id ?? null,
       categoryConfidence: confidence,
-      attributes: { status: "completed", jobId, filename, analysis },
+      attributes: { status: "completed", jobId, filename, analysis: savedAnalysis },
     })
     .where(
       and(
@@ -205,19 +214,13 @@ export async function confirmProductSuggestions(
   const updated = await db
     .update(products)
     .set({
-      categoryId: products.suggestedCategoryId,
+      categoryId: suggestedId,
     })
     .where(
       and(
         eq(products.brandId, brandId),
         isNull(products.categoryId),
-        inArray(
-          products.suggestedCategoryId,
-          db
-            .select({ id: categories.id })
-            .from(categories)
-            .where(inArray(categories.slug, productCategorySchema.options)),
-        ),
+        sql`${suggestedId} is not null`,
         readyForCategory,
         "ids" in selection
           ? inArray(products.id, selection.ids)
@@ -226,6 +229,24 @@ export async function confirmProductSuggestions(
     )
     .returning({ id: products.id });
   return updated.length;
+}
+
+export function approveNewProductCategory(db: Database, brandId: string, productId: string, expected: string) {
+  return db.transaction(async (tx) => {
+    const [product] = await tx.select().from(products)
+      .where(and(inBrand(brandId, productId), readyForCategory)).for("update");
+    const state = product?.attributes;
+    if (!product || !state || !("status" in state) || state.status !== "completed") return false;
+    const { suggested, proposal } = state.analysis.category;
+    if (suggested !== expected || !proposal || !categorySlugSchema.safeParse(suggested).success) return false;
+    if (product.categoryId) return false;
+    const { nameAr, nameEn, rules } = proposal;
+    const created = await createCategoryWithRules(tx, { slug: suggested, nameAr, nameEn }, rules);
+    const category = created ?? await tx.query.categories.findFirst({ where: eq(categories.slug, suggested) });
+    if (!category) throw new Error("Approved category could not be found");
+    await tx.update(products).set({ categoryId: category.id, suggestedCategoryId: category.id }).where(inBrand(brandId, productId));
+    return true;
+  });
 }
 
 export async function setProductCategory(
@@ -237,7 +258,7 @@ export async function setProductCategory(
   const [category] = await db
     .select({ id: categories.id })
     .from(categories)
-    .where(eq(categories.slug, productCategorySchema.parse(slug)));
+    .where(eq(categories.slug, categorySlugSchema.parse(slug)));
   if (!category) return false;
   const [updated] = await db
     .update(products)

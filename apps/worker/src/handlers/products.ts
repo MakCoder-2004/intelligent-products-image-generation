@@ -6,7 +6,7 @@ import {
 } from "@ipig/core";
 import { getSpendEntry, type Database } from "@ipig/db";
 import { spendKey } from "@ipig/db/ledger";
-import { finishProductAnalysis, getBrandProduct } from "@ipig/db/product-queries";
+import { finishProductAnalysis, getBrandProduct, listProductCategories } from "@ipig/db/product-queries";
 import { createStorage } from "@ipig/db/storage";
 import {
   InvalidOutput,
@@ -57,7 +57,7 @@ export async function analyzeProduct(
       const prompt =
         (environment.PROVIDER_MODE ?? "fake") === "fake"
           ? productAnalysisPromptForFake(filename)
-          : productAnalysisPrompt;
+          : `${productAnalysisPrompt}\nExisting categories: ${JSON.stringify((await listProductCategories(db)).map(({ slug, nameAr, nameEn }) => ({ slug, nameAr, nameEn })))}`;
       const output = productAnalysisSchema.safeParse(
         await provider.analyze({ images: [image], prompt, schema: productAnalysisSchema }, context),
       );

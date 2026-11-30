@@ -7,7 +7,6 @@ import type { Database } from "./index.ts";
 import { enqueueJob, type createBoss } from "./jobs.ts";
 import { getPlannerCategoryRule } from "./queries.ts";
 import { categories, referenceCategories, references, styleRecipes, variants } from "./schema.ts";
-import { defaultCategories } from "./seed/categories.ts";
 import type { StoredImage } from "./storage.ts";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -69,17 +68,7 @@ export async function listPlannerReferences(db: Database, brandId: string) {
 }
 
 export async function listReferenceCategories(db: Database) {
-  const rows = await db
-    .select()
-    .from(categories)
-    .where(
-      inArray(
-        categories.slug,
-        defaultCategories.map(({ slug }) => slug),
-      ),
-    );
-  const bySlug = new Map(rows.map((row) => [row.slug, row]));
-  return defaultCategories.flatMap(({ slug }) => bySlug.get(slug) ?? []);
+  return db.select().from(categories).orderBy(categories.nameEn);
 }
 
 export async function listReferenceShotRules(db: Database) {

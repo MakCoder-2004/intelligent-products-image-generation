@@ -10,6 +10,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { getSelectedBrandId, withDatabase } from "../../../brand/selection";
+import { effectiveStudioProvider } from "../../../brand/studio-provider";
 import { ShellHeader } from "../shell-header";
 import shell from "../shell.module.css";
 import { FeedbackFlag } from "./feedback-flag";
@@ -40,7 +41,7 @@ export async function ReferenceWorkspace({
     getSelectedBrandId(),
     searchParams,
   ]);
-  const [library, categories, feedback] = brandId
+  const [library, categories, feedback, defaultProvider] = brandId
     ? // One pg client runs one query at a time.
       await withDatabase(
         async (db) =>
@@ -48,9 +49,10 @@ export async function ReferenceWorkspace({
             await listReferenceLibrary(db, brandId),
             await listReferenceCategories(db),
             (await getReferenceFeedback(db, brandId)).byReference,
+            await effectiveStudioProvider(db),
           ] as const,
       )
-    : ([[], [], undefined] as const);
+    : ([[], [], undefined, "openai"] as const);
   const category =
     filters.category === "untagged" || categories.some(({ slug }) => slug === filters.category)
       ? String(filters.category)
@@ -125,7 +127,7 @@ export async function ReferenceWorkspace({
               </h1>
             </div>
           }
-          actions={brandId && <ReferenceUpload key={brandId} brandId={brandId} />}
+          actions={brandId && <ReferenceUpload key={brandId} brandId={brandId} defaultProvider={defaultProvider} />}
         />
         {brandId && (
           <nav className={styles.filters} aria-label={t("filters")}>
@@ -207,7 +209,7 @@ export async function ReferenceWorkspace({
           status={selected.reference.extractionStatus}
           jobId={selected.reference.extractionJobId}
           provider={
-            selected.reference.extractionProvider ?? selected.styleRecipe?.provider ?? "openai"
+            selected.reference.extractionProvider ?? selected.styleRecipe?.provider ?? defaultProvider
           }
           styleRecipe={
             selected.styleRecipe && {

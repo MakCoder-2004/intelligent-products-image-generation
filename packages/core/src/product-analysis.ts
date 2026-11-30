@@ -11,6 +11,23 @@ export const productCategorySchema = z.enum([
   "natural-stone-necklace",
   "brooch",
 ]);
+const categoryKey = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80);
+export const categorySlugSchema = categoryKey.refine((slug) => !["unsupported", "uncertain", "untagged"].includes(slug));
+const categoryLabel = z.string().trim().min(1).max(120);
+export const categoryNamesSchema = z.object({ nameAr: categoryLabel, nameEn: categoryLabel });
+export const categoryDraftSchema = categoryNamesSchema.extend({
+  rules: z.array(z.object({
+    shotType: categoryLabel,
+    bodyPlacement: categoryLabel.nullable(),
+    props: z.array(categoryLabel).max(12),
+  })).min(1).max(12).refine((rules) => new Set(rules.map(({ shotType }) => shotType.toLowerCase())).size === rules.length),
+});
+export type CategoryDraft = z.infer<typeof categoryDraftSchema>;
+
+export function slugFromCategoryName(name: string) {
+  return name.normalize("NFKD").replace(/\p{Mark}/gu, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").slice(0, 80).replace(/^-+|-+$/g, "");
+}
 export const productLowConfidence = 0.7;
 export const productHighConfidence = 0.9;
 export const productSkuSchema = z.string().trim().min(1).max(200);
@@ -44,8 +61,9 @@ export const productAnalysisSchema = z.object({
     competingTargets: z.array(note).max(20).optional(),
   }),
   category: z.object({
-    suggested: z.enum([...productCategorySchema.options, "unsupported", "uncertain"]),
+    suggested: categoryKey,
     confidence,
+    proposal: categoryDraftSchema.optional(),
   }),
   attributes: productAttributesSchema,
   incidental: z.array(z.object({ kind: z.enum(["jewelry", "prop"]), description: note })).max(20),
@@ -150,10 +168,10 @@ export function productObservationFromSaved(input: {
 
 export const productAnalysisPrompt = `Analyze the jewelry in the supplied product photo for image generation.
 Identify the likely target from visible focus, framing, relative prominence and component continuity. Treat physically connected or clearly coordinated components that form one piece as a coherent assembly. Explain the evidence for your choice. Describe competing targets and mark the target ambiguous if the photo does not identify one reliably. List incidental jewelry and props separately and exclude them from target attributes.
-Classify the likely target separately into exactly one of these slugs: ${productCategorySchema.options.join(", ")}. Use "unsupported" for a clear target outside the taxonomy and "uncertain" when the evidence is insufficient to classify it. Give independent confidence scores for target identification and category classification from 0 to 1.
+Classify the likely target using an existing category slug when it fits. Standard jewelry category slugs are ${productCategorySchema.options.join(", ")}. When a distinct jewelry type needs its own category, suggest a short lowercase English slug with hyphens and include a proposal with its Arabic and English names and practical shot rules. Each rule has a shotType, a bodyPlacement or null, and a props list. Use "unsupported" for a non-jewelry target and "uncertain" when the evidence is insufficient. Give independent confidence scores for target identification and category classification from 0 to 1.
 Describe only visible facts about the target: apparent metal color, stone groups with type, color and count, style, dominant colors and a short description. Do not infer metal composition, stone material or hidden features from appearance alone. Use null for unknown fields, including a stone count if not fully visible and the stones list if presence is unclear. Use an empty stones list only if no stones are visible on a sufficiently visible piece. Record unresolved details in uncertainties.`;
 
 export function productAnalysisPromptForFake(filename: string) {
-  const fixture = /-(unsupported|ambiguous)(?=\.[^.]+$)/i.exec(filename)?.[1]?.toLowerCase();
+  const fixture = /-(unsupported|ambiguous|necklace|earrings)(?=\.[^.]+$)/i.exec(filename)?.[1]?.toLowerCase();
   return fixture ? `${productAnalysisPrompt}\nFake fixture: ${fixture}` : productAnalysisPrompt;
 }

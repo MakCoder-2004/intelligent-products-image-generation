@@ -1,12 +1,12 @@
 "use client";
 
-import { productHighConfidence } from "@ipig/core";
+import { productHighConfidence, type ProviderId } from "@ipig/core";
 import { Check, Search } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { bulkConfirmProducts, correctProductCategory } from "./actions";
+import { bulkConfirmProducts, correctProductCategory, createSuggestedProductCategory } from "./actions";
 import {
   categoryLabel,
   productReview,
@@ -21,6 +21,7 @@ import styles from "./products.module.css";
 const tabs = ["all", "needsCategory", "confirmed"] as const;
 const statuses = [
   "suggested",
+  "newCategory",
   "ambiguous",
   "unsupported",
   "uncertain",
@@ -36,11 +37,13 @@ export function ProductLibrary({
   products,
   categories,
   header,
+  defaultProvider,
 }: {
   brandId: string;
   products: ProductRow[];
   categories: ProductCategory[];
   header: ReactNode;
+  defaultProvider: ProviderId;
 }) {
   const t = useTranslations("Products");
   const format = useFormatter();
@@ -54,7 +57,7 @@ export function ProductLibrary({
   const [pending, startTransition] = useTransition();
   const selectAll = useRef<HTMLInputElement>(null);
 
-  const rows = products.map((product) => ({ product, ...productReview(product) }));
+  const rows = products.map((product) => ({ product, ...productReview(product, categories) }));
   const confirmed = products.filter(({ categoryId }) => !!categoryId).length;
   const counts = { all: products.length, needsCategory: products.length - confirmed, confirmed };
   const term = search.trim().toLocaleLowerCase(locale);
@@ -76,7 +79,7 @@ export function ProductLibrary({
   }, [someSelected]);
 
   const categoriesById = new Map(categories.map((category) => [category.id, category]));
-  const nameFor = (id: string | null) => {
+  const nameFor = (id: string | null | undefined) => {
     const category = id ? categoriesById.get(id) : undefined;
     return category ? categoryLabel(category, locale) : undefined;
   };
@@ -99,16 +102,17 @@ export function ProductLibrary({
     });
   }
 
-  function correct(productId: string, slug: string) {
+  function correct(productId: string, slug: string, create = false) {
     setNotice(undefined);
     startTransition(async () => {
       try {
-        const result = await correctProductCategory({ brandId, productId, slug });
+        const setCategory = create ? createSuggestedProductCategory : correctProductCategory;
+        const result = await setCategory({ brandId, productId, slug });
         if (result.error) {
           setNotice({ text: t(result.error), error: true });
         } else {
           setSelected((ids) => ids.filter((id) => id !== productId));
-          setNotice({ text: t("categorySaved") });
+          setNotice({ text: t(create ? "categoryCreated" : "categorySaved") });
           router.refresh();
         }
       } catch {
@@ -120,7 +124,7 @@ export function ProductLibrary({
   return (
     <>
       <RefreshProduct queued={rows.some(({ suggestionStatus }) => suggestionStatus === "queued")} />
-      <ProductUploads brandId={brandId} header={header} />
+      <ProductUploads brandId={brandId} header={header} defaultProvider={defaultProvider} />
       <div className={styles.toolbar}>
         <div className={styles.segments} role="group" aria-label={t("filter")}>
           {tabs.map((filter) => (
@@ -232,8 +236,10 @@ export function ProductLibrary({
                 attributes,
                 name,
                 targetNeedsConfirmation,
+                suggestedId,
+                proposal,
               }) => {
-                const suggested = nameFor(product.suggestedCategoryId);
+                const suggested = proposal ? categoryLabel(proposal, locale) : nameFor(suggestedId);
                 const confirmedName = nameFor(product.categoryId);
                 const detected = [
                   attributes?.metalColor,
@@ -244,7 +250,7 @@ export function ProductLibrary({
                   .join(" · ");
                 return (
                   <tr
-                    key={product.id}
+                    id={`product-${product.id}`} key={product.id}
                     data-review={targetNeedsConfirmation || (lowConfidence && !confirmedName)}
                   >
                     <td>
@@ -318,6 +324,22 @@ export function ProductLibrary({
                           >
                             {t("confirm")}
                           </button>
+                        )}
+                        {proposal && (
+                          <details className={styles.proposal}>
+                            <summary>{t("reviewCategory", { name: categoryLabel(proposal, locale) })}</summary>
+                            <ul>
+                              {proposal.rules.map(({ shotType, bodyPlacement, props }) => (
+                                <li key={shotType}>
+                                  <bdi>{[shotType, bodyPlacement, ...props].filter(Boolean).join(" · ")}</bdi>
+                                </li>
+                              ))}
+                            </ul>
+                            <button className={`${styles.button} ${styles.primary}`} type="button" disabled={pending}
+                              onClick={() => correct(product.id, proposal.slug, true)}>
+                              {t("createAndAssign")}
+                            </button>
+                          </details>
                         )}
                         {canCorrect && categories.length > 0 && (
                           <select

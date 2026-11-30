@@ -11,7 +11,7 @@ Turn plain product photos of jewelry (1,000+ products, usually one phone photo e
 | Topic | Decision |
 |---|---|
 | Image providers | Planned interchangeable **OpenAI API (Credits)** and **Codex CLI** (`codex exec`) adapters. [ADR 0001](decisions/0001-openai-access.md) approves fixture-based API adapter development; [ADR 0002](decisions/0002-codex-cli-provider.md) records the accepted Windows spike and **NO-GO for unattended deployment / automatic Codex fallback**. |
-| Provider selection | Planned **per batch**: a primary and a fallback provider, subject to the accepted gates above. |
+| Provider selection | Settings stores the studio’s default provider and each provider’s text/vision and image model. New uploads and batch setup preselect the provider. Batch-level primary, fallback and vision choices remain subject to the accepted live-use gates. Codex CLI uses its built-in image model. |
 | Fallback trigger | Spend reaches the **budget cap** set for the provider, **or** the provider returns a quota/billing error. |
 | Provenance | Every image records and shows whether it was made with **Credits** or **Codex**, plus model, estimated cost and attempts. |
 | Vision tasks | Recipe extraction, category suggestion, product analysis and QC use a **selectable vision provider** (credits or Codex CLI). |
@@ -23,7 +23,7 @@ Turn plain product photos of jewelry (1,000+ products, usually one phone photo e
 | UI language | **Bilingual Arabic / English with full RTL.** |
 | Brands | **Multiple brands**: palette, mood & style rules, logo & fonts. |
 | Product input | Bulk upload, usually one photo per product, mostly white background. **No clean-up step in MVP.** |
-| Categories | **AI suggests, user confirms.** Eight fixed categories (below) with editable shot rules. |
+| Categories | **AI suggests, user confirms.** Eight presets with editable shot rules. Users can approve new suggestions or create categories manually. |
 | References | Uploaded images only, with **no fixed reference-count limit** on the library. Each gets an AI-extracted, editable **style recipe**. Library size is independent of variants per batch. |
 | Variants | Configurable **per batch** (1–6, default 4). |
 | Output format | **Instagram feed 4:5** only (more formats later). |
@@ -54,12 +54,12 @@ Fidelity safeguards:
 
 ### General input-adaptation contract
 
-The system adapts to the uploaded product image, selected brand identity and available references; supplied examples are evaluation inputs, not fixed runtime rules. The existing eight-category taxonomy remains unchanged.
+The system adapts to the uploaded product image, selected brand identity and available references; supplied examples are evaluation inputs, not fixed runtime rules. The eight standard categories are presets. A clean studio can build its catalog from approved product suggestions or categories added manually.
 
-- **Identify the subject from evidence:** use focus, framing and visible component continuity to infer the likely target jewelry or coherent assembly; distinguish incidental jewelry and props. Clear cases proceed on documented inference without requiring a manual target label. Genuinely ambiguous or multiple competing targets require confirmation; do not invent hidden details or stone counts. Target identification and category support are separate: a clear subject can still be described when outside the supported taxonomy; flag unsupported classification through the existing confirmation/abstention route rather than forcing a category. User category confirmation before generation remains required.
+- **Identify the subject from evidence:** use focus, framing and visible component continuity to infer the likely target jewelry or coherent assembly; distinguish incidental jewelry and props. Clear cases proceed on documented inference without requiring a manual target label. Genuinely ambiguous or multiple competing targets require confirmation; do not invent hidden details or stone counts. Target identification and category support are separate: if a clear jewelry type does not fit a category already in the catalog, suggest bilingual names and shot rules. The user can review and create it or choose an existing category. Non-jewelry or unclear classifications may be left unassigned. Generation requires a confirmed category.
 - **Adapt staging and brand:** extract reusable pose, composition, lighting, camera, scene and eligible recolor surfaces into the reference recipe; choose distinct diverse suitable references under the compatibility rules above. Apply the selected brand's palette only to recipe-eligible existing non-product surfaces; brand mood/style also guides compatible reference choice, framing and lighting. Do not invent fabric/props to fill a palette slot or recolor skin or the product; retain material appearance where specified by the recipe/brand. Preserve product geometry, stones, setting, chain type and metal/stone colors; generated images contain no text or logos.
 - **Record decisions:** retain product-specific observations, supporting evidence and uncertainties in existing product analysis; staging and surface eligibility in the recipe; why-reference in the plan; the actual product/reference/brand application in the prompt snapshot; and provider/model/cost/attempt/QC provenance in existing records. This specifies behavior through the planned records, not a new persisted schema. Uncertain observations remain uncertain instead of becoming asserted product facts.
-- **Verify generality:** existing schema, planner and prompt tests plus fake-provider flows must use contrasting fixtures that independently swap products, selected brands and references and assert the expected dependent decisions while preservation and confirmation gates hold. For example, changing only the brand changes eligible scene instructions while retaining source product facts; irrelevant input changes need not alter a reference choice. No runtime dependence on sample filenames, sample categories beyond the defined taxonomy, fixed palettes/sites or hand-assigned sample matches. Fake fixtures verify orchestration and contracts; real visual interpretation and output fidelity still require M0 evaluation under separate live-call approval. Human ground truth for a bake-off is an evaluation aid, not a requirement to manually annotate every routine upload. Mandatory image review before export and the provider/live-use gates remain unchanged.
+- **Verify generality:** existing schema, planner and prompt tests plus fake-provider flows must use contrasting fixtures that independently swap products, selected brands and references and assert the expected dependent decisions while preservation and confirmation gates hold. For example, changing only the brand changes eligible scene instructions while retaining source product facts; irrelevant input changes need not alter a reference choice. No runtime dependence on sample filenames, sample categories beyond those available to the studio, fixed palettes/sites or hand-assigned sample matches. Fake fixtures verify orchestration and contracts; real visual interpretation and output fidelity still require M0 evaluation under separate live-call approval. Human ground truth for a bake-off is an evaluation aid, not a requirement to manually annotate every routine upload. Mandatory image review before export and the provider/live-use gates remain unchanged.
 
 ## 4. Architecture
 
@@ -104,7 +104,8 @@ docker-compose.yml  Postgres + MinIO (+ bucket init)
 - **Batch**: brand, products, variants per product, primary/fallback image provider, vision provider, status
 - **Variant**: product, reference, prompt snapshot, status, final image, QC result, review decision
 - **Attempt**: variant, provider (`openai` | `codex`), model, estimated cost, duration, error, output
-- **SpendLedger**: every paid call; per-provider budget caps
+- **SpendLedger**: every paid call and per-provider budget caps.
+- **StudioPreferences** and **ProviderSettings**: studio-wide primary provider and per-provider models, with existing concurrency and budget settings retained.
 - **ReviewDecision**: approve / reject + reason / regenerate request
 - **CanvasDesign**: variant, canvas size, current version; **DesignVersion**: versioned document JSON (base image ref, layers, adjustments, effects), author, created_at
 - **DesignTemplate**: brand, name, document JSON with placeholders and safe areas
@@ -120,6 +121,8 @@ These planned rules apply only to authorized providers (§2); ADR 0002 does not 
 4. Each provider has its own concurrency limit. ADR 0002 recommends **Codex concurrency 1**, a conservative project setting, not measured capacity or an OpenAI quota.
 
 ## 5. Categories and default shot rules (editable in app)
+
+The standard presets supply starting names and shot rules when approved from a suggestion or added manually. A custom proposal supplies its own names and editable rules. Creating a category and confirming a product against it happen in the same transaction.
 
 | Category (AR) | EN | Default shot types |
 |---|---|---|

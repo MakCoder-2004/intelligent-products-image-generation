@@ -9,6 +9,7 @@ import { ShellHeader } from "../shell-header";
 import shell from "../shell.module.css";
 import categoryStyles from "./categories.module.css";
 import { RuleEditor } from "./rule-editor";
+import { CategoryForm } from "./category-form";
 
 async function getMatchedReferences(categoryId: string) {
   const brandId = await getSelectedBrandId();
@@ -33,17 +34,17 @@ async function getMatchedReferences(categoryId: string) {
 export default async function CategoriesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string | string[] }>;
+  searchParams: Promise<{ category?: string | string[]; new?: string | string[] }>;
 }) {
   const [t, query, stored] = await Promise.all([
     getTranslations("CategoryRules"),
     searchParams,
     withDatabase(listCategories),
   ]);
-  const categories = defaultCategories.flatMap(({ slug }) =>
-    stored.filter((category) => category.slug === slug),
-  );
-  const active = categories.find(({ slug }) => slug === query.category) ?? categories[0];
+  const categories = stored;
+  const active = query.new === "1" ? undefined : categories.find(({ slug }) => slug === query.category) ?? categories[0];
+  const canReset = active && defaultCategories.some(({ slug }) => slug === active.slug);
+  const add = <Link className={styles.button} href="/categories?new=1">{t("createCategory")}</Link>;
   const [rules, references] = active
     ? await Promise.all([
         withDatabase((db) => listCategoryShotRules(db, active.id)),
@@ -77,7 +78,9 @@ export default async function CategoriesPage({
         ))}
       </nav>
       <main className={`${shell.main} ${styles.main}`} id="main-content" tabIndex={-1}>
-        {active ? (
+        {query.new === "1" ? (
+          <><ShellHeader title={t("createCategory")} /><CategoryForm /></>
+        ) : active ? (
           <>
             <ShellHeader
               title={t("title")}
@@ -97,13 +100,14 @@ export default async function CategoriesPage({
               }
               actions={
                 <>
-                  <button
+                  {add}
+                  {canReset && <button
                     className={styles.button}
                     form="category-rules-reset"
                     type="submit"
                   >
                     {t("resetDefaults")}
-                  </button>
+                  </button>}
                   <button
                     className={`${styles.button} ${styles.strong}`}
                     form="category-rules"
@@ -158,7 +162,7 @@ export default async function CategoriesPage({
           </>
         ) : (
           <>
-            <ShellHeader title={t("title")} />
+            <ShellHeader title={t("title")} actions={add} />
             <p className={styles.empty}>{t("empty")}</p>
           </>
         )}

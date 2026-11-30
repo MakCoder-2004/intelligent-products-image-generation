@@ -49,6 +49,14 @@ const admittedQuotaCalls = { openai: new Set<string>(), codex: new Set<string>()
 
 const fakeProductBox: ProductBox = { x: 0.3, y: 0.3, width: 0.4, height: 0.4 };
 
+const referenceCategoriesSchema = z.array(z.object({ category: z.string() }));
+
+function referenceRecipeFixture(prompt: string) {
+  const rules = referenceCategoriesSchema.parse(JSON.parse(prompt.slice(prompt.lastIndexOf("\n") + 1)));
+  const categories = new Set(rules.map(({ category }) => category));
+  return { ...fakeReferenceRecipe, suitableCategories: fakeReferenceRecipe.suitableCategories.filter((slug) => categories.has(slug)) };
+}
+
 const fakeReferenceRecipe = {
   shotType: "Flat lay",
   pose: null,
@@ -151,7 +159,7 @@ export function createFakeProvider(
       const fixture = batchQc ? fakeBatchQc(qcPassed) : prompt.startsWith(productAnalysisPrompt)
         ? fakeProductAnalysis(prompt.slice(productAnalysisPrompt.length).trim())
         : prompt.startsWith(referenceRecipePromptPrefix)
-          ? fakeReferenceRecipe
+          ? referenceRecipeFixture(prompt)
           : prompt.startsWith(locateProductPrompt)
             ? productBoxFixture ?? fakeProductBox
             : visionFixture({ prompt, qcPassed });
@@ -234,6 +242,20 @@ function fakeProductAnalysis(fixture: string): ProductAnalysis {
     incidental: [{ kind: "prop", description: "Display cloth beneath the ring" }],
     uncertainties: ["The stone material cannot be determined from appearance."],
   };
+  if (fixture === "Fake fixture: necklace" || fixture === "Fake fixture: earrings") {
+    const necklace = fixture.endsWith("necklace");
+    const description = necklace ? "A necklace centered in the photo" : "A pair of earrings centered in the photo";
+    return {
+      ...common,
+      target: { ...common.target, description, evidence: [description] },
+      attributes: { ...common.attributes, description, style: null },
+      incidental: [],
+      category: necklace ? { suggested: "necklace", confidence: 0.95 } : {
+        suggested: "earrings", confidence: 0.95,
+        proposal: { nameAr: "أقراط", nameEn: "Earrings", rules: [{ shotType: "Flat lay", bodyPlacement: null, props: [] }] },
+      },
+    };
+  }
   if (fixture === "Fake fixture: unsupported") {
     return {
       ...common,

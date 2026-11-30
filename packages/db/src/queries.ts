@@ -5,6 +5,7 @@ import {
   styleRecipeSchema,
   type BrandIdentity,
   type CategoryShotRule,
+  type ProviderId,
 } from "@ipig/core";
 import { and, asc, eq, getTableColumns, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Database } from "./index.ts";
@@ -23,6 +24,7 @@ import {
   reviewDecisions,
   spendLedger,
   styleRecipes,
+  studioPreferences,
   variants,
 } from "./schema.ts";
 
@@ -57,6 +59,16 @@ export async function seedCategories(db: Database, seeds: readonly CategorySeed[
 
 export function listCategories(db: Database) {
   return db.select().from(categories).orderBy(asc(categories.slug));
+}
+
+export function createCategoryWithRules(db: Database, category: CategorySeed, rules: readonly CategoryRuleInput[]) {
+  return db.transaction(async (tx) => {
+    const [created] = await tx.insert(categories).values(category).onConflictDoNothing({ target: categories.slug }).returning();
+    if (created && rules.length) {
+      await tx.insert(categoryShotRules).values(rules.map((rule) => ({ ...rule, categoryId: created.id })));
+    }
+    return created;
+  });
 }
 
 export async function createCategoryShotRule(
@@ -243,6 +255,24 @@ export async function getProviderSetting(
   return rows.at(0);
 }
 
+export async function getStudioPrimaryProvider(db: Database, fallback: ProviderId = "openai") {
+  const preference = await db.query.studioPreferences.findFirst({ where: eq(studioPreferences.id, "studio") });
+  return preference?.primaryProvider ?? fallback;
+}
+
+export function saveStudioProviderPreferences(db: Database, primaryProvider: ProviderId, models: Record<ProviderId, { visionModel: string; imageModel: string }>) {
+  return db.transaction(async (tx) => {
+    await tx.insert(studioPreferences).values({ id: "studio", primaryProvider }).onConflictDoUpdate({
+      target: studioPreferences.id, set: { primaryProvider, updatedAt: new Date() },
+    });
+    for (const key of ["codex", "openai"] as const) {
+      await tx.insert(providerSettings).values({ provider: key, enabled: true, ...models[key] }).onConflictDoUpdate({
+        target: providerSettings.provider, set: { ...models[key], updatedAt: new Date() },
+      });
+    }
+  });
+}
+
 export type BrandProfile = Pick<
   typeof brands.$inferInsert,
   "name" | "palette" | "moodWords" | "doRules" | "dontRules"
@@ -347,7 +377,7 @@ export function writeCategoryShotRules(
       if (existing) return true;
     }
     await tx.delete(categoryShotRules).where(eq(categoryShotRules.categoryId, categoryId));
-    await tx.insert(categoryShotRules).values(rules.map((rule) => ({ ...rule, categoryId })));
+    if (rules.length) await tx.insert(categoryShotRules).values(rules.map((rule) => ({ ...rule, categoryId })));
     return true;
   });
 }

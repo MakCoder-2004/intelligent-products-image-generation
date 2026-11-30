@@ -71,14 +71,14 @@ function sendPhoto(brandId: string, entry: UploadEntry, onProgress: (percent: nu
   });
 }
 
-export function ProductUploads({ brandId, header }: { brandId: string; header: ReactNode }) {
+export function ProductUploads({ brandId, header, defaultProvider }: { brandId: string; header: ReactNode; defaultProvider: ProviderId }) {
   const t = useTranslations("Products");
   const format = useFormatter();
   const router = useRouter();
   const field = useRef<HTMLInputElement>(null);
   const fieldId = useId();
   const active = useRef(false);
-  const [provider, setProvider] = useState<ProviderId>("openai");
+  const [provider, setProvider] = useState<ProviderId>(defaultProvider);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [readFailed, setReadFailed] = useState(false);

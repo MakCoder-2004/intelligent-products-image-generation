@@ -11,18 +11,20 @@ export type ProductRow = Pick<
 > & { thumbnail: string };
 export type ProductCategory = Awaited<ReturnType<typeof listProductCategories>>[number];
 
-export function categoryLabel(category: ProductCategory, locale: string) {
+export function categoryLabel(category: Pick<ProductCategory, "nameAr" | "nameEn">, locale: string) {
   return locale === "ar" || category.nameAr.toLowerCase() === category.nameEn.toLowerCase()
     ? category.nameAr
     : `${category.nameEn} · ${category.nameAr}`;
 }
 
-export function productReview(product: ProductRow) {
+export function productReview(product: ProductRow, categories: ProductCategory[] = []) {
   const state = "status" in product.attributes ? product.attributes : undefined;
   const completed = state?.status === "completed" ? state : undefined;
   const targetNeedsConfirmation =
     !!completed && productTargetNeedsConfirmation(completed.analysis, completed.resolvedTarget);
   const classification = completed?.analysis.category.suggested;
+  const suggestedId = product.suggestedCategoryId ?? categories.find(({ slug }) => slug === classification)?.id;
+  const draft = completed?.analysis.category.proposal;
   const suggestionStatus =
     state?.status === "queued" || state?.status === "failed"
       ? state.status
@@ -32,9 +34,9 @@ export function productReview(product: ProductRow) {
           ? "unsupported"
           : classification === "uncertain"
             ? "uncertain"
-            : product.suggestedCategoryId
+            : suggestedId
               ? "suggested"
-              : "uncategorized";
+              : draft ? "newCategory" : "uncategorized";
   const status = product.categoryId ? "confirmed" : suggestionStatus;
   const canCorrect = (!state || !!completed) && !targetNeedsConfirmation;
   const canConfirm = !product.categoryId && suggestionStatus === "suggested";
@@ -48,6 +50,10 @@ export function productReview(product: ProductRow) {
   return {
     status,
     suggestionStatus,
+    suggestedId,
+    proposal: !product.categoryId && suggestionStatus === "newCategory" && draft && classification
+      ? { ...draft, slug: classification }
+      : undefined,
     canCorrect,
     canConfirm,
     confidence,

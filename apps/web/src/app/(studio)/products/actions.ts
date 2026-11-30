@@ -2,11 +2,12 @@
 
 import {
   productAttributesSchema,
-  productCategorySchema,
+  categorySlugSchema,
   productSkuSchema,
   productTargetSchema,
 } from "@ipig/core";
 import {
+  approveNewProductCategory,
   confirmProductSuggestions,
   retryProductAnalysis,
   saveProductDetails,
@@ -26,7 +27,7 @@ const confirmSchema = z.object({
     z.object({ highConfidence: z.literal(true) }),
   ]),
 });
-const categorySchema = z.object({ ...product, slug: productCategorySchema });
+const categorySchema = z.object({ ...product, slug: categorySlugSchema });
 const detailSchema = z.object({
   ...product,
   sku: productSkuSchema,
@@ -85,6 +86,25 @@ export async function correctProductCategory(input: unknown) {
     return { saved: true as const };
   } catch (error) {
     console.error("Category correction failed:", error);
+    return { error: "saveFailed" as const };
+  }
+}
+
+export async function createSuggestedProductCategory(input: unknown) {
+  const parsed = categorySchema.safeParse(input);
+  if (!parsed.success) return { error: "saveFailed" as const };
+  const { brandId, productId, slug } = parsed.data;
+  try {
+    if (brandId !== (await getSelectedBrandId())) return { error: "brandChanged" as const };
+    if (!(await withDatabase((db) => approveNewProductCategory(db, brandId, productId, slug)))) {
+      return { error: "saveFailed" as const };
+    }
+    revalidatePath("/categories");
+    revalidatePath("/products");
+    revalidatePath(`/products/${productId}`);
+    return { saved: true as const };
+  } catch (error) {
+    console.error("Category creation failed:", error);
     return { error: "saveFailed" as const };
   }
 }

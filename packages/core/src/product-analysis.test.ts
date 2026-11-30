@@ -64,9 +64,23 @@ describe("product analysis", () => {
     expect(
       productAnalysisSchema.safeParse({
         ...assembly,
-        category: { suggested: "earrings", confidence: 1 },
+        category: { suggested: "Earrings / Hoops", confidence: 1 },
       }).success,
     ).toBe(false);
+    expect(
+      productAnalysisSchema.safeParse({
+        ...assembly,
+        category: {
+          suggested: "earrings",
+          confidence: 0.95,
+          proposal: {
+            nameAr: "\u0623\u0642\u0631\u0627\u0637",
+            nameEn: "Earrings",
+            rules: [{ shotType: "Flat lay", bodyPlacement: null, props: [] }],
+          },
+        },
+      }).success,
+    ).toBe(true);
     for (const count of [undefined, -1, 0.5]) {
       expect(
         productAnalysisSchema.safeParse({
@@ -134,9 +148,9 @@ it("uses the resolved piece and edited attributes when analysis describes a diff
     },
   };
   const input = { id: "one", sku: "SKU", confirmedCategory: "brooch" };
-  expect(
-    productObservationFromSaved({ ...input, attributes: state }).targetNeedsConfirmation,
-  ).toBe(true);
+  expect(productObservationFromSaved({ ...input, attributes: state }).targetNeedsConfirmation).toBe(
+    true,
+  );
   const observation = productObservationFromSaved({
     ...input,
     attributes: {

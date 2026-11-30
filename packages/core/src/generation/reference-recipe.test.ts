@@ -119,6 +119,8 @@ describe("reference extraction recipes", () => {
       { category: "ring", shots: [{ shotType: "On finger", allowedBodyPlacements: ["finger"] }] },
     ]);
     expect(prompt).toContain('"allowedBodyPlacements":["finger"]');
+    expect(prompt).toContain("Use only the exact category slugs listed below");
+    expect(composeReferenceRecipePrompt([])).toContain("Return [] for suitableCategories");
     expect(prompt).toContain("fabric and props only when they are visibly present");
     expect(prompt).toContain(
       "Ignore the reference's jewelry, lettering, logos and watermarks as generation requirements",

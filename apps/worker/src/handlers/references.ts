@@ -33,6 +33,7 @@ export async function extractReferenceRecipe(
   try {
     const rules = await listReferenceShotRules(db);
     const prompt = composeReferenceRecipePrompt(rules);
+    const allowedCategories = new Set(rules.map(({ category }) => category));
     const object = await storage.get(reference.image.key);
     const image = providerImageSchema.parse({
       bytes: object.bytes,
@@ -51,14 +52,7 @@ export async function extractReferenceRecipe(
           context,
         );
         const parsed = referenceRecipeSchema.safeParse(raw);
-        if (
-          !parsed.success ||
-          parsed.data.suitableCategories.some(
-            (slug) => !rules.some((rule) => rule.category === slug),
-          )
-        ) {
-          throw new InvalidOutput("Vision returned an invalid recipe or unknown category");
-        }
+        if (!parsed.success) throw new InvalidOutput("Vision returned an invalid reference recipe");
         return {
           recipe: parsed.data,
           model: context.model,
@@ -74,7 +68,8 @@ export async function extractReferenceRecipe(
         bodyPlacement: bodyPlacement ?? undefined,
         surface: surface ?? undefined,
       },
-      categories: suitableCategories,
+      // Category suggestions are optional. Keep the recipe even if the model invents a tag.
+      categories: [...new Set(suitableCategories.filter((slug) => allowedCategories.has(slug)))],
       provider: payload.provider,
       model: result.model,
       estimatedCostUsd: result.estimatedCostUsd,

@@ -251,7 +251,7 @@ test("keeps a saved adjustment and accepts the next edit after reload", async ({
 
   const rail = page.getByRole("navigation", { name: en.toolRail });
   const inspector = page.getByRole("complementary", { name: en.inspector });
-  const title = inspector.getByLabel(en.textContent, { exact: true });
+  const title = inspector.getByRole("textbox", { name: en.textContent, exact: true });
   const chooseLayout = (name: string) => page.getByRole("button", { name: new RegExp(`^${name} `) }).click();
   await rail.getByRole("button", { name: en.tools.layouts, exact: true }).click();
   await chooseLayout(en.studio.layouts.signature.name);

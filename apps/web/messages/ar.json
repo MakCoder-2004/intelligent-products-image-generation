@@ -254,6 +254,8 @@
       "preview": "معاينة",
       "exitPreview": "إنهاء المعاينة",
       "fit": "ملاءمة اللوحة",
+      "expandGroup": "توسيع مجموعة الطبقات",
+      "collapseGroup": "طيّ مجموعة الطبقات",
       "alignToCanvas": "محاذاة إلى اللوحة",
       "position": "الموضع والحجم",
       "groupPosition": "الموضع والحجم داخل المجموعة",

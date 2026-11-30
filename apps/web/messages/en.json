@@ -254,6 +254,8 @@
       "preview": "Preview",
       "exitPreview": "Exit preview",
       "fit": "Fit canvas",
+      "expandGroup": "Expand layer group",
+      "collapseGroup": "Collapse layer group",
       "alignToCanvas": "Align to canvas",
       "position": "Position and size",
       "groupPosition": "Position and size within group",

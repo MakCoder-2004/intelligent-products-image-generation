@@ -66,8 +66,13 @@ import type { TemplateCard } from "./template-data";
 
 const CanvasSurface = dynamic(
   () => import("./canvas-surface").then((module) => module.CanvasSurface),
-  { ssr: false },
+  { ssr: false, loading: CanvasLoading },
 );
+
+function CanvasLoading() {
+  const t = useTranslations("Canvas");
+  return <p role="status" className={styles.stageMessage}>{t("loadingImage")}</p>;
+}
 const editable = (layer: CanvasLayer) => !isHidden(layer) && !containsLock(layer);
 const layoutActions = ["left", "center", "right", "top", "middle", "bottom"] as const;
 const layoutIcons = [
@@ -969,7 +974,7 @@ export function CanvasEditor({
           data-panning={panTool || space}
           tabIndex={0}
         >
-          {colors && viewport.width > 0 && viewport.height > 0 && (
+          {colors && viewport.width > 0 && viewport.height > 0 ? (
             <CanvasSurface
               designId={id}
               document={document}
@@ -1004,7 +1009,7 @@ export function CanvasEditor({
                 ? ({ x, y }) => updateBase({ offsetX: x, offsetY: y }) : undefined}
               brush={!preview && tool === "ai" && brushing ? { canvas: mask, onPaint: () => setHasMask(true) } : undefined}
             />
-          )}
+          ) : <CanvasLoading />}
           <div className={styles.stageBar}>
             {!preview && <button type="button" className={styles.iconButton}
               aria-label={tools("safeArea")} title={tools("safeArea")}

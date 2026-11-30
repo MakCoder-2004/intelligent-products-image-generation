@@ -897,7 +897,18 @@ div.layer:hover:not(:disabled) {
   .editor {
     block-size: 100dvb;
   }
-  .workspace,
+  .topBar {
+    flex-shrink: 0;
+  }
+  .workspace {
+    display: grid;
+    grid-template-columns: var(--tool-strip) var(--side-panel) minmax(0, 1fr) var(--side-panel);
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: 0;
+  }
+  .workspace[data-preview="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .stage {
     min-block-size: 0;
   }

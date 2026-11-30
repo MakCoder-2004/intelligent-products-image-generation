@@ -84,9 +84,9 @@ export function readWebsiteMarkup(html: string) {
     const element = ("tagName" in node ? node : undefined) as Element | undefined;
     const tag = element?.tagName;
     const attr = (name: string) => element?.attrs.find((entry) => entry.name === name)?.value;
-    const marker = [attr("id"), attr("class"), attr("itemprop"), attr("aria-label")].join(" ");
+    const marker = [attr("id"), attr("class"), attr("itemprop"), attr("aria-label"), attr("data-testid"), attr("data-test")].join(" ");
     const isBrand =
-      brand || /(?:^|[\s_-])(?:logo|brandmark|site-branding)(?:$|[\s_-])/i.test(marker);
+      brand || /(?:^|[\s_-])(?:logo|brandmark|site-branding)(?:$|[\s_-])|(?:Header|Brand|Site)Logo|Logo(?:Mark|Wrapper|Image)/i.test(marker);
     const isHeader = header || tag === "header" || attr("role") === "banner";
     if ("childNodes" in node && tag !== "svg") {
       for (let i = node.childNodes.length - 1; i >= 0; i--) {

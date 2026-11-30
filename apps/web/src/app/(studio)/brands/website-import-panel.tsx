@@ -48,7 +48,7 @@ export function WebsiteImportPanel({ onApply }: { onApply: (draft: WebsiteDraft)
             autoComplete="url"
             maxLength={2048}
             required
-            aria-invalid={!!error}
+            aria-invalid={error === "invalid"}
             aria-describedby={error ? "website-import-error" : "website-import-hint"}
           />
         </label>

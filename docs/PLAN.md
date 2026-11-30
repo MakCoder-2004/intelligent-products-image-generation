@@ -124,12 +124,12 @@ These planned rules apply only to authorized providers (§2); ADR 0002 does not 
 | Category (AR) | EN | Default shot types |
 |---|---|---|
 | خاتم | Ring | On finger (hand pose), held between fingers, on plinth / ring box, macro on surface |
-| خلخال | Anklet | On ankle (sand, stone step, water edge), flat lay on fabric, draped on prop |
+| خلخال | Anklet | On ankle (sand, stone step, water edge), flat lay on fabric, draped on prop, draped over curved prop |
 | انسيال | Chain bracelet | On wrist, draped over curved prop, flat lay |
 | Hand Chain | Hand chain | Worn on back of hand (fingers spread), flat lay |
-| اسوره | Bangle | On wrist (stacked), standing on plinth, on fabric |
+| اسوره | Bangle | On wrist, on wrist (stacked), standing on plinth, on fabric |
 | سلسله | Necklace / chain | On neck / collarbone, hung on prop or bust, held in hand, on draped fabric |
-| سلسله احجار طبيعيه | Natural-stone necklace | On neck, natural props (raw stones, wood, botanicals), flat lay |
+| سلسله احجار طبيعيه | Natural-stone necklace | On neck, natural props (raw stones, wood, botanicals), hung on prop or bust, flat lay |
 | Brooch | Brooch | On lapel / blazer / scarf, close-up on fabric, on plinth |
 
 ## 6. Canvas editor
@@ -166,7 +166,7 @@ Templates use the product's optional Arabic name, English name and price, alongs
 | **M0 · Spikes & Validation** | Done: #7 and #8 accepted in ADR 0001/0002, respectively. Quality and vision checking moved to the non-blocking live check #94. |
 | **M1 · Foundations** | #77–#81: monorepo, Docker (Postgres + MinIO), schema, storage, AR/EN RTL shell, queue + worker, provider interfaces + adapters, spend ledger. |
 | **M2 · Brands & References** | #82, #83: multi-brand design systems, category shot rules, reference library with editable style recipes. |
-| **M3 · Products & Generation** | #84–#87: bulk product upload, AI category suggestion + confirm, planner, prompts, batch setup, generation worker with fallback, QC, provenance, live progress. #94: non-blocking live check with Codex CLI only (~10 real products, tune prompt), with the owner present; never use the OpenAI API key. |
+| **M3 · Products & Generation** | #84–#87 cover bulk product upload, category suggestion and confirmation, planning, prompts, batch setup, provider routing, QC, provenance and live progress. #94 uses the owner-present `pnpm eval:quality` command with Codex CLI at concurrency 1 in a dedicated local database. |
 | **M4 · Review & Export** | #88, #89: review grid, reject/regenerate, ZIP export, spend & usage dashboard, feedback loop. |
 | **M5 · Canvas Editor** | #90–#93: Canva-style editor for any generated image: text & fonts, adjustments & lighting, effects, elements, AI edits, resize, versions, brand templates applied to batches, matching server-side export. |
 | **M6 · Later** | #95: auth, hosting, e-commerce integration, native generation of more output formats. |

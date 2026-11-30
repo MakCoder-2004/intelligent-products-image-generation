@@ -29,6 +29,7 @@ export const defaultCategories = [
       shot("On ankle", "ankle", ["sand", "stone step", "water edge"]),
       shot("Flat lay on fabric"),
       shot("Draped on prop"),
+      shot("Draped over curved prop", null, ["curved prop"]),
     ],
   },
   {
@@ -52,6 +53,7 @@ export const defaultCategories = [
     nameAr: "اسوره",
     nameEn: "Bangle",
     rules: [
+      shot("On wrist", "wrist"),
       shot("On wrist (stacked)", "wrist"),
       shot("Standing on plinth", null, ["plinth"]),
       shot("On fabric"),
@@ -75,6 +77,7 @@ export const defaultCategories = [
     rules: [
       shot("On neck", "neck"),
       shot("Natural props", null, ["raw stones", "wood", "botanicals"]),
+      shot("Hung on prop or bust", null, ["wood", "bust"]),
       shot("Flat lay"),
     ],
   },

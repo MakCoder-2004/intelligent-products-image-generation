@@ -1,0 +1,25 @@
+{
+  "brand": "Jewelry evaluation",
+  "palette": { "neutral": "#E9DED3", "secondary": "#805746", "accent": "#6B293F" },
+  "products": [
+    "../../sample-product-images/خاتم.jpeg",
+    "../../sample-product-images/خلخال.jpeg",
+    "../../sample-product-images/انسيال.jpeg",
+    "../../sample-product-images/انسيال 2.jpeg",
+    "../../sample-product-images/hand chain.jpeg",
+    "../../sample-product-images/اسوره.jpeg",
+    "../../sample-product-images/اسوره 2.jpeg",
+    "../../sample-product-images/سلسله.jpeg",
+    "../../sample-product-images/سلسله احجار طبيعيه.jpeg",
+    "../../sample-product-images/broch.jpeg"
+  ],
+  "references": [
+    "../../sample-reference-images/2.jpeg",
+    "../../sample-reference-images/3.jpeg",
+    "../../sample-reference-images/4.jpeg",
+    "../../sample-reference-images/10.jpeg",
+    "../../sample-reference-images/11.jpeg",
+    "../../sample-reference-images/12.jpeg",
+    "../../sample-reference-images/WhatsApp Image 2026-11-28 at 12.44.10 PM.jpeg"
+  ]
+}

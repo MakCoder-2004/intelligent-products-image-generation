@@ -2,6 +2,7 @@ import { envSchema, productAnalysisJobSchema, styleRecipeSchema } from "@ipig/co
 import type { Database } from "@ipig/db";
 import {
   canvasEditJobPayloadSchema,
+  exportZipJobPayloadSchema,
   jobConcurrency,
   jobNameSchema,
   jobPayloadSchemas,
@@ -82,6 +83,11 @@ export function createJobHandler(
     name: JobName,
     job: { id: string; data: unknown; signal?: AbortSignal },
   ) {
+    if (name === "export-zip") {
+      const { exportId } = exportZipJobPayloadSchema.parse(job.data);
+      const { buildExportZip } = await import("./export/zip.ts");
+      return buildExportZip(db, exportId, environment, job.signal);
+    }
     if (name === "canvas-ai-edit") {
       const payload = canvasEditJobPayloadSchema.parse(job.data);
       return handleCanvasEdit({ db, registry, environment }, payload.designId, job);
@@ -189,6 +195,13 @@ export async function registerJobWorkers(
     if (job.sourceName === "canvas-ai-edit") {
       const payload = canvasEditJobPayloadSchema.safeParse(job.data);
       if (payload.success) await failCanvasEdit(db, job.sourceId, payload.data.designId, "JobFailed");
+    }
+    if (job.sourceName === "export-zip") {
+      const payload = exportZipJobPayloadSchema.safeParse(job.data);
+      if (payload.success) {
+        const { finishFailedExport } = await import("./export/zip.ts");
+        await finishFailedExport(db, payload.data.exportId, environment);
+      }
     }
   });
   await Promise.all(

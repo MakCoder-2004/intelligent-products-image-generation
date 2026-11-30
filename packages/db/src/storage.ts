@@ -1,13 +1,21 @@
 import {
+  AbortMultipartUploadCommand,
+  CompleteMultipartUploadCommand,
+  CreateMultipartUploadCommand,
   DeleteObjectCommand,
   GetObjectCommand,
   PutObjectCommand,
   S3Client,
+  UploadPartCommand,
+  type CompletedPart,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { envSchema } from "@ipig/core";
 import sharp from "sharp";
 import { z } from "zod";
+import { Readable } from "node:stream";
+
+const partSize = 16 * 1024 * 1024;
 
 const storageEnv = envSchema
   .pick({
@@ -150,10 +158,75 @@ export function createStorage(brandId: string, environment: NodeJS.ProcessEnv = 
     await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
   }
 
-  async function signedUrl(key: string, expiresIn = 900) {
+  async function getStream(key: string, signal?: AbortSignal) {
     assertBrandKey(key);
-    return getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn });
+    const object = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }), { abortSignal: signal });
+    if (!(object.Body instanceof Readable)) throw new Error(`Storage returned no stream for ${key}`);
+    return object.Body;
   }
 
-  return { put, putImage, get, delete: deleteObject, signedUrl, close: () => client.destroy() };
+  async function abortMultipartUpload(key: string, uploadId: string) {
+    assertBrandKey(key);
+    try {
+      await client.send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: key, UploadId: uploadId }));
+    } catch (error) {
+      if (!(error instanceof Error) || error.name !== "NoSuchUpload") throw error;
+    }
+  }
+
+  async function putStream(
+    key: string, source: Readable, contentType: string, signal: AbortSignal,
+    onUploadStarted: (id: string) => Promise<void>,
+  ) {
+    assertBrandKey(key);
+    const address = { Bucket: bucket, Key: key };
+    const { UploadId } = await client.send(new CreateMultipartUploadCommand({
+      ...address, ContentType: contentType,
+    }), { abortSignal: signal });
+    if (!UploadId) throw new Error("Storage did not start the multipart upload");
+    try {
+      await onUploadStarted(UploadId);
+      const parts: CompletedPart[] = [];
+      const buffer = Buffer.allocUnsafe(partSize);
+      let filled = 0;
+      async function flush() {
+        const PartNumber = parts.length + 1;
+        const { ETag } = await client.send(new UploadPartCommand({
+          ...address, UploadId, PartNumber, Body: buffer.subarray(0, filled),
+        }), { abortSignal: signal });
+        if (!ETag) throw new Error("Storage did not acknowledge the uploaded part");
+        parts.push({ PartNumber, ETag });
+        filled = 0;
+      }
+      for await (const chunk of source as AsyncIterable<Buffer>) {
+        for (let offset = 0; offset < chunk.length;) {
+          const size = Math.min(chunk.length - offset, partSize - filled);
+          chunk.copy(buffer, filled, offset, offset + size);
+          offset += size;
+          filled += size;
+          if (filled === partSize) await flush();
+        }
+      }
+      if (filled) await flush();
+      await client.send(new CompleteMultipartUploadCommand({
+        ...address, UploadId, MultipartUpload: { Parts: parts },
+      }), { abortSignal: signal });
+    } catch (error) {
+      await abortMultipartUpload(key, UploadId).catch(() => undefined);
+      throw error;
+    }
+  }
+
+  async function signedUrl(key: string, expiresIn = 900, downloadName?: string) {
+    assertBrandKey(key);
+    return getSignedUrl(client, new GetObjectCommand({
+      Bucket: bucket, Key: key,
+      ...(downloadName && { ResponseContentDisposition: `attachment; filename="${downloadName}"` }),
+    }), { expiresIn });
+  }
+
+  return {
+    put, putImage, get, getStream, putStream, abortMultipartUpload,
+    delete: deleteObject, signedUrl, close: () => client.destroy(),
+  };
 }

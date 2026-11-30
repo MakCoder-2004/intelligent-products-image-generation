@@ -1,10 +1,12 @@
 import { listBrandBatchProgress, getBatchSpend } from "@ipig/db/batch-queries";
+import { listBrandExports } from "@ipig/db/export-queries";
 import { listProductCategories } from "@ipig/db/product-queries";
 import { getReviewQueue } from "@ipig/db/review-queries";
 import { createStorage } from "@ipig/db/storage";
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { z } from "zod";
 import { getActiveBrands, getSelectedBrandId, withDatabase } from "../../../brand/selection";
 import { ShellHeader } from "../shell-header";
 import shell from "../shell.module.css";
@@ -48,7 +50,8 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       const categories = await listProductCategories(tx);
       const queue = await getReviewQueue(tx, brandId, filters);
       const spend = batch ? (await getBatchSpend(tx, batch.id)).find(({ provider }) => provider === "openai") : undefined;
-      return { batches, batch, categories, queue, spend };
+      const [latestExport] = await listBrandExports(tx, brandId, 1);
+      return { batches, batch, categories, queue, spend, latestExport };
     }, { isolationLevel: "repeatable read", accessMode: "read only" }),
   ) : undefined;
 
@@ -86,6 +89,9 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
     <ReviewGrid
       key={JSON.stringify([brandId, filters])}
       brandId={brandId}
+      brandName={brandName}
+      initialExportId={z.uuid().safeParse(search.export).data}
+      latestExportId={data?.latestExport?.id}
       filters={filters}
       batches={data?.batches ?? []}
       categories={data?.categories ?? []}

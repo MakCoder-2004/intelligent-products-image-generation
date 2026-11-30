@@ -11,6 +11,7 @@ describe("review keyboard controls", () => {
     expect(reviewShortcut(key("ق", "KeyR"), false)).toBe("reject");
     expect(reviewShortcut(key("g"), false)).toBe("regenerate");
     expect(reviewShortcut(key("e"), false)).toBe("edit");
+    expect(reviewShortcut(key("ء", "KeyX"), false)).toBe("toggleSelection");
     expect(reviewShortcut(key("ArrowUp"), false)).toBe("ArrowUp");
     expect(reviewShortcut(key("a", "KeyA", true), false)).toBeUndefined();
     expect(reviewShortcut(key("r"), true)).toBeUndefined();

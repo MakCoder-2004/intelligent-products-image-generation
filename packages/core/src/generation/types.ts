@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { referenceFeedbackSchema } from "../reference-feedback.ts";
 
 const text = z.string().trim().min(1);
 const tags = z.array(text);
@@ -77,6 +78,7 @@ export const referenceSchema = z.object({
   id: text,
   categories: tags,
   recipe: styleRecipeSchema,
+  reviewFeedback: referenceFeedbackSchema.optional(),
 });
 
 export const brandIdentitySchema = z.object({

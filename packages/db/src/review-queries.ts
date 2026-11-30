@@ -17,7 +17,12 @@ type ReviewVariant = Pick<Variant, "productId" | "referenceId" | "generationInpu
 export function latestAttemptDecision(db: Database, variantId: SQLWrapper, attemptId: SQLWrapper) {
   // Legacy decisions without an attempt cannot approve any output.
   return db
-    .select({ id: reviewDecisions.id, action: reviewDecisions.action, reason: reviewDecisions.reason })
+    .select({
+      id: reviewDecisions.id,
+      action: reviewDecisions.action,
+      reason: reviewDecisions.reason,
+      createdAt: reviewDecisions.createdAt,
+    })
     .from(reviewDecisions)
     .where(and(eq(reviewDecisions.variantId, variantId), eq(reviewDecisions.attemptId, attemptId)))
     .orderBy(...decisionOrder)

@@ -1,6 +1,6 @@
 "use client";
 
-import { variantCostByProvider, type ProviderId, type ReferenceFeedback, type VariantReason } from "@ipig/core";
+import { distributeBatchReferences, variantCostByProvider, type ProviderId, type ReferenceFeedback, type VariantReason } from "@ipig/core";
 import { ArrowLeft, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,7 +21,14 @@ type Product = {
   sku: string;
   category: string;
   analysis: "analyzed" | "manual";
-  references: { id: string; name?: string | null; thumbnail?: string; reasons: VariantReason[]; feedback?: ReferenceFeedback }[];
+  references: {
+    id: string;
+    shotType: string;
+    name?: string | null;
+    thumbnail?: string;
+    reasons: VariantReason[];
+    feedback?: ReferenceFeedback;
+  }[];
 };
 
 function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
@@ -96,11 +103,9 @@ export function BatchForm({
       product.sku.toLowerCase().includes(search.trim().toLowerCase()),
   );
   const picked = products.filter(({ id }) => selected.includes(id));
+  const referencePlan = distributeBatchReferences(picked.map(({ references }) => references), count);
   const requested = picked.length * count;
-  const planned = picked.reduce(
-    (sum, product) => sum + Math.min(count, product.references.length),
-    0,
-  );
+  const planned = referencePlan.reduce((sum, references) => sum + references.length, 0);
   const remainingByProvider = {
     openai: providers.openai.remainingMicros,
     codex: providers.codex.remainingMicros,
@@ -315,8 +320,8 @@ export function BatchForm({
               )}
             </div>
           )}
-          {picked.map((product) => {
-            const references = product.references.slice(0, count);
+          {picked.map((product, index) => {
+            const references = referencePlan[index];
             return (
               <details key={product.id} className={styles.preview} open>
                 <summary>

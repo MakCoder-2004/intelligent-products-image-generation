@@ -1123,7 +1123,9 @@
     },
     "qcStatuses": {
       "passed": "Passed",
-      "failed": "Failed"
+      "failed": "Failed",
+      "sceneMismatch": "Scene mismatch",
+      "needsReview": "Needs review"
     },
     "qcChecks": {
       "pass": "Pass",
@@ -1188,7 +1190,6 @@
       "switchedTo": "Switched to {provider}",
       "live": "Live",
       "noEvents": "No events yet.",
-      "qcFailed": "QC failed",
       "spend": "Spend against caps",
       "capUsage": "{provider} budget usage",
       "batchSpend": "This batch",

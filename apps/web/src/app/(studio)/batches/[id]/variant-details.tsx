@@ -2,7 +2,7 @@ import { qcResultSchema, type QcResult } from "@ipig/core";
 import { getFormatter, getTranslations } from "next-intl/server";
 import styles from "../batches.module.css";
 import { PlannerReasons } from "../reasons";
-import type { RunVariant } from "./run-data";
+import { failedQcLabel, type RunVariant } from "./run-data";
 
 type QcCheck = keyof QcResult["fidelity"] | keyof QcResult["scene"];
 
@@ -49,7 +49,8 @@ export async function VariantDetails({ variant }: { variant: RunVariant }) {
               {qc && (
                 <div className={styles.qc}>
                   <h3>
-                    {t("qcResult")} · {t(`qcStatuses.${qc.status}`)}
+                    {t("qcResult")} · {t(`qcStatuses.${qc.status === "failed"
+                      ? failedQcLabel(result.data) : qc.status}`)}
                   </h3>
                   {result.success ? (
                     <>

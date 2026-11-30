@@ -1,3 +1,4 @@
+import { hasQcMismatch, type QcResult } from "@ipig/core";
 import type { getBatchDetails, getBatchQcErrors, getBatchSpend } from "@ipig/db/batch-queries";
 
 type BatchDetails = NonNullable<Awaited<ReturnType<typeof getBatchDetails>>>;
@@ -6,6 +7,13 @@ export type BatchRun = BatchDetails & {
   qcErrors: Awaited<ReturnType<typeof getBatchQcErrors>>;
 };
 export type RunVariant = BatchDetails["variants"][number];
+
+export function failedQcLabel(result?: QcResult) {
+  if (!result || Object.values(result.fidelity).some(({ status }) => status === "fail")) {
+    return "failed";
+  }
+  return hasQcMismatch(result) ? "sceneMismatch" : "needsReview";
+}
 
 export function isBatchActive(status: BatchDetails["batch"]["status"]) {
   return status === "queued" || status === "running";

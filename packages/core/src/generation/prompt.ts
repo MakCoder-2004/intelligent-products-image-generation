@@ -1,5 +1,5 @@
 import { promptInputSchema } from "./types.ts";
-import type { PromptInput } from "./types.ts";
+import type { PromptInput, StyleRecipe } from "./types.ts";
 
 export const generationPromptPrefix = "Jewelry showcase prompt v1";
 export type GenerationPromptProfile = "standard" | "evaluation-tuned";
@@ -16,8 +16,43 @@ function cameraDetail(camera: PromptInput["product"]["camera"]) {
     : `${camera.angle} (${camera.elevationDegrees}° elevation)`;
 }
 
+type RecolorSlot = NonNullable<StyleRecipe["recolorSlots"]>[number];
+type Palette = PromptInput["brand"]["palette"];
+
+function recolorInstruction({ kind, surface }: RecolorSlot, color: string, paletteSlot: keyof Palette) {
+  return `Recolor the existing ${surface} (${kind}) to ${color} using the brand's ${paletteSlot} palette slot.`;
+}
+
+function observedSlots(slots: RecolorSlot[] = []) {
+  return slots.filter(({ status }) => status === undefined || status === "observed");
+}
+
+export function composeVariantColorInstructions(slots: RecolorSlot[], palette: Palette, position: number) {
+  const eligible = observedSlots(slots);
+  if (!eligible.length) return [];
+  const colors = new Set<string>();
+  const treatments = (["primary", "accent", "neutral", "secondary"] as const).flatMap((slot) => {
+    const color = palette[slot];
+    if (!color || colors.has(color.toLowerCase())) return [];
+    colors.add(color.toLowerCase());
+    return [{ slot, color }];
+  });
+  // A natural scene gives contrast between the first brand treatments without adding any surfaces.
+  const sequence = [...treatments.slice(0, 2), null, ...treatments.slice(2)];
+  const index = position - 1;
+  const treatment = sequence[index % sequence.length];
+  if (!treatment) return [];
+
+  const sameSlot = eligible.filter(({ paletteSlot }) => paletteSlot === treatment.slot);
+  const preferredKind = treatment.slot === "primary" ? "background" : "prop";
+  const preferred = eligible.filter(({ kind }) => kind === preferredKind);
+  const candidates = sameSlot.length ? sameSlot : preferred.length ? preferred : eligible;
+  const selected = candidates[Math.floor(index / sequence.length) % candidates.length];
+  return [recolorInstruction(selected, treatment.color, treatment.slot)];
+}
+
 export function composePrompt(input: PromptInput, profile: GenerationPromptProfile = "standard"): string {
-  const { product, variant, brand, provider } = promptInputSchema.parse(input);
+  const { product, variant, brand, provider, batchColorPosition } = promptInputSchema.parse(input);
   if (product.targetNeedsConfirmation) {
     throw new Error("Confirm the target jewelry before composing a generation prompt.");
   }
@@ -37,17 +72,13 @@ export function composePrompt(input: PromptInput, profile: GenerationPromptProfi
         details.filter((value) => value !== undefined).join(", "),
       );
     }) ?? [];
-  const recolorSlots = (recipe.recolorSlots ?? []).filter(
-    ({ status }) => status === undefined || status === "observed",
-  );
-  const recolorInstructions = recolorSlots.flatMap(({ kind, surface, paletteSlot }) => {
-    const color = brand.palette[paletteSlot];
-    return color
-      ? [
-          `Recolor the existing ${surface} (${kind}) to ${color} using the brand's ${paletteSlot} palette slot.`,
-        ]
-      : [];
-  });
+  const recolorSlots = observedSlots(recipe.recolorSlots);
+  const recolorInstructions = batchColorPosition
+    ? composeVariantColorInstructions(recolorSlots, brand.palette, batchColorPosition)
+    : recolorSlots.flatMap((slot) => {
+        const color = brand.palette[slot.paletteSlot];
+        return color ? [recolorInstruction(slot, color, slot.paletteSlot)] : [];
+      });
   const materials = [
     ...(recipe.preserveMaterials ?? []),
     ...(brand.preserveMaterials ?? []),
@@ -70,6 +101,11 @@ export function composePrompt(input: PromptInput, profile: GenerationPromptProfi
     recolorInstructions.length
       ? "Recolor only the listed non-product surfaces already visible in image 2. Keep other surface colors unchanged."
       : "Keep all existing scene colors unchanged.",
+    batchColorPosition
+      ? recolorInstructions.length
+        ? "Use a restrained color treatment for this variant, recoloring only the one assigned scene surface."
+        : "Use the reference's natural scene colors for this variant and express the brand mood through lighting and composition."
+      : undefined,
     tuned && recolorInstructions.length
       ? "Use each supplied hex as the material's visible base color. Keep natural highlights and shadows, and avoid a lighting cast that shifts the recolored area toward a different hue."
       : undefined,

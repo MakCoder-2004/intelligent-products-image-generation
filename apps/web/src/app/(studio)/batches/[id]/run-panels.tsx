@@ -1,7 +1,7 @@
 import { qcResultSchema } from "@ipig/core";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { z } from "zod";
-import { isBatchLive, summarizeRun, type BatchRun, type RunVariant } from "./run-data";
+import { failedQcLabel, isBatchLive, summarizeRun, type BatchRun, type RunVariant } from "./run-data";
 import styles from "./batch-run.module.css";
 
 const refusalReasonSchema = z.enum([
@@ -152,7 +152,7 @@ export async function RunSidebar({ run }: { run: BatchRun }) {
           id: qc.id,
           at: qc.createdAt,
           tone: errorCode ? "error" : "qc",
-          title: errorCode ?? `${t("progress.qcFailed")} · ${variant.sku}`,
+          title: errorCode ?? `${t("qcResult")} · ${t(`qcStatuses.${failedQcLabel(result.data)}`)} · ${variant.sku}`,
           message:
             (result.success && result.data.reasons.join(" · ")) ||
             errorMessage ||

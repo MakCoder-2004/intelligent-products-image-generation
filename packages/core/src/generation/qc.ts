@@ -113,6 +113,7 @@ export function composeQcPrompt(input: {
     "Assess fidelity separately: geometry, stones (count and cut where visible), setting, chain, metal color, stone colors, category placement and plausible scale.",
     "Ignore incidental objects in image 1. Surface hidden or ambiguous features as uncertain with specific reasons and never certify undocumented details. A visibly inapplicable check may pass with a reason.",
     "Assess the scene separately: artifacts, unwanted text, logos or watermarks, and brand color only on the eligible existing scene surfaces specified in the generation target.",
+    "Judge brand colors only against the assignments in this variant's generation target. A natural-color variant with no explicit assignment has no required brand color.",
     "Product and skin colors outside the brand palette are valid. Do not require recoloring of jewelry, skin or ineligible surfaces.",
     "Give each check a pass, fail or uncertain status and a reason. Use fail for a visible mismatch. Any failed check makes the overall result fail. Uncertainty alone does not make the overall result fail. Summarize failures and uncertainties in reasons.",
     `Product observations (including uncertainty): ${JSON.stringify(product)}`,

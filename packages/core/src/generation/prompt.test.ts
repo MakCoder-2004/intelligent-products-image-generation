@@ -100,6 +100,45 @@ describe("composePrompt", () => {
     },
   );
 
+  it("uses different restrained color treatments across a product's variants", () => {
+    const brand = {
+      ...input.brand,
+      palette: { primary: "#C2306F", accent: "#FAF6F0", neutral: "#3A1F2B", secondary: "#FDE4EE" },
+    };
+    const [first, second, third, fourth, fifth] = [1, 2, 3, 4, 5].map((batchColorPosition) =>
+      composePrompt({ ...input, brand, batchColorPosition }),
+    );
+    expect(first).toContain("existing backdrop wall (background) to #C2306F");
+    expect(second).toContain("existing display stand (prop) to #FAF6F0");
+    expect(third).toContain("Keep all existing scene colors unchanged");
+    expect(third).not.toContain("Recolor the existing");
+    expect(fourth).toContain("existing backdrop wall (background) to #3A1F2B");
+    expect(fifth).toContain("to #FDE4EE");
+    for (const prompt of [first, second, fourth, fifth]) {
+      expect(prompt.match(/Recolor the existing /g)).toHaveLength(1);
+      expect(prompt).toContain("Keep other surface colors unchanged");
+      expect(prompt).toContain("Metal color: silver tone");
+    }
+  });
+
+  it("deduplicates palette colors and preserves natural colors with no eligible surface", () => {
+    const palette = { primary: "#AABBCC", accent: "#aabbcc" };
+    const brand = { ...input.brand, palette };
+    const variant = withRecipe({ recolorSlots: [
+      { kind: "background", surface: "wall", paletteSlot: "primary", status: "observed" },
+      { kind: "prop", surface: "stand", paletteSlot: "accent", status: "uncertain" },
+    ] });
+    const first = composePrompt({ ...input, brand, variant, batchColorPosition: 1 });
+    expect(first).toContain("existing wall (background) to #AABBCC");
+    expect(first).not.toContain("existing stand (prop)");
+    expect(composePrompt({ ...input, brand, variant, batchColorPosition: 2 }))
+      .toContain("Keep all existing scene colors unchanged");
+    expect(composePrompt({
+      ...input, brand, batchColorPosition: 1,
+      variant: withRecipe({ recolorSlots: [{ kind: "prop", surface: "stand", paletteSlot: "accent", status: "absent" }] }),
+    })).not.toContain("Recolor the existing");
+  });
+
   it("adapts the palette and mood on a brand-only swap and retains product facts", () => {
     const first = composePrompt(input);
     const second = composePrompt({

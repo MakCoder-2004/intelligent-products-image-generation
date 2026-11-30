@@ -66,6 +66,7 @@ export default async function NewBatchPage() {
       providers={providers}
       defaultProvider={defaultProvider}
       referenceCount={planning.referenceCount}
+      untaggedReferenceCount={planning.untaggedReferenceCount}
       products={planning.plans.map(({ product, plan }) => ({
         id: product.id,
         sku: product.sku,

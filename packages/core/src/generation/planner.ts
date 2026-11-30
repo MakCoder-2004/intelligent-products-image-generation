@@ -9,6 +9,16 @@ function tagSet(values: string[] = []) {
   return new Set(values.map(normalize));
 }
 
+function matchesPlacement(value: string | undefined, allowed: Set<string>) {
+  if (!value) return allowed.size === 0;
+  if (allowed.has(normalize(value))) return true;
+  const parts = value
+    .split(/\s*(?:[,،/&]|\band\b)\s*/i)
+    .map((part) => normalize(part.trim()))
+    .filter(Boolean);
+  return parts.length > 0 && parts.every((part) => allowed.has(part));
+}
+
 function matchingTags(values: string[] = [], candidates: Set<string>) {
   return [...tagSet(values)].filter((value) => candidates.has(value));
 }
@@ -84,7 +94,11 @@ export function planVariants(input: PlannerInput): VariantPlan {
   const categoryShots = new Map(
     categoryRule.shots.map(({ shotType, allowedBodyPlacements, preferredProps }) => [
       normalize(shotType),
-      { placements: tagSet(allowedBodyPlacements), preferredProps: tagSet(preferredProps) },
+      {
+        shotType,
+        placements: tagSet(allowedBodyPlacements),
+        preferredProps: tagSet(preferredProps),
+      },
     ]),
   );
   const batchShots = allowedShotTypes && tagSet(allowedShotTypes);
@@ -97,21 +111,32 @@ export function planVariants(input: PlannerInput): VariantPlan {
 
   const ranked = (ruleApplies ? references : [])
     .flatMap((reference) => {
+      if (!tagSet(reference.categories).has(category)) return [];
       const { recipe } = reference;
       const shot = normalize(recipe.shotType);
-      const shotRule = categoryShots.get(shot);
+      let shotRule = categoryShots.get(shot);
+      // One scene can use different shot labels in different tagged categories.
+      if (!shotRule && shot === "hung on prop or bust" && !recipe.bodyPlacement) {
+        const curvedShot = "draped over curved prop";
+        if (
+          (!batchShots || batchShots.has(curvedShot)) &&
+          recipe.props?.some((prop) => /\bcurved\b/i.test(prop))
+        ) {
+          shotRule = categoryShots.get(curvedShot);
+        }
+        shotRule ??= categoryShots.get("draped on prop");
+      }
+      if (!shotRule) return [];
+
+      const matchedShot = normalize(shotRule.shotType);
       const recipeTags = [
         ...(recipe.styleTags ?? []),
         ...(recipe.moodTags ?? []),
         ...(recipe.sceneTags ?? []),
       ];
       if (
-        !tagSet(reference.categories).has(category) ||
-        !shotRule ||
-        (batchShots && !batchShots.has(shot)) ||
-        (recipe.bodyPlacement
-          ? !shotRule.placements.has(normalize(recipe.bodyPlacement))
-          : shotRule.placements.size > 0) ||
+        (batchShots && !batchShots.has(matchedShot)) ||
+        !matchesPlacement(recipe.bodyPlacement, shotRule.placements) ||
         recipe.requiredProductTags?.some((tag) => !productTags.has(normalize(tag))) ||
         matchingTags(recipe.excludedProductTags, productTags).length > 0 ||
         matchingTags(recipeTags, brandAvoided).length > 0
@@ -133,10 +158,11 @@ export function planVariants(input: PlannerInput): VariantPlan {
       const brandMood = matchingTags(recipe.moodTags, brandMoods);
       const brandTags = matchingTags(recipeTags, brandPreferred);
       const camera = cameraFit(product, reference);
+      const shotType = matchedShot === shot ? recipe.shotType : shotRule.shotType;
       const reasons: VariantReason[] = [
         {
           code: "category_match",
-          values: { category: product.confirmedCategory, shotType: recipe.shotType },
+          values: { category: product.confirmedCategory, shotType },
         },
       ];
       if (recipe.requiredProductTags?.length)
@@ -153,8 +179,8 @@ export function planVariants(input: PlannerInput): VariantPlan {
 
       return [
         {
-          reference,
-          shot,
+          reference: matchedShot === shot ? reference : { ...reference, recipe: { ...recipe, shotType } },
+          shot: matchedShot,
           reasons,
           score:
             styles.length +

@@ -120,6 +120,8 @@ describe("reference extraction recipes", () => {
     ]);
     expect(prompt).toContain('"allowedBodyPlacements":["finger"]');
     expect(prompt).toContain("Use only the exact category slugs listed below");
+    expect(prompt).toContain("use an allowed bodyPlacement label when it is visibly supported");
+    expect(prompt).toContain("Keep details about the position and framing in pose and composition");
     expect(composeReferenceRecipePrompt([])).toContain("Return [] for suitableCategories");
     expect(prompt).toContain("fabric and props only when they are visibly present");
     expect(prompt).toContain(

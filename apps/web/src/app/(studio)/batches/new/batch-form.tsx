@@ -50,6 +50,7 @@ export function BatchForm({
   providers,
   defaultProvider,
   referenceCount,
+  untaggedReferenceCount,
   available,
   action,
 }: {
@@ -60,6 +61,7 @@ export function BatchForm({
   providers: BatchProviderOptions;
   defaultProvider: ProviderId;
   referenceCount: number;
+  untaggedReferenceCount: number;
   available: boolean;
   action: (state: BatchFormState, data: FormData) => Promise<BatchFormState>;
 }) {
@@ -287,6 +289,18 @@ export function BatchForm({
             {!visible.length && <p className={styles.hint}>{t("noProducts")}</p>}
           </fieldset>
           {fieldError("productIds")}
+          {planned < requested && untaggedReferenceCount > 0 && (
+            <p className={styles.hint}>
+              <Link
+                href="/references?category=untagged"
+                target="_blank"
+                rel="noreferrer"
+                prefetch={false}
+              >
+                {t("reviewUntagged", { count: untaggedReferenceCount })}
+              </Link>
+            </p>
+          )}
           {picked.map((product) => {
             const references = product.references.slice(0, count);
             return (

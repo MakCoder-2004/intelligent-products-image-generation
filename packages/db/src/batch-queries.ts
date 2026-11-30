@@ -65,6 +65,7 @@ export async function getBatchPlanning(
   return {
     identity,
     referenceCount: references.length,
+    untaggedReferenceCount: references.filter(({ categories }) => !categories.length).length,
     library,
     plans: candidates.map((product) => ({
       product,

@@ -132,6 +132,74 @@ describe("planVariants", () => {
     expect(plan.warning).toEqual({ code: "insufficient_matches", requested: 4, available: 3 });
   });
 
+  it("matches combined placements only when each is allowed for the shot", () => {
+    const plan = planVariants({
+      ...input,
+      product: { ...input.product, confirmedCategory: "necklace" },
+      categoryRule: {
+        category: "necklace",
+        shots: [{ shotType: "On neck / collarbone", allowedBodyPlacements: ["neck", "collarbone"] }],
+      },
+      references: ["Neck and collarbone", "neck / wrist"].map((bodyPlacement) => ({
+        ...reference(bodyPlacement, "On neck / collarbone", { bodyPlacement }),
+        categories: ["necklace"],
+      })),
+    });
+
+    expect(plan.variants.map(({ reference }) => reference.id)).toEqual(["Neck and collarbone"]);
+  });
+
+  it.each([
+    {
+      category: "anklet",
+      shotType: "Draped on prop",
+      matches: ["curved-stand", "wooden-block"],
+    },
+    {
+      category: "chain-bracelet",
+      shotType: "Draped over curved prop",
+      matches: ["curved-stand"],
+    },
+  ])("adapts a tagged prop reference to the approved $category shot", ({ category, shotType, matches }) => {
+    const onProp = (id: string, recipe?: Partial<StyleRecipe>) => ({
+      ...reference(id, "Hung on prop or bust", recipe),
+      categories: ["necklace", "anklet", "chain-bracelet"],
+    });
+    const curved = onProp("curved-stand", { props: ["Curved wooden display"] });
+    const refs = [
+      curved,
+      onProp("wooden-block", { props: ["Rectangular wooden block"] }),
+      { ...curved, id: "untagged", categories: [] },
+      onProp("worn", { bodyPlacement: "wrist", props: curved.recipe.props }),
+    ];
+    const request = {
+      ...input,
+      product: { ...input.product, confirmedCategory: category },
+      categoryRule: { category, shots: [{ shotType }] },
+      references: refs,
+    };
+    const plan = planVariants(request);
+
+    expect(plan.variants.map(({ reference }) => reference.id)).toEqual(matches);
+    expect(plan.variants[0]?.reference.recipe.shotType).toBe(shotType);
+    expect(plan.variants[0]?.reasons[0]).toEqual({
+      code: "category_match",
+      values: { category, shotType },
+    });
+    expect(curved.recipe.shotType).toBe("Hung on prop or bust");
+    expect(planVariants({ ...request, allowedShotTypes: ["Flat lay"] }).variants).toEqual([]);
+    const genericShot = "Draped on prop";
+    const restricted = planVariants({
+      ...request,
+      categoryRule: { category, shots: [{ shotType: "Draped over curved prop" }, { shotType: genericShot }] },
+      allowedShotTypes: [genericShot],
+    });
+    expect(restricted.variants.map(({ reference }) => reference.recipe.shotType)).toEqual([
+      genericShot,
+      genericShot,
+    ]);
+  });
+
   it("requires a placement for shots with allowed placements", () => {
     const plan = planVariants({
       ...input,

@@ -149,7 +149,10 @@ export function readWebsiteMarkup(html: string) {
             .split(/[\s,]+/)[0],
         ];
         const value = candidates.find((url) => url && !url.startsWith("data:"));
-        const identified = isBrand || /logo|شعار/i.test([attr("alt"), value].join(" "));
+        const identified =
+          isBrand ||
+          /\blogo\b|شعار/i.test(attr("alt") ?? "") ||
+          (isHeader && /\blogo\b/i.test(value ?? ""));
         if (value && identified) logos.push({ kind: "url", value, rank: isHeader ? 9 : 6 });
         break;
       }

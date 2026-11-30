@@ -1,3 +1,4 @@
+import { parse } from "postcss";
 import sharp from "sharp";
 import { readBrandAsset } from "./asset-files";
 import { publicWebsiteUrl, readPublicWebsite } from "./public-website";
@@ -16,12 +17,36 @@ const moodSignals: Record<WebsiteDraft["mood"][number], RegExp> = {
   classic: /\b(classic|timeless|heritage|vintage)\b|كلاسيكي|كلاسيكية|تراث/iu,
 };
 
+const svgPaint =
+  /^(?:fill|stroke|opacity|visibility|display|clip-path|clip-rule|stop|mask|color|font|letter-spacing|text-anchor)(?:-[a-z]+)*$/i;
+
+function hasLocalSvgStyles(svg: string) {
+  const outsideLocalRefs = svg.replace(/url\(\s*['"]?#[\w:.-]+['"]?\s*\)/gi, "");
+  if (/[&\\]|@|(?:url|image(?:-set)?|src|cross-fade|paint|expression)\s*\(/i.test(outsideLocalRefs))
+    return false;
+  for (const [, css] of svg.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)) {
+    const root = parse(css.trim().replace(/^<!\[CDATA\[([\s\S]*)\]\]>$/, "$1"));
+    if (
+      root.nodes.some(
+        (node) =>
+          node.type !== "comment" &&
+          (node.type !== "rule" ||
+            node.nodes.some(
+              (child) =>
+                child.type !== "comment" && (child.type !== "decl" || !svgPaint.test(child.prop)),
+            )),
+      )
+    )
+      return false;
+  }
+  return true;
+}
+
 async function prepareLogo(bytes: Buffer, mime: string) {
   if (mime === "image/svg+xml") {
     const svg = bytes.toString("utf8");
     // Remote SVGs may only use local fragments. Do not pass a remote stylesheet or resource to the renderer.
-    const outsideLocalRefs = svg.replace(/url\(\s*['"]?#[\w:.-]+['"]?\s*\)/gi, "");
-    if (/[&\\]|<style\b|@|url\s*\(/i.test(outsideLocalRefs)) return;
+    if (!hasLocalSvgStyles(svg)) return;
     const file = new File([new Uint8Array(bytes)], "website-logo.svg", { type: mime });
     if (!(await readBrandAsset("logo", file))) return;
   }

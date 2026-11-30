@@ -86,7 +86,11 @@ function isStaticSvg(bytes: Uint8Array) {
   }
 }
 
+// The empty IEND chunk includes its length, name and CRC. Some decoders accept it missing.
+const pngEnd = Buffer.from("0000000049454e44ae426082", "hex");
+
 async function isPng(bytes: Buffer) {
+  if (!bytes.subarray(-pngEnd.length).equals(pngEnd)) return false;
   try {
     const image = sharp(bytes, { failOn: "warning" });
     if ((await image.metadata()).format !== "png") return false;

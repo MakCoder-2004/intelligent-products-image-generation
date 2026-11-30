@@ -78,4 +78,21 @@ describe("website import boundary", () => {
     const png = Buffer.from(result?.logo ?? "", "base64");
     expect(await sharp(png).metadata()).toMatchObject({ width: 48, height: 24, format: "png" });
   });
+
+  it("keeps a styled header logo ahead of unrelated promotional images", async () => {
+    const home = new URL("https://shop.studio-design.com/");
+    const page = `<title>Aster Studio</title><header>
+      <svg class="site-logo" width="48" height="24" viewBox="0 0 48 24">
+        <style>.ink { fill: #2e5e4e }</style>
+        <rect class="ink" width="48" height="24"/>
+      </svg></header><main><img src="/sale-logo.png"></main>`;
+    const result = await inspectWebsite(home, async (url, purpose) => {
+      if (purpose === "page") return { url, bytes: Buffer.from(page), mime: "text/html" };
+      throw new Error("The logo should come from the header");
+    });
+    const bytes = Buffer.from(result?.logo ?? "", "base64");
+    const { dominant } = await sharp(bytes).stats();
+    expect(dominant).toMatchObject({ g: expect.any(Number) });
+    expect(dominant.g).toBeGreaterThan(dominant.r);
+  });
 });

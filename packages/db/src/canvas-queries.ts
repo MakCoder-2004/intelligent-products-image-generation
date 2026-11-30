@@ -22,6 +22,7 @@ import {
   canvasDesigns,
   canvasEditJobs,
   designVersions,
+  products,
   qcResults,
   variants,
 } from "./schema.ts";
@@ -154,12 +155,14 @@ export async function getCanvasProvenance(db: Database, attemptId: string) {
       variantId: attempts.variantId,
       provider: attempts.provider,
       model: attempts.model,
+      productTitle: { sku: products.sku, nameAr: products.nameAr, nameEn: products.nameEn },
       estimatedCostUsd: attempts.estimatedCostUsd,
       action: decision.action,
       qc: { status: qcResults.status, score: qcResults.score },
     })
     .from(attempts)
     .innerJoin(variants, eq(variants.id, attempts.variantId))
+    .leftJoin(products, eq(products.id, variants.productId))
     .leftJoin(qcResults, eq(qcResults.attemptId, attempts.id))
     .leftJoinLateral(decision, eq(variants.selectedAttemptId, attempts.id))
     .where(eq(attempts.id, attemptId));
@@ -178,7 +181,11 @@ export async function getCanvasProvenance(db: Database, attemptId: string) {
       ? { status: attempt.qc.status, score: attempt.qc.score ?? undefined }
       : undefined,
   });
-  return { provenance, approval: reviewState(attempt.action) };
+  return {
+    provenance,
+    approval: reviewState(attempt.action),
+    productTitle: attempt.productTitle ?? undefined,
+  };
 }
 
 export async function listCanvasVersions(db: Database, designId: string, currentVersion: number) {

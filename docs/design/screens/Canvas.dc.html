@@ -48,6 +48,16 @@ a{color:#B4410F}a:hover{color:#8A300A}
 
 <aside aria-label="Tool panel" style="flex: 0 0 272px; box-sizing: border-box; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 16px; display: flex; flex-direction: column; gap: 14px">
 <h2 style="margin: 0; font-size: 15px; font-weight: 600">{{panelTitle}}</h2>
+<sc-if value="{{isLayouts}}" hint-placeholder-val="{{ true }}">
+<p style="margin:0;color:#5B606E;font-size:12px">Start with a ready-made layout using your photo, brand colors, and fonts. Every layer is editable.</p>
+<div style="display:grid;gap:8px">
+<sc-for list="{{posters}}" as="p" hint-placeholder-count="3">
+<button type="button" class="soft" style="display:grid;grid-template-columns:64px 1fr 16px;align-items:center;gap:8px;padding:8px;border:1px solid #E3E5EB;border-radius:12px;background:white;color:#16181D;text-align:start">
+<span style="{{p.thumbnail}}" aria-hidden="true"><span style="{{p.caption}}"></span></span><span><strong>{{p.name}}</strong><span style="display:block;font-size:12px;color:#5B606E">{{p.detail}}</span></span><span aria-hidden="true">+</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
 <sc-if value="{{isAdjust}}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-direction: column; gap: 14px">
 <sc-for list="{{sliders}}" as="s" hint-placeholder-count="8">
@@ -125,23 +135,32 @@ a{color:#B4410F}a:hover{color:#8A300A}
 class Component extends DCLogic {
 constructor(p) {
 super(p);
-this.state = { tool: 'adjust' };
+this.state = { tool: 'layouts' };
 }
 renderVals() {
 const cur = this.state.tool;
-const defs = [['templates', '▦', 'Templates'], ['text', 'T', 'Text'], ['elements', '◇', 'Elements'], ['adjust', '◐', 'Adjust'], ['effects', '✦', 'Light FX'], ['ai', '✧', 'AI edit'], ['resize', '⤢', 'Resize']];
+const defs = [['layouts', '▣', 'Layouts'], ['templates', '▦', 'Templates'], ['text', 'T', 'Text'], ['elements', '◇', 'Elements'], ['adjust', '◐', 'Adjust'], ['effects', '✦', 'Light FX'], ['ai', '✧', 'AI edit'], ['resize', '⤢', 'Resize']];
 const tools = defs.map(([k, glyph, label]) => {
 const on = k === cur;
 return { glyph, label, on, pick: () => this.setState({ tool: k }), style: 'width: 60px; height: 60px; border-radius: 14px; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: ' + (on ? '#FFF0E8' : 'transparent') + '; color: ' + (on ? '#B4410F' : '#5B606E') };
 });
-const titles = { templates: 'Brand templates', text: 'Text', elements: 'Elements', adjust: 'Adjust image', effects: 'Light effects', ai: 'AI edit', resize: 'Resize' };
+const titles = { layouts: 'Poster layouts', templates: 'Brand templates', text: 'Text', elements: 'Elements', adjust: 'Adjust image', effects: 'Light effects', ai: 'AI edit', resize: 'Resize' };
+const posters = [
+  ['Signature', 'A light caption with a fine accent rule.', '#FAF6F0', '8%'],
+  ['Lookbook', 'A bold, offset title card for campaign images.', '#3A1F2B', '26%'],
+  ['Collection launch', 'A collection label, corner marks, and centered title.', '#C2306F', '8%']
+].map(([name, detail, color, inset]) => ({ name, detail,
+  thumbnail: 'position:relative;display:block;width:64px;height:64px;border-radius:7px;background:#F2EEE8',
+  caption: 'position:absolute;inset-block-end:8%;inset-inline-start:8%;inset-inline-end:'+inset+';height:22%;background:'+color
+}));
 const sliders = [['Exposure', 8], ['Brightness', 4], ['Contrast', 12], ['Highlights', -10], ['Shadows', 18], ['Warmth', 14], ['Saturation', 5], ['Vignette', 20]].map(([name, v]) => ({ name, v }));
 const layer = (icon, name, meta, sel) => ({ icon, name, meta, style: 'all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 10px' + (sel ? '; background: #FFF0E8; box-shadow: inset 0 0 0 1px #FFD3BE' : '') });
 return {
 dir: this.props.rtl ? 'rtl' : 'ltr',
 tools, panelTitle: titles[cur], sliders,
 isAdjust: cur === 'adjust', isText: cur === 'text', isAi: cur === 'ai',
-isOther: !['adjust', 'text', 'ai'].includes(cur),
+isLayouts: cur === 'layouts', posters,
+isOther: !['layouts', 'adjust', 'text', 'ai'].includes(cur),
 shot: { shape: 'bottle', bg: '#F2EEE8', floor: '#D9C4A6', plinth: '#FFFFFF', fg: '#C98B5E', cap: '#2B2522' },
 layers: [layer('T', 'New season', 'Text', true), layer('$', 'Price badge', 'Text', false), layer('K', 'Logo', 'SVG', false), layer('✦', 'Window light', 'Screen 30%', false), layer('▣', 'Generated image', 'Locked', false)]
 };

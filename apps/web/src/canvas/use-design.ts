@@ -34,6 +34,7 @@ export function useDesign(initial: {
 }) {
   const endpoint = `/canvas/${initial.id}/document`;
   const historyRef = useRef<History>({ past: [], current: initial.document, future: [] });
+  const lastEdit = useRef<{ key: string; at: number }>(undefined);
   const [history, setHistory] = useState(historyRef.current);
   const savedDocument = useRef(initial.document);
   const serverRevision = useRef(initial.revision);
@@ -52,12 +53,15 @@ export function useDesign(initial: {
     setHistory(next);
   };
 
-  function edit(transform: (document: CanvasDocument) => CanvasDocument) {
+  function edit(transform: (document: CanvasDocument) => CanvasDocument, historyKey?: string) {
     if (changingVersion || uncertainVersion.current || conflicting.current) return;
     const { current, past } = historyRef.current;
     const next = transform(current);
     if (current === next) return;
-    showHistory({ past: [...past.slice(-49), current], current: next, future: [] });
+    const at = performance.now();
+    const merge = historyKey && lastEdit.current?.key === historyKey && at - lastEdit.current.at < 1200;
+    lastEdit.current = historyKey ? { key: historyKey, at } : undefined;
+    showHistory({ past: merge ? past : [...past.slice(-49), current], current: next, future: [] });
     if (!conflicting.current) setState("unsaved");
   }
 
@@ -66,6 +70,7 @@ export function useDesign(initial: {
     const { past, current, future } = historyRef.current;
     const next = direction === "undo" ? past.at(-1) : future[0];
     if (!next) return;
+    lastEdit.current = undefined;
     showHistory(
       direction === "undo"
         ? { past: past.slice(0, -1), current: next, future: [current, ...future] }
@@ -207,6 +212,7 @@ export function useDesign(initial: {
 
   async function changeVersion(action?: VersionAction) {
     if (conflicting.current || changingVersion) return false;
+    lastEdit.current = undefined;
     setChangingVersion(true);
     try {
       if (inFlight.current) await inFlight.current;

@@ -44,7 +44,7 @@ export function NumberField({
   );
 }
 
-function ColorField({
+export function ColorField({
   label,
   value,
   onChange,
@@ -92,11 +92,13 @@ export function TextProperties({
   item,
   kit,
   width,
+  onText,
   update,
 }: {
   item: TextLayer;
   kit: CanvasKit;
   width: number;
+  onText: (text: string) => void;
   update: (patch: Partial<TextLayer>) => void;
 }) {
   const t = useTranslations("Canvas");
@@ -118,6 +120,16 @@ export function TextProperties({
   };
   return (
     <>
+      <label className={styles.field}>
+        {t("textContent")}
+        <textarea
+          dir={item.direction}
+          rows={3}
+          maxLength={2000}
+          value={item.text}
+          onChange={(event) => onText(event.currentTarget.value)}
+        />
+      </label>
       <label className={styles.field}>
         {c("font")}
         <select
@@ -189,16 +201,6 @@ export function TextProperties({
           </button>
         ))}
       </div>
-      <label className={styles.field}>
-        {t("textContent")}
-        <textarea
-          dir={item.direction}
-          rows={2}
-          maxLength={2000}
-          value={item.text}
-          onChange={(event) => update({ text: event.currentTarget.value })}
-        />
-      </label>
       <details className={styles.details}>
         <summary>{c("textStyle")}</summary>
         <label className={styles.field}>

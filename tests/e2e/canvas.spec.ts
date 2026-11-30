@@ -92,6 +92,7 @@ test("opens a stored image, saves an Arabic edit, and restores canvas versions",
   const status = page.locator("main > header").getByRole("status");
 
   const rail = page.getByRole("navigation", { name: ar.toolRail });
+  await rail.getByRole("button", { name: ar.tools.adjust, exact: true }).click();
   const exposure = page.getByRole("slider", { name: new RegExp(ar.adjustments.exposure) });
   await expect(exposure).toBeEnabled();
   await autosave(page, () => exposure.press("ArrowRight"));
@@ -228,6 +229,8 @@ test("keeps a saved adjustment and accepts the next edit after reload", async ({
   const exposure = page.getByRole("slider", { name: new RegExp(en.adjustments.exposure) });
   const status = page.locator("main > header").getByRole("status");
   const conflict = page.getByRole("alert").filter({ hasText: en.conflictMessage });
+  const openAdjustments = () => page.getByRole("navigation", { name: en.toolRail })
+    .getByRole("button", { name: en.tools.adjust, exact: true }).click();
   const saveExposure = async (value: string) => {
     await expect(exposure).toBeEnabled();
     await autosave(page, () => exposure.press("ArrowLeft"));
@@ -235,14 +238,45 @@ test("keeps a saved adjustment and accepts the next edit after reload", async ({
     await expect(status).toContainText(en.saveState.saved);
   };
 
+  await openAdjustments();
   await expect(exposure).toHaveValue("0");
   await saveExposure("-1");
   await page.reload();
+  await openAdjustments();
   await expect(exposure).toBeEnabled();
   await expect(exposure).toHaveValue("-1");
   await expect(conflict).toHaveCount(0);
   await saveExposure("-2");
   await expect(conflict).toHaveCount(0);
+
+  const rail = page.getByRole("navigation", { name: en.toolRail });
+  const inspector = page.getByRole("complementary", { name: en.inspector });
+  const title = inspector.getByLabel(en.textContent, { exact: true });
+  const chooseLayout = (name: string) => page.getByRole("button", { name: new RegExp(`^${name} `) }).click();
+  await rail.getByRole("button", { name: en.tools.layouts, exact: true }).click();
+  await chooseLayout(en.studio.layouts.signature.name);
+  await expect(title).toHaveValue(en.studio.sampleHeading);
+  await title.fill("Ring study");
+  await chooseLayout(en.studio.layouts.launch.name);
+  const replacement = page.getByRole("dialog", { name: en.studio.replaceTitle });
+  await replacement.getByRole("button", { name: en.studio.cancel }).click();
+  await expect(title).toHaveValue("Ring study");
+  await chooseLayout(en.studio.layouts.launch.name);
+  await replacement.getByRole("button", { name: en.studio.replaceAction }).click();
+  await expect(title).toHaveValue(en.studio.sampleHeading);
+  await page.getByRole("button", { name: en.undo, exact: true }).click();
+  await expect(inspector.getByRole("button", { name: "Ring study", exact: true })).toBeVisible();
+  await rail.getByRole("button", { name: en.tools.elements, exact: true }).click();
+  await page.getByRole("button", { name: en.studio.ornaments.rule, exact: true }).click();
+  await expect(inspector.getByRole("button", { name: en.studio.ornaments.rule, exact: true })).toBeVisible();
+  await page.getByRole("button", { name: en.studio.preview, exact: true }).click();
+  await expect(inspector).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(inspector).toBeVisible();
+  await expect(status).toContainText(en.saveState.saved);
+  await page.reload();
+  await expect(inspector.getByRole("button", { name: "Ring study", exact: true })).toBeVisible();
+  await expect(inspector.getByRole("button", { name: en.studio.ornaments.rule, exact: true })).toBeVisible();
 });
 
 test("applies a brand template from Review, exports the edit, and undoes bulk applications", async ({

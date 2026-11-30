@@ -210,6 +210,7 @@
     "toolRail": "Tools",
     "toolPanel": "Tool panel",
     "tools": {
+      "layouts": "Layouts",
       "templates": "Templates",
       "text": "Text",
       "elements": "Elements",
@@ -219,6 +220,7 @@
       "resize": "Resize"
     },
     "toolTitles": {
+      "layouts": "Poster layouts",
       "templates": "Brand templates",
       "text": "Text",
       "elements": "Elements",
@@ -226,6 +228,39 @@
       "effects": "Light effects",
       "ai": "AI edit",
       "resize": "Resize"
+    },
+    "studio": {
+      "layoutsHelp": "Start with a ready-made layout using your photo, brand colors, and fonts. Every layer is editable.",
+      "sampleHeading": "The jewelry edit",
+      "sampleLabel": "New collection",
+      "posterLabel": "Collection label",
+      "posterTitle": "Title block",
+      "layouts": {
+        "signature": { "name": "Signature", "detail": "A light caption with a fine accent rule." },
+        "lookbook": { "name": "Lookbook", "detail": "A bold, offset title card for campaign images." },
+        "launch": { "name": "Collection launch", "detail": "A collection label, corner marks, and centered title." }
+      },
+      "ornamentsTitle": "Vector ornaments",
+      "ornaments": {
+        "diamond": "Diamond mark",
+        "spark": "Spark accent",
+        "corners": "Corner frame",
+        "rule": "Jewelry divider"
+      },
+      "replaceTitle": "Change the poster layout?",
+      "replaceHelp": "This replaces the layers in the current size and keeps the photo. You can undo the change.",
+      "replaceAction": "Replace layout",
+      "cancel": "Cancel",
+      "preview": "Preview",
+      "exitPreview": "Exit preview",
+      "fit": "Fit canvas",
+      "alignToCanvas": "Align to canvas",
+      "position": "Position and size",
+      "groupPosition": "Position and size within group",
+      "x": "X (px)",
+      "y": "Y (px)",
+      "width": "Width (px)",
+      "height": "Height (px)"
     },
     "adjustments": {
       "exposure": "Exposure",

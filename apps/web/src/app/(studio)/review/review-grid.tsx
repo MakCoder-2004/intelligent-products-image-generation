@@ -9,11 +9,13 @@ import { memo, useEffect, useLayoutEffect, useOptimistic, useRef, useState, useT
 import { ProviderBadge } from "../../../components/provider-badge";
 import shell from "../shell.module.css";
 import { providerFilters } from "../batches/provider-filter";
+import { ExportDialog, type ExportDialogTarget } from "../export/export-dialog";
 import { decideReview } from "./actions";
 import { moveReviewFocus, nextPending, reviewShortcut } from "./keyboard";
 import { ReviewInspector } from "./review-inspector";
 import { ReviewPicker } from "./review-picker";
 import styles from "./review.module.css";
+import { useReviewSelection } from "./use-review-selection";
 import { refusalKind, type ReviewData, type ReviewItem } from "./view-data";
 
 type Queue = { items: ReviewItem[]; counts: ReviewData["counts"] };
@@ -41,10 +43,12 @@ function applyDecision(queue: Queue, input: ReviewDecision, filter: ReviewFilter
   };
 }
 
-const ReviewCard = memo(function ReviewCard({ item, selected, select }: {
+const ReviewCard = memo(function ReviewCard({ item, selected, select, exportSelected, toggleExport }: {
   item: ReviewItem;
   selected: boolean;
   select: (id: string) => void;
+  exportSelected?: boolean;
+  toggleExport?: (item: ReviewItem) => void;
 }) {
   const t = useTranslations("Review");
   const format = useFormatter();
@@ -89,12 +93,20 @@ const ReviewCard = memo(function ReviewCard({ item, selected, select }: {
       <div className={styles.badge}>
         <ProviderBadge as="span" tabIndex={selected ? 0 : -1} provenance={item.provenance} />
       </div>
+      {toggleExport && <label className={styles.exportCheckbox}>
+        <input type="checkbox" checked={exportSelected} aria-keyshortcuts="X"
+          aria-label={t("selectForExport", { sku: item.sku, variant: item.position })}
+          onChange={() => toggleExport(item)} />
+      </label>}
     </article>
   );
 });
 
-export function ReviewGrid({ brandId, filters, batches, categories, items, counts, active, header }: Queue & {
+export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId, filters, batches, categories, items, counts, active, header }: Queue & {
   brandId?: string;
+  brandName?: string;
+  initialExportId?: string;
+  latestExportId?: string;
   filters: ReviewFilters;
   batches: { id: string; name: string | null }[];
   categories: { id: string; nameAr: string }[];
@@ -102,6 +114,7 @@ export function ReviewGrid({ brandId, filters, batches, categories, items, count
   header: ReactNode;
 }) {
   const t = useTranslations("Review");
+  const exports = useTranslations("Export");
   const providers = useTranslations("ProviderBadge");
   const format = useFormatter();
   const locale = useLocale();
@@ -120,6 +133,31 @@ export function ReviewGrid({ brandId, filters, batches, categories, items, count
   const inFlight = useRef(new Set<string>());
   const index = Math.max(0, queue.items.findIndex(({ id }) => id === selectedId));
   const item = queue.items[index];
+  const selectable = filters.decision === "approved";
+  const selection = useReviewSelection(selectable ? queue.items : []);
+  const [exportTarget, setExportTarget] = useState<ExportDialogTarget | undefined>(() =>
+    initialExportId ? { id: initialExportId } : undefined);
+  const [queuedExportId, setQueuedExportId] = useState<string>();
+  const lastExportId = queuedExportId ?? latestExportId;
+  const batchId = filters.batch && batches.some(({ id }) => id === filters.batch) ? filters.batch : undefined;
+
+  // #93 can add its Apply template action here using the same selected variant IDs.
+  const selectionActions = [{
+    id: "export",
+    label: exports("selected"),
+    run: () => setExportTarget({ scope: { kind: "selection", variantIds: selection.selectedIds } }),
+  }];
+
+  function showExport(id?: string) {
+    const url = new URL(window.location.href);
+    if (id) {
+      url.searchParams.set("export", id);
+    } else {
+      url.searchParams.delete("export");
+    }
+    window.history.replaceState(null, "", url);
+    setExportTarget(id ? { id } : undefined);
+  }
 
   useLayoutEffect(() => {
     const target = requestedFocus.current;
@@ -179,12 +217,21 @@ export function ReviewGrid({ brandId, filters, batches, categories, items, count
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (!item || picker || event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (!item || picker || exportTarget || event.defaultPrevented || event.nativeEvent.isComposing) return;
     const target = event.target;
     const typing = target instanceof HTMLElement &&
       (target.isContentEditable || !!target.closest("input, textarea, select"));
-    const action = reviewShortcut(event, typing);
+    const exportCheckbox = target instanceof HTMLInputElement && target.type === "checkbox";
+    const action = reviewShortcut(event, typing && !exportCheckbox);
     if (!action) return;
+    if (action === "toggleSelection") {
+      if (selectable && !event.repeat) {
+        event.preventDefault();
+        selection.toggle(item);
+      }
+      return;
+    }
+    if (typing) return;
     if (action.startsWith("Arrow")) {
       if (!grid.current?.contains(event.target as Node)) return;
       event.preventDefault();
@@ -261,6 +308,21 @@ export function ReviewGrid({ brandId, filters, batches, categories, items, count
             </label>
             <span className={styles.legend}>{t("arrowLegend")}</span>
           </div>
+          {brandId && (batchId || selectable || lastExportId) && (
+            <div className={styles.exportActions}>
+              {selectable && !!queue.items.length && <span aria-live="polite">
+                {exports("selectionCount", { count: selection.selectedIds.length })}
+              </span>}
+              {batchId && <button type="button" onClick={() => setExportTarget({ scope: { kind: "batch", batchId } })}>
+                {exports("batch")}
+              </button>}
+              {selectable && selectionActions.map(({ id, label, run }) => (
+                <button key={id} type="button" onClick={run} disabled={!selection.selectedIds.length}>{label}</button>
+              ))}
+              {lastExportId && <button type="button" onClick={() => showExport(lastExportId)}>{exports("viewStatus")}</button>}
+              {lastExportId && <Link href="/export">{exports("history")}</Link>}
+            </div>
+          )}
         </div>
         <div aria-live="polite" className={styles.feedback}>
           {feedback?.result === "saved" && <span className={styles.srOnly}>{t(`saved.${feedback.action}`)}</span>}
@@ -272,7 +334,8 @@ export function ReviewGrid({ brandId, filters, batches, categories, items, count
           </p>
         )}
         <div ref={grid} className={styles.grid} role="group" aria-label={t("queue")}>
-          {queue.items.map((entry) => <ReviewCard key={entry.id} item={entry} selected={entry === item} select={setSelectedId} />)}
+          {queue.items.map((entry) => <ReviewCard key={entry.id} item={entry} selected={entry === item}
+            select={setSelectedId} exportSelected={selection.isSelected(entry)} toggleExport={selectable ? selection.toggle : undefined} />)}
         </div>
         {item && (
           <div className={styles.toolbar} role="group" aria-label={t("actions")}>
@@ -299,6 +362,9 @@ export function ReviewGrid({ brandId, filters, batches, categories, items, count
         requestedFocus.current = picker.item.id;
         setPicker(undefined);
       }} />}
+      {brandId && exportTarget && <ExportDialog key={"id" in exportTarget ? exportTarget.id : "preview"}
+        brandId={brandId} brandName={brandName} target={exportTarget}
+        onQueued={(id) => { setQueuedExportId(id); showExport(id); }} onClose={() => showExport()} />}
     </div>
   );
 }

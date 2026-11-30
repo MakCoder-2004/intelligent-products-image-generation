@@ -1,11 +1,12 @@
 "use client";
 
-import type { ProviderId, StyleRecipe } from "@ipig/core";
+import type { ProviderId, ReferenceFeedback, StyleRecipe } from "@ipig/core";
 import { Archive } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { archiveReferenceAction, queueRecipeAction, saveRecipeAction } from "./actions";
+import { FeedbackFlag } from "./feedback-flag";
 import { RecipeFields, recipeFormInput } from "./recipe-fields";
 import { ProviderSelect } from "./reference-controls";
 import styles from "./references.module.css";
@@ -22,6 +23,7 @@ export function ReferenceEditor({
   status,
   jobId,
   provider,
+  reviewFeedback,
   styleRecipe,
   categories,
   tags,
@@ -36,6 +38,7 @@ export function ReferenceEditor({
   status: "pending" | "running" | "completed" | "failed";
   jobId: string | null;
   provider: ProviderId;
+  reviewFeedback?: ReferenceFeedback;
   styleRecipe: {
     recipe: StyleRecipe;
     provider: ProviderId | null;
@@ -145,6 +148,7 @@ export function ReferenceEditor({
         </button>
       </header>
       <div className={styles.inspectorBody}>
+        <FeedbackFlag feedback={reviewFeedback} />
         {styleRecipe?.provider && (
           <div className={styles.metadata}>
             <span className={styles.provider} data-provider={styleRecipe.provider}>

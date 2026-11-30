@@ -1,7 +1,9 @@
+import { isHighRejection } from "../reference-feedback.ts";
 import { plannerInputSchema } from "./types.ts";
 import type { PlannerInput, Reference, VariantPlan, VariantReason } from "./types.ts";
 
 const normalize = (value: string) => value.toLowerCase();
+const HIGH_REJECTION_SCORE_PENALTY = 5;
 
 function tagSet(values: string[] = []) {
   return new Set(values.map(normalize));
@@ -160,7 +162,10 @@ export function planVariants(input: PlannerInput): VariantPlan {
             preferredProps.length +
             brandMood.length +
             brandTags.length +
-            camera.score,
+            camera.score -
+            (reference.reviewFeedback && isHighRejection(reference.reviewFeedback)
+              ? HIGH_REJECTION_SCORE_PENALTY
+              : 0),
         },
       ];
     })

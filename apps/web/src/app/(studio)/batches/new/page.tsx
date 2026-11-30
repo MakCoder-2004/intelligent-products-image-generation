@@ -73,6 +73,7 @@ export default async function NewBatchPage() {
           name: planning.library.get(reference.id)?.fileName,
           thumbnail: thumbnails.get(reference.id),
           reasons,
+          feedback: reference.reviewFeedback,
         })),
       }))}
       available={envSchema.shape.PROVIDER_MODE.parse(process.env.PROVIDER_MODE) === "fake"}

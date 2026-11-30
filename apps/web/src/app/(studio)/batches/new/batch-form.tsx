@@ -1,11 +1,12 @@
 "use client";
 
-import { variantCostByProvider, type ProviderId, type VariantReason } from "@ipig/core";
+import { variantCostByProvider, type ProviderId, type ReferenceFeedback, type VariantReason } from "@ipig/core";
 import { ArrowLeft, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { startTransition, useActionState, useState, useTransition, type ReactNode } from "react";
 import { switchBrand } from "../../../../brand/switch-action";
+import { FeedbackFlag } from "../../references/feedback-flag";
 import shell from "../../shell.module.css";
 import type { BatchFormState } from "../actions";
 import styles from "../batches.module.css";
@@ -19,7 +20,7 @@ type Product = {
   sku: string;
   category: string;
   analysis: "analyzed" | "manual";
-  references: { id: string; name?: string | null; thumbnail?: string; reasons: VariantReason[] }[];
+  references: { id: string; name?: string | null; thumbnail?: string; reasons: VariantReason[]; feedback?: ReferenceFeedback }[];
 };
 
 function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
@@ -313,6 +314,7 @@ export function BatchForm({
                               reasons={reference.reasons}
                               category={categoryNames.get(product.category) ?? product.category}
                             />
+                            <FeedbackFlag feedback={reference.feedback} />
                           </div>
                         </div>
                       </li>

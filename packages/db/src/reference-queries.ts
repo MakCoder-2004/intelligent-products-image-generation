@@ -2,6 +2,7 @@ import { referenceSchema, styleRecipeSchema, type ProviderId } from "@ipig/core"
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { fromDrizzle } from "pg-boss";
 import { z } from "zod";
+import { getReferenceFeedback } from "./feedback-queries.ts";
 import type { Database } from "./index.ts";
 import { enqueueJob, type createBoss } from "./jobs.ts";
 import { getPlannerCategoryRule } from "./queries.ts";
@@ -61,7 +62,10 @@ export async function listPlannerReferences(db: Database, brandId: string) {
     .innerJoin(styleRecipes, eq(styleRecipes.referenceId, references.id))
     .where(activeBrandReference(brandId))
     .orderBy(references.id);
-  return z.array(referenceSchema).parse(rows);
+  const { byReference } = await getReferenceFeedback(db, brandId);
+  return z.array(referenceSchema).parse(rows.map((row) => ({
+    ...row, reviewFeedback: byReference.get(row.id),
+  })));
 }
 
 export async function listReferenceCategories(db: Database) {

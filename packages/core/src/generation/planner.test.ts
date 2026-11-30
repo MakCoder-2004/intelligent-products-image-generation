@@ -44,6 +44,23 @@ const input: PlannerInput = {
 };
 
 describe("planVariants", () => {
+  it("down-ranks high-rejection references within the compatible set", () => {
+    const preferred = reference("a-preferred", "macro", { styleTags: ["minimal"] });
+    const alternative = reference("b-alternative", "macro");
+    const incompatible = { ...reference("a-incompatible", "macro"), categories: ["brooch"] };
+    const request = {
+      ...input, product: { ...input.product, styleTags: ["minimal"] },
+      references: [incompatible, preferred, alternative], variantCount: 2,
+    };
+    const ids = (plan: ReturnType<typeof planVariants>) => plan.variants.map(({ reference }) => reference.id);
+    expect(ids(planVariants(request))).toEqual(["a-preferred", "b-alternative"]);
+    expect(ids(planVariants({
+      ...request, references: [
+        incompatible, { ...preferred, reviewFeedback: { reviewed: 5, rejected: 2, topReasons: [] } }, alternative,
+      ],
+    }))).toEqual(["b-alternative", "a-preferred"]);
+  });
+
   it.each([
     { variantCount: undefined, count: 4 },
     { variantCount: 1, count: 1 },

@@ -11,6 +11,7 @@
     "packages/canvas/visual/**/*.ts",
     "tests/**/*.ts",
     "playwright.config.ts",
-    "vitest.config.ts"
+    "vitest.config.ts",
+    "vitest.scale.config.ts"
   ]
 }

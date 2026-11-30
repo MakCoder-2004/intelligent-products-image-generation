@@ -1,4 +1,5 @@
 import type {
+  StoredExportOptions,
   LegacyProductAttributes,
   ProductAnalysisState,
   ProviderState,
@@ -470,3 +471,20 @@ export const canvasEditJobs = pgTable("canvas_edit_jobs", {
   version: integer("version"),
   createdAt: createdAt(),
 }, (table) => [index().on(table.designId, table.createdAt)]);
+
+export const exports = pgTable("exports", {
+  id: id(),
+  brandId: uuid("brand_id").notNull().references(() => brands.id, { onDelete: "cascade" }),
+  batchId: uuid("batch_id").references(() => batches.id, { onDelete: "cascade" }),
+  variantIds: uuid("variant_ids").array(),
+  options: jsonb("options").$type<StoredExportOptions>().notNull(),
+  status: text("status", { enum: ["queued", "running", "ready", "failed"] }).default("queued").notNull(),
+  done: integer("done").default(0).notNull(),
+  total: integer("total").notNull(),
+  fileKey: text("file_key"),
+  stagingKey: text("staging_key"),
+  itemCount: integer("item_count").default(0).notNull(),
+  error: text("error", { enum: ["empty", "failed", "stale"] }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (table) => [index().on(table.brandId, table.createdAt)]);

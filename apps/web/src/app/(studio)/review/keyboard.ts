@@ -10,6 +10,7 @@ export function reviewShortcut(event: Key, typing: boolean) {
     case "r": return "reject";
     case "g": return "regenerate";
     case "e": return "edit";
+    case "x": return "toggleSelection";
   }
 }
 

@@ -1,4 +1,3 @@
-import { envSchema } from "@ipig/core";
 import { getBatchPlanning } from "@ipig/db/batch-queries";
 import { listProductCategories } from "@ipig/db/product-queries";
 import { createStorage } from "@ipig/db/storage";
@@ -9,7 +8,7 @@ import { getActiveBrands, getSelectedBrandId, withDatabase } from "../../../../b
 import { effectiveStudioProvider } from "../../../../brand/studio-provider";
 import shell from "../../shell.module.css";
 import { startBatch } from "../actions";
-import { getBatchProviderOptions } from "../providers";
+import { batchGenerationMode, getBatchProviderOptions } from "../providers";
 import { BatchForm } from "./batch-form";
 
 export default async function NewBatchPage() {
@@ -40,6 +39,7 @@ export default async function NewBatchPage() {
     );
   }
   const { planning, categories, providers, defaultProvider } = data;
+  const mode = batchGenerationMode();
   const referenceIds = new Set(
     planning.plans.flatMap(({ plan }) => plan.variants.map(({ reference }) => reference.id)),
   );
@@ -80,7 +80,8 @@ export default async function NewBatchPage() {
           feedback: reference.reviewFeedback,
         })),
       }))}
-      available={envSchema.shape.PROVIDER_MODE.parse(process.env.PROVIDER_MODE) === "fake"}
+      available={providers.codex.enabled || providers.openai.enabled}
+      ownerPresent={mode === "ownerPresent"}
       action={startBatch.bind(null, brandId, randomUUID())}
     />
   );

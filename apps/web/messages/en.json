@@ -1085,6 +1085,9 @@
     "fallbackEstimate": "The cap may route {count} images to {provider}.",
     "capWarning": "The remaining budget may be too low for all planned images.",
     "start": "Start batch",
+    "prepare": "Prepare Codex batch",
+    "preparing": "Preparing batch…",
+    "ownerPresentHint": "Prepare your batch here, then confirm and run it in your local terminal.",
     "starting": "Starting batch…",
     "approval": "Every image needs your approval before export.",
     "providerEvents": "Provider switches",
@@ -1149,7 +1152,7 @@
       "visionProvider": "Choose a vision provider.",
       "ineligible": "Some selected products are unavailable for the current brand. Review your selection.",
       "noMatches": "Choose a product with at least one suitable reference.",
-      "providersUnavailable": "Batch generation requires fake mode and enabled providers.",
+      "providersUnavailable": "Enable Codex CLI for an owner-present batch, or use simulated generation for testing.",
       "startFailed": "The batch could not start. Try again."
     },
     "reasons": {
@@ -1165,6 +1168,7 @@
       "shot_diversity": "Adds a {shotType} shot for variety."
     },
     "progress": {
+      "ownerCommand": "Run this command from the studio project folder. Confirm the batch in the terminal and keep it open during generation.",
       "title": "Progress",
       "percentComplete": "{percent}% complete",
       "settled": "Variants settled",

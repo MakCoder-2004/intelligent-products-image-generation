@@ -1,6 +1,7 @@
 import { envSchema, productAnalysisJobSchema, styleRecipeSchema } from "@ipig/core";
 import type { Database } from "@ipig/db";
 import {
+  batchQueueFromName,
   canvasEditJobPayloadSchema,
   exportZipJobPayloadSchema,
   jobConcurrency,
@@ -75,6 +76,7 @@ export function createJobHandler(
   environment: NodeJS.ProcessEnv = process.env,
   boss?: ReturnType<typeof createBoss>,
   evaluation?: { batchId: string; retry: boolean },
+  ownerBatchId?: string,
 ) {
   const mode = envSchema.shape.PROVIDER_MODE.parse(environment.PROVIDER_MODE);
   const fake = mode === "fake";
@@ -105,7 +107,7 @@ export function createJobHandler(
       if (!boss || (name !== "generate-variant" && name !== "qc-variant")) {
         throw new Error("Batch jobs need a batch queue");
       }
-      return handleBatchJob({ db, boss, registry, environment, evaluation }, name, payload, job);
+      return handleBatchJob({ db, boss, registry, environment, evaluation, ownerBatchId }, name, payload, job);
     }
     const { provider } = payload;
     const latest = await latestJobSpend(db, job.id, maxAttempts);
@@ -193,9 +195,8 @@ export async function registerJobWorkers(
     if (!job.sourceId) return;
     if (job.sourceName === "extract-recipe") await finishFailedReferenceJob(db, job.sourceId, job.data);
     await releaseJobReservations(db, job.sourceId);
-    if (job.sourceName === "generate-variant" || job.sourceName === "qc-variant") {
-      await finishFailedBatchJob(db, job.sourceName, job.sourceId, job.data);
-    }
+    const batchQueue = batchQueueFromName(job.sourceName);
+    if (batchQueue) await finishFailedBatchJob(db, batchQueue, job.sourceId, job.data);
     if (job.sourceName === "analyze-product") {
       const payload = productAnalysisJobSchema.safeParse(job.data);
       if (payload.success) await failProductAnalysis(db, payload.data, job.sourceId);

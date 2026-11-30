@@ -138,18 +138,7 @@
   display: grid;
   gap: var(--space-6);
   justify-items: start;
-  inline-size: 100%;
-}
-.field select {
   inline-size: min(100%, var(--size-inspector));
-  min-inline-size: 0;
-  min-block-size: var(--size-control);
-  padding-inline: var(--space-12);
-  border: thin solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font: inherit;
 }
 
 @media (width <= 60rem) {

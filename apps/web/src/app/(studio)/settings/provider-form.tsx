@@ -3,6 +3,7 @@
 import type { ProviderId } from "@ipig/core";
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
+import { Dropdown } from "../../../components/dropdown";
 import { saveSettings } from "./actions";
 import type { modelPreferences } from "./preferences";
 import styles from "../studio-overview.module.css";
@@ -29,10 +30,10 @@ export function ProviderForm({
         <h2>{t("routing")}</h2>
         <label className={styles.field}>
           <span>{t("primary")}</span>
-          <select name="primary" defaultValue={primary}>
+          <Dropdown name="primary" defaultValue={primary}>
             <option value="codex">{names("codex")}</option>
             <option value="openai">{names("openai")}</option>
-          </select>
+          </Dropdown>
         </label>
         <p className={styles.muted}>{t(`mode.${mode}`)}</p>
       </section>
@@ -45,19 +46,19 @@ export function ProviderForm({
             )}
             <label className={styles.field}>
               <span>{t("textModel")}</span>
-              <select dir="ltr" name={id + "-vision"} defaultValue={models[id].visionModel}>
+              <Dropdown name={id + "-vision"} defaultValue={models[id].visionModel}>
                 {models[id].textOptions.map((value) => (
                   <option key={value}>{value}</option>
                 ))}
-              </select>
+              </Dropdown>
             </label>
             <label className={styles.field}>
               <span>{t("imageModel")}</span>
-              <select dir="ltr" name={id + "-image"} defaultValue={models[id].imageModel}>
+              <Dropdown name={id + "-image"} defaultValue={models[id].imageModel}>
                 {models[id].imageOptions.map((value) => (
                   <option key={value}>{value}</option>
                 ))}
-              </select>
+              </Dropdown>
             </label>
           </section>
         ))}

@@ -88,7 +88,18 @@ test("saves the primary provider and selected models in Arabic and English", asy
       page.getByRole("heading", { name: ar.StudioSettings.title, exact: true }),
     ).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await form.locator('select[name="primary"]').selectOption("codex");
+    const primaryDropdown = form.locator('select[name="primary"]');
+    const arrowInsets = () =>
+      primaryDropdown.evaluate((element) => {
+        const control = element.getBoundingClientRect();
+        const arrow = element.parentElement!.querySelector("svg")!.getBoundingClientRect();
+        return { start: arrow.left - control.left, end: control.right - arrow.right };
+      });
+    const rtl = await arrowInsets();
+    expect(rtl.start).toBeGreaterThan(8);
+    expect(rtl.start).toBeLessThan(20);
+    expect(rtl.end).toBeGreaterThan(rtl.start);
+    await primaryDropdown.selectOption("codex");
     await form.locator('select[name="codex-vision"]').selectOption("gpt-6-luna");
     await form.locator('select[name="openai-image"]').selectOption("gpt-image-2.5-flare");
     await form.getByRole("button", { name: ar.StudioSettings.save }).click();
@@ -99,6 +110,10 @@ test("saves the primary provider and selected models in Arabic and English", asy
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
     await page.reload();
     await expect(form.getByLabel(en.StudioSettings.primary)).toHaveValue("codex");
+    const ltr = await arrowInsets();
+    expect(ltr.end).toBeGreaterThan(8);
+    expect(ltr.end).toBeLessThan(20);
+    expect(ltr.start).toBeGreaterThan(ltr.end);
     await expect(form.locator('select[name="codex-vision"]')).toHaveValue("gpt-6-luna");
     await expect(form.locator('select[name="openai-image"]')).toHaveValue("gpt-image-2.5-flare");
     await page.screenshot({ path: testInfo.outputPath("settings-en.png"), fullPage: true });

@@ -53,6 +53,7 @@ type Services = {
   boss: ReturnType<typeof createBoss>;
   registry: ReturnType<typeof createProviderRegistry>;
   environment: NodeJS.ProcessEnv;
+  evaluation?: { batchId: string; retry: boolean };
 };
 type Queue = "generate-variant" | "qc-variant";
 const maxJobAttempts = jobRetryLimit + 1;
@@ -476,7 +477,7 @@ async function generateVariant(services: Services, payload: BatchJobPayload, job
         operation: "generate-variant",
         batchId: batch.id,
         attemptId: attempt.id,
-        replayable: true,
+        replayable: (environment.PROVIDER_MODE ?? "fake") === "fake",
         signal: job.signal,
         guard: guardBatchCall(payload, job, "generate-variant", attempt.id),
         acquireSlot: () => registry.acquireSlot(settings, job.signal),
@@ -591,7 +592,7 @@ async function generateVariant(services: Services, payload: BatchJobPayload, job
 }
 
 async function qcVariant(
-  { db, environment, registry, boss }: Services,
+  { db, environment, registry, boss, evaluation }: Services,
   payload: BatchJobPayload,
   job: Job,
 ) {
@@ -626,7 +627,7 @@ async function qcVariant(
       operation: "qc-variant",
       model: settings.visionModel,
       estimatedCostUsd: settings.estimatedVisionCostUsd,
-      replayable: true,
+      replayable: (environment.PROVIDER_MODE ?? "fake") === "fake",
       signal: job.signal,
       guard: guardBatchCall(payload, job, "qc-variant", attempt.id),
       acquireSlot: () => registry.acquireSlot(settings, job.signal),
@@ -669,6 +670,7 @@ async function qcVariant(
     if (!saved.length) return;
     if (
       current.batch.status !== "canceled" &&
+      !evaluation?.retry &&
       afterVariantQc(qc.passed, attempt.kind === "regeneration") === "regenerate"
     ) {
       const nextJobId = regenerationJobId(variant.id);
@@ -696,7 +698,18 @@ export async function handleBatchJob(
   payload: BatchJobPayload,
   job: Job,
 ) {
-  assertBatchProvidersAuthorized(services.environment);
+  if (services.environment.PROVIDER_MODE === "codex" && services.evaluation?.batchId === payload.batchId) {
+    const batch = await services.db.query.batches.findFirst({
+      where: (table, { eq }) => eq(table.id, payload.batchId),
+      columns: { primaryProvider: true, visionProvider: true, fallbackProvider: true },
+    });
+    if (batch?.primaryProvider !== "codex" || batch.visionProvider !== "codex" ||
+        batch.fallbackProvider !== null || payload.regeneration?.option === "different_provider") {
+      throw new BillingError("Evaluation batches require Codex for image and vision with no fallback");
+    }
+  } else {
+    assertBatchProvidersAuthorized(services.environment);
+  }
   try {
     return await (name === "generate-variant"
       ? generateVariant(services, payload, job)

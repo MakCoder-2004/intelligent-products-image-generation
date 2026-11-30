@@ -74,6 +74,7 @@ export function createJobHandler(
   db: Database,
   environment: NodeJS.ProcessEnv = process.env,
   boss?: ReturnType<typeof createBoss>,
+  evaluation?: { batchId: string; retry: boolean },
 ) {
   const mode = envSchema.shape.PROVIDER_MODE.parse(environment.PROVIDER_MODE);
   const fake = mode === "fake";
@@ -104,7 +105,7 @@ export function createJobHandler(
       if (!boss || (name !== "generate-variant" && name !== "qc-variant")) {
         throw new Error("Batch jobs need a batch queue");
       }
-      return handleBatchJob({ db, boss, registry, environment }, name, payload, job);
+      return handleBatchJob({ db, boss, registry, environment, evaluation }, name, payload, job);
     }
     const { provider } = payload;
     const latest = await latestJobSpend(db, job.id, maxAttempts);

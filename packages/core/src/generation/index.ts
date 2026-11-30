@@ -2,6 +2,7 @@ export * from "./types.ts";
 export * from "./reference-recipe.ts";
 export { planVariants, renderVariantReasons } from "./planner.ts";
 export { composePrompt, generationPromptPrefix } from "./prompt.ts";
+export type { GenerationPromptProfile } from "./prompt.ts";
 export { decide } from "./router.ts";
 export * from "./qc.ts";
 export { afterVariantQc } from "./regeneration.ts";

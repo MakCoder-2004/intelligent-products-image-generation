@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { composePrompt, composeQcPrompt, planVariants, providerIdSchema } from "@ipig/core";
+import { composePrompt, composeQcPrompt, planVariants, providerIdSchema, type GenerationPromptProfile } from "@ipig/core";
 import { and, asc, count, eq, getTableColumns, inArray, isNotNull, sql } from "drizzle-orm";
 import { fromDrizzle } from "pg-boss";
 import { z } from "zod";
@@ -126,6 +126,7 @@ export async function startPlannedBatch(
   brandId: string,
   batchId: string,
   settings: BatchSettings,
+  options: { promptProfile?: GenerationPromptProfile } = {},
 ) {
   return db.transaction(async (tx) => {
     const existing = await getBrandBatch(tx, brandId, batchId);
@@ -145,12 +146,10 @@ export async function startPlannedBatch(
         if (!reference) throw new Error("A planned reference no longer exists");
         const id = randomUUID();
         // The adapter adds its own transport instructions, including Codex imagegen.
-        const promptSnapshot = composePrompt({
-          product: product.observation,
-          variant,
-          brand: planning.identity,
-          provider: "openai",
-        });
+        const promptSnapshot = composePrompt(
+          { product: product.observation, variant, brand: planning.identity, provider: "openai" },
+          options.promptProfile,
+        );
         return {
           id,
           batchId,

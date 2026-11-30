@@ -37,7 +37,7 @@ export function composeReferenceRecipePrompt(rules: CategoryShotRule[]) {
     "Use the single uploaded reference as evidence for pose, body placement, composition, camera angle, framing, depth of field, lighting direction, quality and temperature, scene, surface, props and mood.",
     "Return JSON in the provided schema. Use null for pose, bodyPlacement or surface when absent or unclear. Say unknown for an unclear camera or lighting detail. Use empty arrays where no observations apply.",
     rules.length
-      ? "Choose suitableCategories by staging compatibility. Use only the exact category slugs listed below. Use the listed shotType and bodyPlacement spellings when they fit. Leave suitableCategories empty if none fit and describe the shotType in your own words."
+      ? "Choose suitableCategories by staging compatibility. Use only the exact category slugs listed below. Copy a listed shotType that fits the staging and use an allowed bodyPlacement label when it is visibly supported. Keep details about the position and framing in pose and composition. Leave suitableCategories empty if no category fits and describe the shotType in your own words."
       : "The catalog has no categories. Return [] for suitableCategories and describe the shotType in your own words.",
     "Describe fabric and props only when they are visibly present. Do not infer decorative elements from colors or shadows.",
     "Recolor slots are for existing non-product background, fabric or props only. Use observed with concrete visual evidence for an eligible surface you can see, uncertain if evidence is ambiguous, and absent for a candidate surface that is not present. Omit candidates that are irrelevant. Do not assign skin or jewelry to a slot.",

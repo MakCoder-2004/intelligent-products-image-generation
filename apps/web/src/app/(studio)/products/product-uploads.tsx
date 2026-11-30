@@ -45,30 +45,47 @@ function droppedFiles(data: DataTransfer) {
     : Promise.resolve(Array.from(data.files));
 }
 
-function sendPhoto(brandId: string, entry: UploadEntry, onProgress: (percent: number) => void) {
+async function sendPhoto(
+  brandId: string,
+  entry: UploadEntry,
+  onProgress: (percent: number) => void,
+): Promise<"uploaded" | UploadError> {
   if (entry.file.size === 0 || entry.file.size > maxProductPhotoBytes)
-    return Promise.resolve("invalidPhoto" as const);
-  return new Promise<"uploaded" | UploadError>((resolve) => {
-    const form = new FormData();
-    form.set("brandId", brandId);
-    form.set("productId", entry.id);
-    form.set("provider", entry.provider);
-    form.set("photo", entry.file);
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/products/upload");
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(Math.floor((event.loaded / event.total) * 100));
-    };
-    xhr.onload = () => {
-      if (xhr.status === 201) resolve("uploaded");
-      else if (xhr.status === 400 || xhr.status === 413) resolve("invalidPhoto");
-      else if (xhr.status === 409) resolve("brandChanged");
-      else resolve("uploadFailed");
-    };
-    xhr.onerror = xhr.onabort = xhr.ontimeout = () => resolve("uploadFailed");
-    xhr.timeout = 120_000;
-    xhr.send(form);
-  });
+    return "invalidPhoto";
+
+  const form = new FormData();
+  form.set("brandId", brandId);
+  form.set("productId", entry.id);
+  form.set("provider", entry.provider);
+  form.set("photo", entry.file);
+
+  function attempt() {
+    return new Promise<"uploaded" | UploadError | "timedOut">((resolve) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/products/upload");
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) onProgress(Math.floor((event.loaded / event.total) * 100));
+      };
+      xhr.onload = () => {
+        if (xhr.status === 201) resolve("uploaded");
+        else if (xhr.status === 400 || xhr.status === 413) resolve("invalidPhoto");
+        else if (xhr.status === 409) resolve("brandChanged");
+        else resolve("uploadFailed");
+      };
+      xhr.onerror = xhr.onabort = () => resolve("uploadFailed");
+      xhr.ontimeout = () => resolve("timedOut");
+      xhr.timeout = 120_000;
+      xhr.send(form);
+    });
+  }
+
+  const status = await attempt();
+  if (status !== "timedOut") return status;
+
+  // The first request may already have queued analysis. Reuse its product ID on retry.
+  onProgress(0);
+  const retryStatus = await attempt();
+  return retryStatus === "timedOut" ? "uploadFailed" : retryStatus;
 }
 
 export function ProductUploads({ brandId, header, defaultProvider }: { brandId: string; header: ReactNode; defaultProvider: ProviderId }) {

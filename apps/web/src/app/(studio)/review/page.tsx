@@ -3,6 +3,7 @@ import { listBrandExports } from "@ipig/db/export-queries";
 import { listProductCategories } from "@ipig/db/product-queries";
 import { getReviewQueue } from "@ipig/db/review-queries";
 import { createStorage } from "@ipig/db/storage";
+import { listTemplates } from "@ipig/db/template-queries";
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import type { CSSProperties } from "react";
@@ -51,7 +52,8 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       const queue = await getReviewQueue(tx, brandId, filters);
       const spend = batch ? (await getBatchSpend(tx, batch.id)).find(({ provider }) => provider === "openai") : undefined;
       const [latestExport] = await listBrandExports(tx, brandId, 1);
-      return { batches, batch, categories, queue, spend, latestExport };
+      const templates = filters.decision === "approved" ? await listTemplates(tx, brandId) : [];
+      return { batches, batch, categories, queue, spend, latestExport, templates };
     }, { isolationLevel: "repeatable read", accessMode: "read only" }),
   ) : undefined;
 
@@ -92,6 +94,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       brandName={brandName}
       initialExportId={z.uuid().safeParse(search.export).data}
       latestExportId={data?.latestExport?.id}
+      templates={data?.templates.map(({ id, name }) => ({ id, name })) ?? []}
       filters={filters}
       batches={data?.batches ?? []}
       categories={data?.categories ?? []}

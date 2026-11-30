@@ -32,22 +32,41 @@
   outline: var(--space-4) solid var(--color-surface-subtle);
 }
 .thumbnails img + img { margin-inline-start: calc(-1 * var(--space-12)); }
-.version { padding: 0; margin: 0; border: 0; }
-.version legend { padding: 0 0 var(--space-8); }
-.version legend, .options label { font-size: var(--type-label-size); font-weight: var(--type-label-weight); color: var(--color-ink-2); }
+.version, .formats { padding: 0; margin: 0; border: 0; min-inline-size: 0; }
+.version legend, .formats legend { padding: 0 0 var(--space-8); }
+.version legend, .formats legend, .options label { font-size: var(--type-label-size); font-weight: var(--type-label-weight); color: var(--color-ink-2); }
 .version label {
   display: flex;
   align-items: center;
   gap: var(--space-12);
   padding: var(--space-12) var(--space-14);
   border-radius: var(--radius-image);
+  border: thin solid var(--color-border);
+  cursor: pointer;
+}
+.version label + label { margin-block-start: var(--space-8); }
+.version label:has(:checked) {
+  border-color: transparent;
   box-shadow: inset var(--shadow-focus);
   background: var(--color-accent-tint);
 }
-.version input { margin: 0; accent-color: var(--color-accent); }
+.version input, .formats input { margin: 0; accent-color: var(--color-accent); }
+.version label:has(:focus-visible), .formats label:has(:focus-visible) { outline: thin solid var(--color-accent); }
 .version label span span { display: block; }
+.formats { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.formats label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-block-size: var(--size-touch-min);
+  padding-inline: var(--space-12);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.formats bdi { font-family: var(--font-mono); }
 .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(4 * var(--size-control))), 1fr)); gap: var(--space-12); }
-.options label { display: grid; gap: var(--space-6); }
+.options label, .filenames { display: grid; align-content: start; gap: var(--space-6); }
 .options input {
   box-sizing: border-box;
   min-inline-size: 0;

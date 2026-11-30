@@ -160,7 +160,7 @@ for (const [locale, messages, direction, forward, backward] of [
         const csv = entries.get("metadata.csv")!;
         expect(csv.subarray(0, 3)).toEqual(Buffer.from([0xef, 0xbb, 0xbf]));
         const [header, ...lines] = csv.toString("utf8").trimEnd().split("\r\n");
-        expect(header).toBe("\uFEFFfilename,SKU,category_ar,category_en,batch,reference,provider,model,estimated_cost_usd,attempts,qc_status,qc_reasons,approved_at");
+        expect(header).toBe("\uFEFFfilename,SKU,category_ar,category_en,batch,reference,provider,model,estimated_cost_usd,attempts,qc_status,qc_reasons,approved_at,content,format");
         expect(lines).toHaveLength(wanted.length);
         for (const [index, item] of wanted.entries()) {
           const name = names[index];
@@ -170,7 +170,7 @@ for (const [locale, messages, direction, forward, backward] of [
           expect(row).toEqual(expect.stringContaining(filenamePrefix));
           expect(row).toContain(`,${batchName},${item.referenceName},Credits,${provenance.model},`);
           expect(row).toContain(`,${provenance.attempts},passed,`);
-          expect(row).toMatch(/,\d{4}-\d{2}-\d{2}T[\d:.]+Z$/);
+          expect(row).toMatch(/,\d{4}-\d{2}-\d{2}T[\d:.]+Z,original,\d+x\d+$/);
           expect(entries.get(name)?.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
         }
         await exportDialog.getByRole("button", { name: exportText.close, exact: true }).last().click();

@@ -117,7 +117,9 @@ export async function getCanvasDesign(db: Database, id: string) {
   return row && { ...row.design, document: migrateDocument(row.document) };
 }
 
-export function canvasExportDesign(design: NonNullable<Awaited<ReturnType<typeof getCanvasDesign>>>): ExportDesign {
+export function canvasExportDesign(design: Pick<
+  NonNullable<Awaited<ReturnType<typeof getCanvasDesign>>>, "id" | "revision" | "baseDocument" | "document"
+>): ExportDesign {
   const original = canvasSnapshot(migrateDocument(design.baseDocument));
   return {
     id: design.id,

@@ -9,6 +9,7 @@ import { memo, useEffect, useLayoutEffect, useOptimistic, useRef, useState, useT
 import { ProviderBadge } from "../../../components/provider-badge";
 import shell from "../shell.module.css";
 import { providerFilters } from "../batches/provider-filter";
+import { BulkTemplateDialog, type BulkTemplateScope } from "../batches/templates/bulk-template-dialog";
 import { ExportDialog, type ExportDialogTarget } from "../export/export-dialog";
 import { decideReview } from "./actions";
 import { moveReviewFocus, nextPending, reviewShortcut } from "./keyboard";
@@ -95,18 +96,19 @@ const ReviewCard = memo(function ReviewCard({ item, selected, select, exportSele
       </div>
       {toggleExport && <label className={styles.exportCheckbox}>
         <input type="checkbox" checked={exportSelected} aria-keyshortcuts="X"
-          aria-label={t("selectForExport", { sku: item.sku, variant: item.position })}
+          aria-label={t("selectImage", { sku: item.sku, variant: item.position })}
           onChange={() => toggleExport(item)} />
       </label>}
     </article>
   );
 });
 
-export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId, filters, batches, categories, items, counts, active, header }: Queue & {
+export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId, templates, filters, batches, categories, items, counts, active, header }: Queue & {
   brandId?: string;
   brandName?: string;
   initialExportId?: string;
   latestExportId?: string;
+  templates: { id: string; name: string }[];
   filters: ReviewFilters;
   batches: { id: string; name: string | null }[];
   categories: { id: string; nameAr: string }[];
@@ -115,6 +117,7 @@ export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId
 }) {
   const t = useTranslations("Review");
   const exports = useTranslations("Export");
+  const templateMessages = useTranslations("Templates");
   const providers = useTranslations("ProviderBadge");
   const format = useFormatter();
   const locale = useLocale();
@@ -135,17 +138,24 @@ export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId
   const item = queue.items[index];
   const selectable = filters.decision === "approved";
   const selection = useReviewSelection(selectable ? queue.items : []);
+  const [templateScope, setTemplateScope] = useState<BulkTemplateScope>();
   const [exportTarget, setExportTarget] = useState<ExportDialogTarget | undefined>(() =>
     initialExportId ? { id: initialExportId } : undefined);
   const [queuedExportId, setQueuedExportId] = useState<string>();
   const lastExportId = queuedExportId ?? latestExportId;
   const batchId = filters.batch && batches.some(({ id }) => id === filters.batch) ? filters.batch : undefined;
 
-  // #93 can add its Apply template action here using the same selected variant IDs.
   const selectionActions = [{
     id: "export",
     label: exports("selected"),
     run: () => setExportTarget({ scope: { kind: "selection", variantIds: selection.selectedIds } }),
+  }, {
+    id: "template",
+    label: templateMessages("apply"),
+    run: () => setTemplateScope({
+      type: "selection",
+      targets: queue.items.filter(selection.isSelected).map(({ id, attemptId }) => ({ variantId: id, attemptId })),
+    }),
   }];
 
   function showExport(id?: string) {
@@ -217,7 +227,7 @@ export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (!item || picker || exportTarget || event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (!item || picker || exportTarget || templateScope || event.defaultPrevented || event.nativeEvent.isComposing) return;
     const target = event.target;
     const typing = target instanceof HTMLElement &&
       (target.isContentEditable || !!target.closest("input, textarea, select"));
@@ -317,7 +327,8 @@ export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId
                 {exports("batch")}
               </button>}
               {selectable && selectionActions.map(({ id, label, run }) => (
-                <button key={id} type="button" onClick={run} disabled={!selection.selectedIds.length}>{label}</button>
+                <button key={id} type="button" aria-haspopup="dialog" onClick={run}
+                  disabled={!selection.selectedIds.length}>{label}</button>
               ))}
               {lastExportId && <button type="button" onClick={() => showExport(lastExportId)}>{exports("viewStatus")}</button>}
               {lastExportId && <Link href="/export">{exports("history")}</Link>}
@@ -365,6 +376,8 @@ export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId
       {brandId && exportTarget && <ExportDialog key={"id" in exportTarget ? exportTarget.id : "preview"}
         brandId={brandId} brandName={brandName} target={exportTarget}
         onQueued={(id) => { setQueuedExportId(id); showExport(id); }} onClose={() => showExport()} />}
+      {templateScope && <BulkTemplateDialog choices={templates} scope={templateScope}
+        onClose={() => setTemplateScope(undefined)} />}
     </div>
   );
 }

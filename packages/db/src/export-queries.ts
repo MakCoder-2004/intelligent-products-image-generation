@@ -1,11 +1,13 @@
-import { exportScopeSchema, storedExportOptionsSchema, type ExportOptions, type ExportScope } from "@ipig/core";
+import { migrateDocument } from "@ipig/canvas/schema";
+import { exportScopeSchema, resolveEditedFormats, storedExportOptionsSchema, type ExportOptions, type ExportScope, type StoredExportOptions } from "@ipig/core";
 import { and, asc, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { fromDrizzle } from "pg-boss";
 import type { Database } from "./index.ts";
+import { canvasExportDesign } from "./canvas-queries.ts";
 import { enqueueJob, type createBoss } from "./jobs.ts";
 import { latestAttemptDecision } from "./review-queries.ts";
-import { attempts, batches, categories, exports, products, qcResults, references, variants } from "./schema.ts";
+import { attempts, batches, canvasDesigns, categories, designVersions, exports, products, qcResults, references, variants } from "./schema.ts";
 
 type ExportRow = typeof exports.$inferSelect;
 
@@ -48,7 +50,7 @@ export async function getExportSummary(db: Database, brandId: string, scope: Exp
   };
 }
 
-export async function getExportItems(db: Database, brandId: string, scope: ExportScope) {
+export async function getExportItems(db: Database, brandId: string, scope: ExportScope, includeEdits = false) {
   const current = latestAttemptDecision(db, variants.id, variants.selectedAttemptId).as("export_decision");
   const history = alias(attempts, "export_attempt_history");
   const rows = await db.select({
@@ -72,6 +74,12 @@ export async function getExportItems(db: Database, brandId: string, scope: Expor
     qcStatus: qcResults.status,
     qcDetails: qcResults.details,
     output: attempts.output,
+    design: {
+      id: canvasDesigns.id,
+      revision: canvasDesigns.revision,
+      baseDocument: canvasDesigns.baseDocument,
+    },
+    document: designVersions.document,
   }).from(variants)
     .innerJoin(batches, eq(batches.id, variants.batchId))
     .innerJoin(products, and(eq(products.id, variants.productId), eq(products.brandId, brandId)))
@@ -79,12 +87,24 @@ export async function getExportItems(db: Database, brandId: string, scope: Expor
     .innerJoin(attempts, eq(attempts.id, variants.selectedAttemptId))
     .leftJoin(categories, eq(categories.id, products.categoryId))
     .leftJoin(qcResults, eq(qcResults.attemptId, attempts.id))
+    .leftJoin(canvasDesigns, includeEdits ? and(
+      eq(canvasDesigns.attemptId, attempts.id),
+      eq(canvasDesigns.sourceKey, sql`${attempts.output}->>'key'`),
+    ) : sql`false`)
+    .leftJoin(designVersions, and(
+      eq(designVersions.designId, canvasDesigns.id),
+      eq(designVersions.number, canvasDesigns.currentVersion),
+    ))
     .innerJoinLateral(current, sql`true`)
     .where(and(scopeFilter(brandId, scope), reviewableResult(), eq(current.action, "approve")))
     .orderBy(asc(products.sku), asc(variants.position), asc(variants.id));
-  return rows.flatMap(({ output, qcDetails, ...row }) => {
+  return rows.flatMap(({ output, design, document, ...row }) => {
     if (!output) return [];
-    return [{ ...row, output, qcDetails }];
+    const edited = design && document ? migrateDocument(document) : undefined;
+    return [{
+      ...row, output,
+      design: design && edited ? { ...canvasExportDesign({ ...design, document: edited }), document: edited } : undefined,
+    }];
   });
 }
 
@@ -124,8 +144,7 @@ export function claimExport(db: Database, id: string, runId: string, cleanup: (r
     const [row] = await tx.select().from(exports).where(eq(exports.id, id)).for("update");
     if (!row || row.status === "ready" || row.status === "failed") return;
     if (row.stagingKey) await cleanup(row);
-    const { content } = storedExportOptionsSchema.parse(row.options);
-    const options = { content };
+    const options = exportBuildOptions(storedExportOptionsSchema.parse(row.options));
     const stagingKey = `${row.brandId}/exports/${id}/staging/${runId}.zip`;
     await tx.update(exports).set({ status: "running", stagingKey, options, done: 0 }).where(eq(exports.id, id));
     return { row, stagingKey, options };
@@ -160,22 +179,35 @@ export async function lockExportBatches(db: Database, brandId: string, scope: Ex
     .orderBy(asc(batches.id)).for("share");
 }
 
-type Approval = Pick<ExportItem, "variantId" | "attemptId" | "decisionId">;
+export function exportBuildOptions({ content, formats }: StoredExportOptions): ExportOptions {
+  return { content, ...(formats && { formats }) };
+}
+
+type Approval = NonNullable<StoredExportOptions["approvals"]>[number];
+
+function snapshotApprovals(items: ExportItem[], options: ExportOptions): Approval[] {
+  return items.map(({ variantId, attemptId, decisionId, design }) => ({
+    variantId, attemptId, decisionId,
+    ...(design && resolveEditedFormats(design, options).length > 0 && {
+      edit: { id: design.id, revision: design.revision },
+    }),
+  }));
+}
 
 function includesApprovals(current: Approval[], exported: Approval[]) {
   const byVariant = new Map(current.map((item) => [item.variantId, item]));
-  return exported.every(({ variantId, attemptId, decisionId }) => {
+  return exported.every(({ variantId, attemptId, decisionId, edit }) => {
     const item = byVariant.get(variantId);
-    return item?.attemptId === attemptId && item.decisionId === decisionId;
+    return item?.attemptId === attemptId && item.decisionId === decisionId &&
+      item.edit?.id === edit?.id && item.edit?.revision === edit?.revision;
   });
 }
 
 export async function exportApprovalsAreCurrent(db: Database, row: ExportRow) {
-  const options = storedExportOptionsSchema.safeParse(row.options);
-  const approvals = options.data?.approvals;
-  if (!approvals || approvals.length !== row.total) return false;
-  const current = await getExportItems(db, row.brandId, storedExportScope(row));
-  return includesApprovals(current, approvals);
+  const { data: options } = storedExportOptionsSchema.safeParse(row.options);
+  if (!options?.approvals || options.approvals.length !== row.total) return false;
+  const current = await getExportItems(db, row.brandId, storedExportScope(row), options.content !== "original");
+  return includesApprovals(snapshotApprovals(current, options), options.approvals);
 }
 
 export function publishExport(
@@ -184,9 +216,9 @@ export function publishExport(
   return db.transaction(async (tx) => {
     const scope = storedExportScope(row);
     await lockExportBatches(tx, row.brandId, scope);
-    const latest = await getExportItems(tx, row.brandId, scope);
-    const approvals = items.map(({ variantId, attemptId, decisionId }) => ({ variantId, attemptId, decisionId }));
-    if (latest.length !== items.length || !includesApprovals(latest, approvals)) {
+    const latest = await getExportItems(tx, row.brandId, scope, options.content !== "original");
+    const approvals = snapshotApprovals(items, options);
+    if (latest.length !== items.length || !includesApprovals(snapshotApprovals(latest, options), approvals)) {
       return "stale";
     }
     const published = await tx.update(exports).set({

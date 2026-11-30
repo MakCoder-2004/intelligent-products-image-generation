@@ -38,7 +38,7 @@ export default async function TemplateApplicationPage({
   const backHref =
     scope.type === "batch"
       ? `/batches/${scope.batchId}${scope.provider ? `?provider=${scope.provider}` : ""}`
-      : `/review?${new URLSearchParams(
+      : scope.type === "selection" ? "/review?decision=approved" : `/review?${new URLSearchParams(
           Object.entries(scope.filters).filter(
             (entry): entry is [string, string] => typeof entry[1] === "string",
           ),

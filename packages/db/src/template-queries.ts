@@ -46,6 +46,11 @@ export const templateScopeSchema = z.discriminatedUnion("type", [
       decision: z.union([reviewStateSchema, z.literal("all")]),
     }),
   }),
+  z.strictObject({
+    type: z.literal("selection"),
+    targets: z.array(z.strictObject({ variantId: z.uuid(), attemptId: z.uuid() })).nonempty().max(10_000)
+      .refine((targets) => new Set(targets.map(({ variantId }) => variantId)).size === targets.length),
+  }),
 ]);
 type Scope = z.infer<typeof templateScopeSchema>;
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -174,6 +179,9 @@ export function enqueueTemplateApplication(
           : [],
       );
     } else {
+      const selected = scope.type === "selection"
+        ? new Map(scope.targets.map(({ variantId, attemptId }) => [variantId, attemptId]))
+        : undefined;
       const rows = await tx
         .select({
           variantId: variants.id,
@@ -189,14 +197,17 @@ export function enqueueTemplateApplication(
         )
         .where(
           and(
-            eq(batches.id, scope.batchId),
+            scope.type === "batch"
+              ? eq(batches.id, scope.batchId)
+              : inArray(variants.id, scope.targets.map(({ variantId }) => variantId)),
             eq(batches.brandId, brandId),
             eq(attempts.status, "succeeded"),
-            scope.provider ? eq(attempts.provider, scope.provider) : undefined,
+            scope.type === "batch" && scope.provider ? eq(attempts.provider, scope.provider) : undefined,
             sql`${variants.status} in ('review', 'completed')`,
           ),
         );
       targets = rows.flatMap(({ output, batchStatus, ...target }) =>
+        (!selected || selected.get(target.variantId) === target.attemptId) &&
         batchAllowsSpend(batchStatus) && output?.key.startsWith(`${brandId}/`)
           ? [{ ...target, sourceKey: output.key }]
           : [],

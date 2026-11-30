@@ -55,7 +55,7 @@ export async function buildExportZip(
   const storage = createStorage(row.brandId, environment);
   let discardStaging = true;
   try {
-    const items = await getExportItems(db, row.brandId, storedExportScope(row));
+    const items = await getExportItems(db, row.brandId, storedExportScope(row), options.content !== "original");
     await updateExportProgress(db, id, stagingKey, 0, items.length);
     if (!items.length) {
       await failExport(db, id, "empty", stagingKey);
@@ -73,7 +73,7 @@ export async function buildExportZip(
     const completion = Promise.all([transfer, upload]);
     void completion.catch((error: unknown) => abort.abort(error));
     const rows = [metadataHeader];
-    const context = { storage, usedNames: new Set<string>() };
+    const context = { storage, usedStems: new Set<string>(), brandId: row.brandId, environment };
     try {
       for (const [index, item] of items.entries()) {
         signal.throwIfAborted();
@@ -85,7 +85,7 @@ export async function buildExportZip(
             entry.destroy();
             throw error;
           }
-          rows.push(metadataRow(file.filename, item));
+          rows.push(metadataRow(file, item));
         }
         const done = index + 1;
         if (done % 10 === 0 || done === items.length) {

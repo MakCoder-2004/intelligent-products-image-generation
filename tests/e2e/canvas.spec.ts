@@ -9,6 +9,7 @@ import { customFontAlias } from "../../packages/canvas/src/fonts.ts";
 import { sampleFontFile, sampleSourcePng } from "../../packages/canvas/src/samples";
 import { pngDifference } from "../../packages/canvas/visual/pixels.ts";
 import { createJobHandler } from "../../apps/worker/src/jobs.ts";
+import { readStoredZip } from "../../apps/worker/src/export/read-zip.test-fixture.ts";
 import { envSchema } from "../../packages/core/src/index.ts";
 import { createDatabase, createDatabaseClient, getBrand } from "../../packages/db/src/index.ts";
 import { createBoss, createJobQueues, openJobDatabase } from "../../packages/db/src/jobs.ts";
@@ -244,10 +245,16 @@ test("keeps a saved adjustment and accepts the next edit after reload", async ({
   await expect(conflict).toHaveCount(0);
 });
 
-test("applies an Arabic/English brand template, preserves approval, and undoes a filtered bulk apply", async ({
+test("applies a brand template from Review, exports the edit, and undoes bulk applications", async ({
   page, arabicBrand,
-}) => {
-  test.setTimeout(120_000);
+}, testInfo) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1440, height: 960 });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
   const databaseUrl = envSchema.shape.DATABASE_URL.parse(process.env.DATABASE_URL);
   const client = createDatabaseClient(databaseUrl);
   const { db, close } = openJobDatabase(databaseUrl);
@@ -288,6 +295,7 @@ test("applies an Arabic/English brand template, preserves approval, and undoes a
     await createJobQueues(boss);
     const handler = createJobHandler(db, { ...process.env, PROVIDER_MODE: "fake", FAKE_PROVIDER_SCENARIO: "ok" }, boss);
     await boss.work("apply-template", async ([job]) => handler("apply-template", job));
+    await boss.work("export-zip", async ([job]) => handler("export-zip", job));
 
     const query = new URLSearchParams({ key: source, variantId: variant, attemptId: attempt, from: "batch" });
     await page.goto(`/canvas/open?${query}`);
@@ -374,16 +382,89 @@ test("applies an Arabic/English brand template, preserves approval, and undoes a
     await page.goto(resultsUrl);
     await page.getByRole("button", { name: enTemplates.undo }).click();
     await expect(page.getByText(enTemplates.undone)).toBeVisible();
+
+    const review = `/review?batch=${batch}&decision=approved`;
+    for (const [locale, copy] of [["en", english], ["ar", messages]] as const) {
+      await page.goto(review);
+      await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
+      await page.locator(`#review-${variant}`).focus();
+      await page.keyboard.press("x");
+      const apply = page.getByRole("button", { name: copy.Templates.apply, exact: true });
+      await apply.click();
+      const picker = page.getByRole("dialog", { name: copy.Templates.apply });
+      await picker.getByRole("combobox", { name: copy.Templates.choose })
+        .selectOption({ label: "Bilingual ring" });
+      await page.screenshot({ path: testInfo.outputPath(`review-template-${locale}.png`) });
+      if (locale === "en") {
+        await page.keyboard.press("Escape");
+        await expect(apply).toBeFocused();
+        await page.getByRole("button", { name: copy.Shell.switchLanguage }).click();
+        await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+      } else {
+        await picker.getByRole("button", { name: copy.Templates.apply, exact: true }).click();
+      }
+    }
+    const appliedFromReview = page.getByRole("link", { name: arTemplates.openEditor });
+    await expect(appliedFromReview).toBeVisible({ timeout: 30_000 });
+    const reviewApplicationUrl = page.url();
+    await expect(page.getByRole("progressbar", { name: arTemplates.progress })).toHaveAttribute("value", "1");
+
+    let zipId: string | null = null;
+    for (const [locale, copy] of [["ar", messages], ["en", english]] as const) {
+      await page.goto(review);
+      await page.getByRole("button", { name: copy.Export.batch, exact: true }).click();
+      const zipDialog = page.getByRole("dialog", { name: copy.Export.title });
+      await zipDialog.getByRole("radio", { name: new RegExp(copy.Export.edited) }).check();
+      await expect(zipDialog.getByText(copy.Export.editedFallback)).toBeVisible();
+      await expect(zipDialog.getByRole("checkbox", { name: "1080 × 1350" })).toBeChecked();
+      await page.screenshot({ path: testInfo.outputPath(`review-edited-export-${locale}.png`) });
+      if (locale === "ar") {
+        await zipDialog.getByRole("button", { name: copy.Export.cancel }).click();
+        await page.getByRole("button", { name: copy.Shell.switchLanguage }).click();
+        await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+      } else {
+        await zipDialog.getByRole("button", { name: copy.Export.build }).click();
+        const downloadZip = zipDialog.getByRole("link", { name: copy.Export.download });
+        await expect(downloadZip).toBeVisible({ timeout: 30_000 });
+        await page.reload();
+        await expect(downloadZip).toBeVisible();
+        zipId = new URL(page.url()).searchParams.get("export");
+        const [zip] = await Promise.all([page.waitForEvent("download"), downloadZip.click()]);
+        const files = readStoredZip(await readFile(await zip.path()));
+        const filename = "GOLD-01_1_4x5_edited.jpg";
+        expect([...files.keys()]).toEqual([filename, "metadata.csv"]);
+        expect(files.get("metadata.csv")!.toString("utf8")).toMatch(/,edited,1080x1350\r\n$/);
+        const difference = await pngDifference(serverPng, files.get(filename)!, 1080, 1350);
+        expect(difference.different).toBeLessThan(0.025);
+        expect(difference.mean).toBeLessThan(3);
+      }
+    }
+
+    await page.goto(reviewApplicationUrl);
+    await page.getByRole("button", { name: enTemplates.undo }).click();
+    await expect(page.getByText(enTemplates.undone)).toBeVisible();
+    expect(zipId).toBeTruthy();
+    await page.goto(`/export?export=${zipId}`);
+    await expect(page.getByRole("alert")).toHaveText(english.Export.errors.stale);
+
     const versionAfterUndo = await client.query("select current_version from canvas_designs where id = $1", [designId]);
     expect(versionAfterUndo.rows).toEqual(versionBeforeBulk.rows);
     expect((await client.query("select action from review_decisions where attempt_id = $1", [attempt])).rows)
       .toEqual([{ action: "approve" }]);
     expect((await client.query("select id from spend_ledger where attempt_id = $1 and operation = 'locate-product'", [attempt])).rowCount).toBe(1);
     expect(Buffer.from((await storage.get(source)).bytes)).toEqual(bytes);
+    expect(errors).toEqual([]);
   } finally {
     try {
       if (started) await boss.stop();
       if (connected) {
+        const exports = await db.query.exports.findMany({
+          where: (table, { eq }) => eq(table.brandId, arabicBrand),
+          columns: { fileKey: true, stagingKey: true },
+        });
+        for (const { fileKey, stagingKey } of exports) {
+          for (const key of [fileKey, stagingKey]) if (key) await storage.delete(key);
+        }
         const previews = await client.query<{ key: string | null }>(`select preview_key as key from design_templates where brand_id = $1
           union all select i.thumbnail_key from template_application_items i
           join template_applications a on a.id = i.application_id where a.brand_id = $1`, [arabicBrand]);

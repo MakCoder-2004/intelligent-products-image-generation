@@ -55,6 +55,8 @@ import type { LayerTransform } from "./canvas-surface";
 import { encodeMask } from "./artboard-gestures";
 import { AiControls, CropControls, EditStatus, LightEffects, ResizeControls, formatLabel, type EditEstimates, type EditProvider } from "./image-tools";
 import { useCanvasEdit } from "./use-canvas-edit";
+import { TemplateDialog, TemplateLibrary, useTemplateApply, useTemplateLibrary } from "./template-panel";
+import type { TemplateCard } from "./template-data";
 
 const CanvasSurface = dynamic(
   () => import("./canvas-surface").then((module) => module.CanvasSurface),
@@ -94,6 +96,7 @@ export function CanvasEditor({
   editImages,
   initialEditStatus,
   estimates,
+  initialTemplates,
 }: {
   id: string;
   document: CanvasDocument;
@@ -108,6 +111,7 @@ export function CanvasEditor({
   editImages: { key: string; provenance: CanvasProvenance }[];
   initialEditStatus: CanvasEditStatus | null;
   estimates?: EditEstimates;
+  initialTemplates?: TemplateCard[];
 }) {
   const t = useTranslations("Canvas");
   const c = useTranslations("Canvas.content");
@@ -118,7 +122,9 @@ export function CanvasEditor({
   const design = useDesign({ id, document: initialDocument, revision, version, versions });
   const { document, edit } = design;
   const ai = useCanvasEdit(id, initialEditStatus, design.flushRevision, design.reload);
-  const busy = design.busy || ai.busy;
+  const templateApply = useTemplateApply(id, design.flushRevision, design.reload);
+  const templates = useTemplateLibrary(id, initialTemplates, design.flushRevision);
+  const busy = design.busy || ai.busy || templateApply.busy;
   const mask = useRef<HTMLCanvasElement>(null);
   const [hasMask, setHasMask] = useState(false);
   const [brushing, setBrushing] = useState(false);
@@ -521,7 +527,7 @@ export function CanvasEditor({
   const shortcuts = useEffectEvent((event: KeyboardEvent) => {
     const target = event.target;
     if (
-      history.current?.open ||
+      history.current?.open || templates.prompt ||
       (target instanceof HTMLElement &&
         target.closest("input, textarea, select, [contenteditable], [popover]:popover-open"))
     )
@@ -711,7 +717,8 @@ export function CanvasEditor({
           >
             {shell("languageCodes")}
           </button>
-          <button type="button" className={styles.button} disabled title={t("toolUnavailable")}>
+          <button type="button" className={styles.button} disabled={!ready || busy || !templates.cards}
+            onClick={() => { chooseTool("templates"); templates.open({ action: "save" }); }}>
             {t("saveTemplate")}
           </button>
           <button type="button" className={styles.primary} disabled={busy} popoverTarget="canvas-export">
@@ -719,6 +726,7 @@ export function CanvasEditor({
           </button>
         </div>
       </header>
+      {templates.prompt && <TemplateDialog library={templates} document={document} />}
 
       <div
         id="canvas-shortcuts"
@@ -791,6 +799,7 @@ export function CanvasEditor({
             }))
           }
         >
+          {tool === "templates" && <TemplateLibrary library={templates} apply={templateApply} />}
           {tool === "adjust" && <CropControls base={document.baseImage} editing={cropMode}
             toggle={() => setCropMode(!cropMode)} update={updateBase} />}
           {tool === "effects" && <LightEffects insert={(effect, name) =>

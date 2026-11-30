@@ -35,7 +35,7 @@ export function canvasFontStack(layer: Pick<TextLayer, "fontKey" | "fontFamily">
   );
 }
 
-export function documentFonts(document: CanvasDocument) {
+export function documentFonts(document: Pick<CanvasDocument, "layers">) {
   const families = new Set<string>();
   const keys = new Set<string>();
   function visit(items: CanvasLayer[]) {

@@ -4,7 +4,6 @@ import {
   findCanvasAttempt,
   openCanvasDesign,
 } from "@ipig/db/canvas-queries";
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readCanvasImage, withCanvasDatabase } from "../../../../canvas/server";
 
@@ -38,10 +37,10 @@ export async function GET(request: Request) {
   });
   if (!designId) return new Response(null, { status: 404 });
 
-  const destination = new URL(`/canvas/${designId}`, url);
-  if (from) destination.searchParams.set("from", from);
-  return NextResponse.redirect(destination, {
+  const query = from ? `?${new URLSearchParams({ from })}` : "";
+  // A relative Location keeps the browser on the host it used; Next can report a different host in request.url.
+  return new Response(null, {
     status: 303,
-    headers: { "Cache-Control": "no-store" },
+    headers: { Location: `/canvas/${designId}${query}`, "Cache-Control": "no-store" },
   });
 }

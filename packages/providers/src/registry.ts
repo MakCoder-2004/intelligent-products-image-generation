@@ -5,6 +5,7 @@ import { codexConfig } from "./codex-process.ts";
 import { createFakeProvider, fakeScenarioSchema, type FakeVisionFixture } from "./fake.ts";
 import { createOpenAIProvider, openAISettingsSchema } from "./openai.ts";
 import { BillingError, type ProviderAdapter, type ProviderSettings } from "./types.ts";
+import type { ProductBox } from "./locate-product.ts";
 
 export async function loadProviderSettings(
   db: Database,
@@ -51,6 +52,7 @@ export async function loadProviderSettings(
 export function createProviderRegistry(
   env: NodeJS.ProcessEnv = process.env,
   fixture?: FakeVisionFixture,
+  productBoxFixture?: ProductBox,
 ) {
   const { PROVIDER_MODE } = envSchema.pick({ PROVIDER_MODE: true }).parse(env);
   const scenario = PROVIDER_MODE === "fake" ? env.FAKE_PROVIDER_SCENARIO ?? "ok" : undefined;
@@ -83,7 +85,7 @@ export function createProviderRegistry(
       let entry = adapters.get(settings.id);
       if (entry?.key !== key) {
         const adapter = scenario !== undefined
-          ? createFakeProvider(settings, scenario, fixture)
+          ? createFakeProvider(settings, scenario, fixture, productBoxFixture)
           : settings.id === "openai"
             ? createOpenAIProvider(settings, env)
             : createCodexProvider(settings, env);

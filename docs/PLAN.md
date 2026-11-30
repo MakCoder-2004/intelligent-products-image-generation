@@ -149,6 +149,8 @@ Any generated image (approved or not) can be opened in a Canva-style canvas to f
 | AI edits | **Prompt + optional mask brush**, including AI relighting. Runs through the selected provider (Credits or Codex), subject to the gates in §2. The result becomes a new version, goes through product-fidelity QC, and shows the Credits/Codex badge and cost in the spend ledger. |
 | Templates | Save a design as a **brand template** (text styles, logo, adjustments, effects, placeholders like price/SKU) and **apply it to a whole batch or selection**; then tweak images individually. |
 
+Templates use the product's optional Arabic name, English name and price, alongside its SKU and confirmed category. A template keeps its saved formats and their safe areas. Bulk applications pin the selected generation attempts, reuse the metered product location for each attempt, and record each applied version so undo can preserve subsequent edits.
+
 ### v1 tools
 
 - **Text:** font, size, color (brand swatches + picker), weight, alignment, line height, letter spacing, opacity, shadow, outline, gradient fill, curved text; brand text presets (heading / subheading / price).

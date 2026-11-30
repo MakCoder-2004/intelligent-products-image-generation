@@ -1,6 +1,6 @@
 "use client";
 
-import type { ExportScope } from "@ipig/core";
+import { exportContents, exportFormatId, type ExportFormat, type ExportOptions, type ExportScope } from "@ipig/core";
 import { Download, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -25,10 +25,14 @@ export function ExportDialog({ brandId, brandName, target, onQueued, onClose }: 
   const requestId = useRef<string>(null);
   const [summary, setSummary] = useState<Summary>();
   const [progress, setProgress] = useState<Progress>();
+  const [content, setContent] = useState<ExportOptions["content"]>("edited");
+  const [formats, setFormats] = useState<ExportFormat[]>();
   const [error, setError] = useState<"unavailable" | "startFailed" | "empty">();
   const [submitting, startTransition] = useTransition();
   const scope = "scope" in target ? target.scope : undefined;
   const id = "id" in target ? target.id : undefined;
+  const hasEdits = content !== "original";
+  const noFormatsSelected = hasEdits && formats?.length === 0;
 
   useEffect(() => {
     const node = dialog.current;
@@ -72,8 +76,9 @@ export function ExportDialog({ brandId, brandName, target, onQueued, onClose }: 
   }, [brandId, id, scope]);
 
   function build() {
-    const request = progress?.rebuild ?? (scope && { scope, options: { content: "original" } });
-    if (!request || submitting) return;
+    const options = { content, ...(hasEdits && formats && { formats }) };
+    const request = progress?.rebuild ?? (scope && { scope, options });
+    if (!request || submitting || noFormatsSelected) return;
     const id = requestId.current ??= crypto.randomUUID();
     setError(undefined);
     startTransition(async () => {
@@ -117,15 +122,46 @@ export function ExportDialog({ brandId, brandName, target, onQueued, onClose }: 
             {scope.kind === "batch" && summary.pending > 0 &&
               <Link href={`/review?batch=${scope.batchId}`} onClick={onClose}>{t("review")}</Link>}
           </div>
-          <fieldset className={styles.version}>
+          <fieldset className={styles.version} disabled={submitting}>
             <legend>{t("version")}</legend>
-            <label>
-              <input type="radio" name="version" checked readOnly />
-              <span><strong>{t("original")}</strong><span className={styles.muted}>{t("originalDescription")}</span></span>
-            </label>
+            {exportContents.map((choice) => (
+              <label key={choice}>
+                <input type="radio" name="version" value={choice} checked={content === choice}
+                  onChange={() => { requestId.current = null; setContent(choice); }} />
+                <span><strong>{t(choice)}</strong><span className={styles.muted}>{t(`${choice}Description`)}</span></span>
+              </label>
+            ))}
           </fieldset>
+          {hasEdits && summary.formats.length > 0 && (
+            <fieldset className={styles.formats} disabled={submitting}>
+              <legend>{t("editedFormats")}</legend>
+              {summary.formats.map((size) => {
+                const format = exportFormatId(size);
+                const checked = !formats || formats.some((selected) => exportFormatId(selected) === format);
+                return (
+                  <label key={format}>
+                    <input type="checkbox" checked={checked} onChange={() => {
+                      requestId.current = null;
+                      const current = formats ?? summary.formats;
+                      const next = checked ? current.filter((size) => exportFormatId(size) !== format) : [...current, size];
+                      setFormats(next.length === summary.formats.length ? undefined : next);
+                    }} />
+                    <bdi dir="ltr">{size.width} × {size.height}</bdi>
+                  </label>
+                );
+              })}
+            </fieldset>
+          )}
+          {content === "edited" && <p className={styles.muted}>{t("editedFallback")}</p>}
           <div className={styles.options}>
-            <label>{t("fileNames")}<input type="text" readOnly value="{SKU}_{variant}_4x5.jpg" dir="ltr" /></label>
+            <div className={styles.filenames}>
+              <label>{t("fileNames")}
+                <input type="text" readOnly dir="ltr" value={content === "edited"
+                  ? "{SKU}_{variant}_{format}_edited.jpg" : "{SKU}_{variant}_4x5.jpg"} />
+              </label>
+              {content === "both" && <input type="text" readOnly dir="ltr" aria-label={t("editedFileNames")}
+                value="{SKU}_{variant}_{format}_edited.jpg" />}
+            </div>
             <label>{t("folders")}<input type="text" readOnly value={t("flat")} /></label>
           </div>
           <p className={styles.muted}>{t("includesCsv")}</p>
@@ -146,7 +182,7 @@ export function ExportDialog({ brandId, brandName, target, onQueued, onClose }: 
         <button type="button" className={styles.secondary} onClick={onClose} disabled={submitting}>
           {id ? t("close") : t("cancel")}
         </button>
-        {scope && <button className={styles.primary} type="button" disabled={!summary?.count || submitting}
+        {scope && <button className={styles.primary} type="button" disabled={!summary?.count || submitting || noFormatsSelected}
           onClick={build}>
           <Download aria-hidden />{t(submitting ? "starting" : "build")}
         </button>}

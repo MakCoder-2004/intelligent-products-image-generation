@@ -14,3 +14,8 @@ font outlines to SFNT and registers them directly through Konva's Skia-based bac
 The image-tool samples cover each adjustment on its own, crop with rotation and both flips,
 all bundled effects in each blend mode, and Arabic heading and logo placement in square and
 Story formats. Capture their PNGs through the same browser baseline command.
+
+The full-resolution template fixture runs in the Canvas golden path. It captures
+the filled Arabic/English layout at 1080 × 1350 from the browser and compares it
+with the shared Node flatten function. It captures the browser image during the
+test, so the fixture needs no checked-in PNG baseline.

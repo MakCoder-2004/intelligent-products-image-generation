@@ -1,13 +1,20 @@
 import { z } from "zod";
 
-// #93 extends this alongside the worker's resolveExportFiles.
-export const exportOptionsSchema = z.strictObject({ content: z.literal("original") });
+export const exportContents = ["original", "edited", "both"] as const;
+const dimension = z.number().int().min(1).max(4096);
+const exportFormatSchema = z.strictObject({ width: dimension, height: dimension });
+export type ExportFormat = z.infer<typeof exportFormatSchema>;
+export const exportOptionsSchema = z.strictObject({
+  content: z.enum(exportContents),
+  formats: z.array(exportFormatSchema).nonempty().optional(),
+});
 export type ExportOptions = z.infer<typeof exportOptionsSchema>;
 
 export const exportApprovalSchema = z.strictObject({
   variantId: z.uuid(),
   attemptId: z.uuid(),
   decisionId: z.uuid(),
+  edit: z.strictObject({ id: z.uuid(), revision: z.uuid() }).optional(),
 });
 
 export const storedExportOptionsSchema = exportOptionsSchema.extend({

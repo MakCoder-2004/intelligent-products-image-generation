@@ -1,0 +1,88 @@
+.dialog {
+  box-sizing: border-box;
+  inline-size: min(calc(100vi - var(--space-32)), var(--size-inspector));
+  padding: var(--space-20);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-dialog);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-dialog);
+}
+.dialog::backdrop {
+  background: var(--color-scrim);
+}
+.dialog h2 {
+  margin-block: 0 var(--space-16);
+}
+.form,
+.form label,
+.progress {
+  display: grid;
+  gap: var(--space-8);
+}
+.form select {
+  min-block-size: var(--size-control);
+  padding: var(--space-8);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+.error {
+  color: var(--color-danger-text);
+}
+.history {
+  padding: var(--space-8);
+  border-radius: var(--radius-control);
+  background: var(--color-fill-muted);
+}
+.history summary {
+  cursor: pointer;
+}
+.history ul {
+  margin-block: var(--space-8) 0;
+  padding-inline-start: var(--space-16);
+}
+.progress {
+  margin-block: var(--space-16);
+}
+.progress p {
+  margin: 0;
+}
+.progress progress {
+  inline-size: 100%;
+  accent-color: var(--color-accent);
+}
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--size-rail) * 2.5)), 1fr));
+  gap: var(--space-12);
+  padding: 0;
+  list-style: none;
+}
+.result {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border-radius: var(--radius-card);
+  background: var(--color-fill-muted);
+}
+.thumbnail {
+  inline-size: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--radius-image);
+  background: var(--color-surface);
+}
+.thumbnail img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}

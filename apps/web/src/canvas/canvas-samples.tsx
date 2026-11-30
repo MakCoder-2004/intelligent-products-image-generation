@@ -27,6 +27,7 @@ const sceneLabels = [
   "light-effects",
   "square-reflow",
   "story-reflow",
+  "template-full-resolution",
 ] as const;
 
 export function CanvasSamples() {

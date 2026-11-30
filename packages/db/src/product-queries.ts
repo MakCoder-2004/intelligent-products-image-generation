@@ -251,7 +251,10 @@ export function saveProductDetails(
   db: Database,
   brandId: string,
   productId: string,
-  fields: { sku: string; attributes?: ProductAttributes; resolvedTarget?: string },
+  fields: {
+    sku: string; attributes?: ProductAttributes; resolvedTarget?: string;
+    nameAr?: string | null; nameEn?: string | null; price?: string | null;
+  },
 ) {
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(products).where(inBrand(brandId, productId)).for("update");
@@ -268,7 +271,7 @@ export function saveProductDetails(
       : previous;
     await tx
       .update(products)
-      .set({ sku: fields.sku, attributes })
+      .set({ sku: fields.sku, attributes, nameAr: fields.nameAr, nameEn: fields.nameEn, price: fields.price })
       .where(inBrand(brandId, productId));
     return true;
   });

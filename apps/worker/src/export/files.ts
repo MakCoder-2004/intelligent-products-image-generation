@@ -1,37 +1,37 @@
-import type { ExportOptions } from "@ipig/core";
-import type { ExportItem } from "@ipig/db/export-queries";
+import { exportFiles, type ExportFile, type ExportOptions } from "@ipig/core";
+import type { ExportEdit, ExportItem } from "@ipig/db/export-queries";
 import type { createStorage } from "@ipig/db/storage";
-import type { Writable } from "node:stream";
+import { Readable, type Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import sharp from "sharp";
+import { flattenDesign } from "../handlers/flatten-design.ts";
 
-export function originalFilename(sku: string, position: number, used: Set<string>) {
-  const safe = Array.from(sku.normalize("NFKC").replace(/[^\p{L}\p{N}\p{M}_-]+/gu, "_")
-    .replace(/^[_-]+|_+$/g, "")).slice(0, 48).join("") || "SKU";
-  let name = `${safe}_${position}_4x5.jpg`;
-  for (let suffix = 2; used.has(name.toLowerCase()); suffix++) {
-    name = `${safe}-${suffix}_${position}_4x5.jpg`;
-  }
-  used.add(name.toLowerCase());
-  return name;
-}
-
-type FileContext = { storage: ReturnType<typeof createStorage>; usedNames: Set<string> };
-type ExportFile = {
-  filename: string;
+type FileContext = {
+  storage: ReturnType<typeof createStorage>;
+  usedStems: Set<string>;
+  brandId: string;
+  environment: NodeJS.ProcessEnv;
+};
+type WritableExportFile = ExportFile & {
   writeTo: (destination: Writable, signal: AbortSignal) => Promise<void>;
 };
 
-// #93 adds canvas versions and formats here. The archive and CSV use the same file list.
-export function resolveExportFiles({ storage, usedNames }: FileContext, item: ExportItem, options: ExportOptions): ExportFile[] {
-  switch (options.content) {
-    case "original":
-      return [{
-        filename: originalFilename(item.sku, item.position, usedNames),
-        async writeTo(destination, signal) {
-          const source = await storage.getStream(item.output.key, signal);
-          await pipeline(source, sharp().jpeg({ quality: 92 }), destination, { signal });
-        },
-      }];
-  }
+export function resolveExportFiles(
+  { storage, usedStems, brandId, environment }: FileContext,
+  item: ExportItem, edit: ExportEdit | undefined, options: ExportOptions,
+): WritableExportFile[] {
+  return exportFiles(item, edit?.design, options, usedStems).map((file) => ({
+    ...file,
+    async writeTo(destination, signal) {
+      if (file.kind === "original") {
+        const source = await storage.getStream(file.key, signal);
+        await pipeline(source, sharp().jpeg({ quality: 92 }), destination, { signal });
+        return;
+      }
+      signal.throwIfAborted();
+      const jpeg = edit && await flattenDesign(brandId, edit.document, file.format, "jpeg", environment);
+      if (!jpeg) throw new Error("Missing edited export format");
+      await pipeline(Readable.from([jpeg]), destination, { signal });
+    },
+  }));
 }

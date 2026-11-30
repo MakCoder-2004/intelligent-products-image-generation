@@ -1,4 +1,4 @@
-import { envSchema } from "@ipig/core";
+import { envSchema, type ExportOptions } from "@ipig/core";
 import { createDatabaseClient, schema } from "@ipig/db";
 import { getBrandExport, requestExport } from "@ipig/db/export-queries";
 import { createBoss, createJobQueues, openJobDatabase } from "@ipig/db/jobs";
@@ -10,7 +10,10 @@ import { existsSync } from "node:fs";
 import { expect } from "vitest";
 import { createJobHandler } from "../jobs.ts";
 
-export async function createExportFixture(cleanup: AsyncDisposableStack, count: number, bytes: Uint8Array<ArrayBuffer>) {
+export async function createExportFixture(
+  cleanup: AsyncDisposableStack, count: number, bytes: Uint8Array<ArrayBuffer>,
+  options: ExportOptions = { content: "original" },
+) {
   if (existsSync(".env")) process.loadEnvFile();
   const databaseUrl = envSchema.shape.DATABASE_URL.parse(process.env.DATABASE_URL);
   const name = `ipig_export_${randomUUID().replaceAll("-", "")}`;
@@ -79,7 +82,7 @@ export async function createExportFixture(cleanup: AsyncDisposableStack, count: 
   await boss.start();
   await createJobQueues(boss);
   const exportId = randomUUID();
-  expect(await requestExport(db, boss, brandId, exportId, { kind: "batch", batchId }, { content: "original" })).toBe(exportId);
+  expect(await requestExport(db, boss, brandId, exportId, { kind: "batch", batchId }, options)).toBe(exportId);
   const environment = { ...process.env, PROVIDER_MODE: "fake" };
   const [job] = await boss.fetch("export-zip");
   expect(job.id).toBe(exportId);

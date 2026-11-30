@@ -1,5 +1,6 @@
 import { getBatchDetails, getBatchQcErrors, getBatchSpend } from "@ipig/db/batch-queries";
 import { createStorage } from "@ipig/db/storage";
+import { listBatchTemplateApplications, listTemplates } from "@ipig/db/template-queries";
 import { ArrowLeft } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
@@ -12,6 +13,7 @@ import { ShellHeader } from "../../shell-header";
 import shell from "../../shell.module.css";
 import { matchesProviderFilter, parseProviderFilter, providerFilters } from "../provider-filter";
 import { BatchControls } from "./batch-controls";
+import { BatchTemplateButton } from "./batch-template";
 import styles from "./batch-run.module.css";
 import { RefreshBatch } from "./refresh-batch";
 import { getSelectedOutput, getVariantState, isBatchActive, isBatchLive, type RunVariant } from "./run-data";
@@ -39,7 +41,9 @@ export default async function BatchDetailsPage({ params, searchParams }: Props) 
         if (!details) return;
         const spend = await getBatchSpend(tx, id);
         const qcErrors = await getBatchQcErrors(tx, id);
-        return { ...details, spend, qcErrors };
+        const templates = await listTemplates(tx, brandId);
+        const templateApplications = await listBatchTemplateApplications(tx, brandId, id);
+        return { ...details, spend, qcErrors, templates, templateApplications };
       },
       { isolationLevel: "repeatable read", accessMode: "read only" },
     ),
@@ -105,6 +109,8 @@ export default async function BatchDetailsPage({ params, searchParams }: Props) 
             actions={
               <>
                 <BatchControls id={id} status={batch.status} />
+                <BatchTemplateButton key={filter} batchId={id} filter={filter} eligible={hasReviewImages}
+                  choices={run.templates} applications={run.templateApplications} />
                 {hasReviewImages && <Link className={shell.language} href={`/review?batch=${id}`}>
                   {review("batchAction")}
                 </Link>}

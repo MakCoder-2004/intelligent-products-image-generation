@@ -11,6 +11,7 @@ import {
 } from "@ipig/core";
 import sharp from "sharp";
 import { z } from "zod";
+import { locateProductPrompt, type ProductBox } from "./locate-product.ts";
 import {
   generateInputSchema,
   generatedImageSchema,
@@ -46,6 +47,8 @@ export const fakeScenarioSchema = z
 export type FakeVisionFixture = (input: { prompt: string; qcPassed: boolean }) => unknown;
 const admittedQuotaCalls = { openai: new Set<string>(), codex: new Set<string>() };
 
+const fakeProductBox: ProductBox = { x: 0.3, y: 0.3, width: 0.4, height: 0.4 };
+
 const fakeReferenceRecipe = {
   shotType: "Flat lay",
   pose: null,
@@ -74,6 +77,7 @@ export function createFakeProvider(
   settings: ProviderSettings,
   scenarioInput = "ok",
   visionFixture: FakeVisionFixture = ({ qcPassed }) => ({ ok: qcPassed }),
+  productBoxFixture?: ProductBox,
 ): ProviderAdapter {
   const scenario = fakeScenarioSchema.parse(scenarioInput);
   let quotaCalls = 0;
@@ -148,7 +152,9 @@ export function createFakeProvider(
         ? fakeProductAnalysis(prompt.slice(productAnalysisPrompt.length).trim())
         : prompt.startsWith(referenceRecipePromptPrefix)
           ? fakeReferenceRecipe
-          : visionFixture({ prompt, qcPassed });
+          : prompt.startsWith(locateProductPrompt)
+            ? productBoxFixture ?? fakeProductBox
+            : visionFixture({ prompt, qcPassed });
       const parsed = await input.schema.safeParseAsync(fixture);
       if (!parsed.success) {
         throw new InvalidOutput("Fake vision output did not match its schema", {

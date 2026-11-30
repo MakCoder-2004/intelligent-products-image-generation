@@ -30,6 +30,9 @@ const categorySchema = z.object({ ...product, slug: productCategorySchema });
 const detailSchema = z.object({
   ...product,
   sku: productSkuSchema,
+  nameAr: z.string().trim().min(1).max(200).nullable().optional(),
+  nameEn: z.string().trim().min(1).max(200).nullable().optional(),
+  price: z.string().regex(/^\d{1,8}(?:\.\d{1,6})?$/).nullable().optional(),
   attributes: productAttributesSchema.optional(),
   resolvedTarget: productTargetSchema.optional(),
 });
@@ -91,12 +94,12 @@ const duplicateKey = z.object({ cause: z.object({ code: z.literal("23505") }) })
 export async function editProductDetails(input: unknown) {
   const parsed = detailSchema.safeParse(input);
   if (!parsed.success) return { error: "invalidDetails" as const };
-  const { brandId, productId, sku, attributes, resolvedTarget } = parsed.data;
+    const { brandId, productId, ...fields } = parsed.data;
   try {
     if (brandId !== (await getSelectedBrandId())) return { error: "brandChanged" as const };
     if (
       !(await withDatabase((db) =>
-        saveProductDetails(db, brandId, productId, { sku, attributes, resolvedTarget }),
+          saveProductDetails(db, brandId, productId, fields),
       ))
     ) {
       return { error: "saveFailed" as const };

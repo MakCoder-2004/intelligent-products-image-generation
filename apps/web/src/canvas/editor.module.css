@@ -8,7 +8,7 @@
 }
 
 .editor {
-  --tool-strip: calc(var(--size-rail) + var(--space-8));
+  --tool-strip: calc(var(--size-rail) + var(--space-20));
   --tool-button: calc(var(--size-rail) - var(--space-4));
   --side-panel: calc(var(--size-inspector) - var(--size-rail) - var(--space-4));
   --compact-control: calc(var(--size-control-sm) + var(--space-4));
@@ -201,19 +201,22 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-4);
-  padding: var(--space-10) var(--space-6);
+  padding: var(--space-10) var(--space-4);
 }
 .tool {
-  inline-size: var(--tool-button);
+  flex: none;
+  inline-size: min(var(--tool-button), 100%);
   min-block-size: var(--tool-button);
-  padding: var(--space-4);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  padding: var(--space-4) 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--space-20) auto;
+  place-items: center;
+  align-content: center;
   gap: var(--space-4);
   border-radius: var(--radius-image);
   color: var(--color-ink-muted);
+  text-align: center;
 }
 .tool[aria-pressed="true"] {
   color: var(--color-accent-text);
@@ -221,6 +224,7 @@
 .tool span {
   font-size: var(--type-micro-size);
   font-weight: var(--type-micro-weight);
+  line-height: var(--type-micro-line);
 }
 .toolPanel,
 .panel,
@@ -549,6 +553,7 @@ div.layer:hover:not(:disabled) {
     flex: auto;
     flex-direction: row;
     flex-wrap: wrap;
+    justify-content: center;
   }
   .stage {
     flex: auto;
@@ -912,11 +917,15 @@ div.layer:hover:not(:disabled) {
   .stage {
     min-block-size: 0;
   }
-  .toolRail,
   .toolPanel,
   .inspector {
     overflow: auto;
     scrollbar-gutter: stable;
+  }
+  .toolRail {
+    overflow: auto;
+    scrollbar-gutter: stable both-edges;
+    scrollbar-width: thin;
   }
   .layerPanel {
     flex-shrink: 0;

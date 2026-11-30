@@ -40,9 +40,9 @@ a{color:#B4410F}a:hover{color:#8A300A}
 </header>
 
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch">
-<nav aria-label="Tools" style="flex: 0 0 72px; box-sizing: border-box; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 10px 6px; display: flex; flex-direction: column; gap: 4px">
+<nav aria-label="Tools" style="flex: 0 0 84px; box-sizing: border-box; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; overflow: auto; scrollbar-gutter: stable both-edges; scrollbar-width: thin">
 <sc-for list="{{tools}}" as="t" hint-placeholder-count="7">
-<button type="button" class="tool" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}"><span style="font-size: 18px; line-height: 1" aria-hidden="true">{{t.glyph}}</span><span style="font-size: 11px; font-weight: 500">{{t.label}}</span></button>
+<button type="button" class="tool" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}"><span style="font-size: 18px; line-height: 20px" aria-hidden="true">{{t.glyph}}</span><span style="font-size: 11px; line-height: 15px; font-weight: 500">{{t.label}}</span></button>
 </sc-for>
 </nav>
 
@@ -143,10 +143,10 @@ this.state = { tool: 'layouts' };
 }
 renderVals() {
 const cur = this.state.tool;
-const defs = [['layouts', '▣', 'Layouts'], ['templates', '▦', 'Templates'], ['text', 'T', 'Text'], ['elements', '◇', 'Elements'], ['adjust', '◐', 'Adjust'], ['effects', '✦', 'Light FX'], ['ai', '✧', 'AI edit'], ['resize', '⤢', 'Resize']];
+const defs = [['layouts', '▣', 'Layouts'], ['templates', '▦', 'Templates'], ['text', 'T', 'Text'], ['elements', '◇', 'Elements'], ['adjust', '◐', 'Adjust'], ['effects', '✦', 'Effects'], ['ai', '✧', 'AI edit'], ['resize', '⤢', 'Resize']];
 const tools = defs.map(([k, glyph, label]) => {
 const on = k === cur;
-return { glyph, label, on, pick: () => this.setState({ tool: k }), style: 'width: 60px; height: 60px; border-radius: 14px; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: ' + (on ? '#FFF0E8' : 'transparent') + '; color: ' + (on ? '#B4410F' : '#5B606E') };
+return { glyph, label, on, pick: () => this.setState({ tool: k }), style: 'flex: none; width: min(60px, 100%); min-height: 60px; padding: 4px 0; border-radius: 14px; border: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 20px auto; place-items: center; align-content: center; text-align: center; gap: 4px; background: ' + (on ? '#FFF0E8' : 'transparent') + '; color: ' + (on ? '#B4410F' : '#5B606E') };
 });
 const titles = { layouts: 'Poster layouts', templates: 'Brand templates', text: 'Text', elements: 'Elements', adjust: 'Adjust image', effects: 'Light effects', ai: 'AI edit', resize: 'Resize' };
 const posters = [

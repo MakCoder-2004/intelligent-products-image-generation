@@ -71,6 +71,13 @@
       "when": 1795987406914,
       "tag": "0009_exports",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796031862029,
+      "tag": "0010_templates",
+      "breakpoints": true
     }
   ]
 }

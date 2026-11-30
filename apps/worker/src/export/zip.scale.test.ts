@@ -23,10 +23,17 @@ test("exports and downloads 501 approved images through signed storage", async (
     // Node includes arrayBuffers in external memory.
     return heapUsed + Math.max(external, arrayBuffers);
   };
+  // Collect first so the samples count memory the build retains (whole-archive buffering would), not pending garbage.
+  const collect = globalThis.gc;
+  if (!collect) throw new Error("run with --expose-gc (vitest.scale.config.ts)");
+  collect();
   const baseline = memoryUsed();
   let peak = baseline;
-  const sample = () => { peak = Math.max(peak, memoryUsed()); };
-  const sampler = setInterval(sample, 10);
+  const sample = () => {
+    collect();
+    peak = Math.max(peak, memoryUsed());
+  };
+  const sampler = setInterval(sample, 50);
   try {
     await dispatch();
     sample();

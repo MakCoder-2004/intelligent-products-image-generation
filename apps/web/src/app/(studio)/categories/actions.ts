@@ -1,8 +1,10 @@
 "use server";
 
-import { listCategories, writeCategoryShotRules } from "@ipig/db";
+import { categoryNamesSchema, categorySlugSchema, slugFromCategoryName } from "@ipig/core";
+import { createCategoryWithRules, listCategories, writeCategoryShotRules } from "@ipig/db";
 import { defaultCategories } from "@ipig/db/seed/categories";
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { withDatabase } from "../../../brand/selection";
 
@@ -28,7 +30,6 @@ const rule = z.object({
 });
 const uniqueRules = z
   .array(rule)
-  .min(1)
   .max(30)
   .refine(
     (rules) => new Set(rules.map(({ shotType }) => shotType.toLowerCase())).size === rules.length,
@@ -47,7 +48,7 @@ export async function saveCategoryRules(
   if (!intent.success) return "invalid";
 
   const defaults = defaultCategories.find((category) => category.slug === slug);
-  if (!defaults) return "unavailable";
+  if (intent.data === "reset" && !defaults) return "unavailable";
   const types = form.getAll("shotType");
   const placements = form.getAll("placement");
   const props = form.getAll("props");
@@ -62,7 +63,7 @@ export async function saveCategoryRules(
   );
   if (intent.data === "save" && !parsed.success) return "invalid";
 
-  const rules = intent.data === "reset" ? defaults.rules : parsed.data;
+  const rules = intent.data === "reset" ? defaults?.rules : parsed.data;
   if (!rules) return "invalid";
 
   try {
@@ -78,4 +79,24 @@ export async function saveCategoryRules(
   }
   refresh();
   return intent.data === "reset" ? "reset" : "saved";
+}
+
+export async function addCategory(_state: "idle" | "invalid" | "duplicate" | "failed", form: FormData) {
+  const result = categoryNamesSchema.extend({ firstShot: z.string().trim().max(120) }).safeParse(Object.fromEntries(form));
+  if (!result.success) return "invalid" as const;
+  const { nameAr, nameEn, firstShot } = result.data;
+  const slug = categorySlugSchema.safeParse(slugFromCategoryName(nameEn));
+  if (!slug.success) return "invalid" as const;
+  const preset = defaultCategories.find((category) => category.slug === slug.data);
+  const rules = firstShot ? [{ shotType: firstShot, bodyPlacement: null, props: [] }] : preset?.rules ?? [];
+  try {
+    const saved = await withDatabase((db) => createCategoryWithRules(db, { slug: slug.data, nameAr, nameEn }, rules));
+    if (!saved) return "duplicate" as const;
+  } catch (error) {
+    console.error("Manual category creation failed:", error);
+    return "failed" as const;
+  }
+  revalidatePath("/categories");
+  revalidatePath("/products");
+  redirect(`/categories?category=${encodeURIComponent(slug.data)}`);
 }

@@ -371,6 +371,12 @@ export const providerSettings = pgTable("provider_settings", {
   estimatedVisionCostUsd: usd("estimated_vision_cost_usd"),
 });
 
+export const studioPreferences = pgTable("studio_preferences", {
+  id: text("id").primaryKey(),
+  primaryProvider: provider("primary_provider").notNull(),
+  updatedAt: updatedAt(),
+});
+
 type CanvasProvenance = {
   provider: "openai" | "codex";
   model?: string;

@@ -48,6 +48,7 @@ export function BatchForm({
   categories,
   products,
   providers,
+  defaultProvider,
   referenceCount,
   available,
   action,
@@ -57,6 +58,7 @@ export function BatchForm({
   categories: { slug: string; nameAr: string }[];
   products: Product[];
   providers: BatchProviderOptions;
+  defaultProvider: ProviderId;
   referenceCount: number;
   available: boolean;
   action: (state: BatchFormState, data: FormData) => Promise<BatchFormState>;
@@ -73,7 +75,7 @@ export function BatchForm({
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [count, setCount] = useState(4);
-  const initialProvider = providers.openai.enabled ? "openai" : "codex";
+  const initialProvider = providers[defaultProvider].enabled ? defaultProvider : (defaultProvider === "openai" ? "codex" : "openai");
   const [primary, setPrimary] = useState<ProviderId>(initialProvider);
   const [fallbackEnabled, setFallbackEnabled] = useState(true);
   const [vision, setVision] = useState<ProviderId>(initialProvider);

@@ -1,13 +1,17 @@
 import type { Database } from "@ipig/db";
 import { getProviderBudget, usdToMicros } from "@ipig/db/ledger";
+import { studioProviderMode } from "../../../brand/studio-provider";
 import { loadProviderSettings } from "../../../../../../packages/providers/src/registry.ts";
 
 export async function getBatchProviderOptions(db: Database) {
+  const mode = studioProviderMode();
   async function read(id: "openai" | "codex") {
     const settings = await loadProviderSettings(db, id);
     const { capMicros, spentMicros, reservedMicros } = await getProviderBudget(db, id);
     return {
-      enabled: settings.enabled,
+      enabled: settings.enabled && (mode === "fake" || (id === "codex"
+        ? mode !== "openai"
+        : mode !== "codex" && !!process.env.OPENAI_API_KEY?.trim())),
       concurrency: settings.concurrencyLimit,
       imageMicros: usdToMicros(settings.estimatedImageCostUsd),
       qcMicros: usdToMicros(settings.estimatedVisionCostUsd),

@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { getActiveBrands, getSelectedBrandId, withDatabase } from "../../../../brand/selection";
+import { effectiveStudioProvider } from "../../../../brand/studio-provider";
 import shell from "../../shell.module.css";
 import { startBatch } from "../actions";
 import { getBatchProviderOptions } from "../providers";
@@ -24,7 +25,8 @@ export default async function NewBatchPage() {
         if (!planning) return;
         const categories = await listProductCategories(db);
         const providers = await getBatchProviderOptions(db);
-        return { planning, categories, providers };
+        const defaultProvider = await effectiveStudioProvider(db);
+        return { planning, categories, providers, defaultProvider };
       })
     : undefined;
 
@@ -37,7 +39,7 @@ export default async function NewBatchPage() {
       </main>
     );
   }
-  const { planning, categories, providers } = data;
+  const { planning, categories, providers, defaultProvider } = data;
   const referenceIds = new Set(
     planning.plans.flatMap(({ plan }) => plan.variants.map(({ reference }) => reference.id)),
   );
@@ -62,6 +64,7 @@ export default async function NewBatchPage() {
       brands={brands.map(({ id, name }) => ({ id, name }))}
       categories={categories}
       providers={providers}
+      defaultProvider={defaultProvider}
       referenceCount={planning.referenceCount}
       products={planning.plans.map(({ product, plan }) => ({
         id: product.id,

@@ -171,3 +171,107 @@ test("bulk uploads products, reviews suggestions and saves a correction", async 
     }
   }
 });
+
+test("approves a new jewelry category, then reuses it for the next product", async ({
+  page,
+  context,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  if (existsSync(".env")) process.loadEnvFile();
+  if (!baseURL) throw new Error("The category workflow requires a base URL");
+  const databaseUrl = envSchema.shape.DATABASE_URL.parse(process.env.DATABASE_URL);
+  const brandId = randomUUID();
+  const client = createDatabaseClient(databaseUrl);
+  const boss = createBoss(databaseUrl, { consumer: false });
+  const { db, close } = openJobDatabase(databaseUrl);
+  const storage = createStorage(brandId);
+  const errors: string[] = [];
+  const sku = (ordinal: string) => `studio-${ordinal}-earrings`;
+  const row = (ordinal: string) => page.getByRole("row").filter({ hasText: sku(ordinal) });
+  const buffer = Buffer.from(sampleSourcePng, "base64");
+  const upload = (ordinal: string) => page.locator('input[type="file"]').setInputFiles({
+    name: sku(ordinal) + ".png", mimeType: "image/png", buffer,
+  });
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await client.connect();
+  let createdEarrings = false;
+  let createdCuff = false;
+  try {
+    await client.query("insert into brands (id, name) values ($1, $2)", [brandId, "Jewelry studio"]);
+    await boss.start();
+    await createJobQueues(boss);
+    await registerJobWorkers(boss, db, { ...process.env, PROVIDER_MODE: "fake" });
+    await context.addCookies([
+      { name: "BRAND_ID", value: brandId, url: baseURL },
+      { name: "NEXT_LOCALE", value: "ar", url: baseURL },
+    ]);
+
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: ar.StudioOverview.recentBatches })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("overview-ar.png"), fullPage: true });
+    await page.goto("/products");
+    await upload("first");
+    await expect(row("first").getByText(ar.Products.statuses.newCategory)).toBeVisible();
+    const pending = await listProducts(db, brandId);
+    expect(pending[0].categoryId).toBeNull();
+    expect((await client.query("select id from categories where slug = 'earrings'")).rowCount).toBe(0);
+
+    await row("first").locator("summary").click();
+    await expect(row("first").getByRole("button", { name: ar.Products.createAndAssign })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("category-approval-ar.png"), fullPage: true });
+    await row("first").getByRole("button", { name: ar.Products.createAndAssign }).click();
+    await expect(page.getByText(ar.Products.categoryCreated, { exact: true })).toBeVisible();
+    createdEarrings = true;
+
+    await page.goto("/categories?category=earrings");
+    await expect(page.getByRole("heading", { name: /Earrings/ })).toBeVisible();
+    await expect(page.locator('input[name="shotType"]').first()).toHaveValue(/./);
+    await page.getByRole("button", { name: ar.Shell.switchLanguage }).click();
+    await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+    await expect(page.getByRole("heading", { name: /Earrings/ })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("category-rules-en.png"), fullPage: true });
+    await page.getByRole("link", { name: en.CategoryRules.createCategory }).click();
+    await page.getByLabel(en.CategoryRules.nameAr).fill("مشبك أذن");
+    await page.getByLabel(en.CategoryRules.nameEn).fill("Ear Cuff");
+    await page.getByLabel(en.CategoryRules.firstShot).fill("Profile close-up");
+    await page.getByRole("button", { name: en.CategoryRules.createCategory }).click();
+    await expect(page.getByRole("heading", { name: /Ear Cuff/ })).toBeVisible();
+    createdCuff = true;
+    await expect(page.locator('input[name="shotType"]')).toHaveValue("Profile close-up");
+
+    await page.goto("/products");
+    await upload("second");
+    await expect(row("second").getByText(en.Products.statuses.suggested, { exact: true })).toBeVisible();
+    await expect(row("second").locator("summary")).toHaveCount(0);
+    await row("second").getByRole("button", { name: en.Products.confirm, exact: true }).click();
+    await expect(row("second").getByRole("combobox")).toHaveValue("earrings");
+    const rows = await listProducts(db, brandId);
+    expect(rows[0].categoryId).toBeTruthy();
+    expect(rows[1].categoryId).toBe(rows[0].categoryId);
+
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: en.StudioOverview.recentBatches })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("overview-en.png"), fullPage: true });
+    expect(errors).toEqual([]);
+  } finally {
+    await boss.stop({ graceful: false });
+    try {
+      const rows = await listProducts(db, brandId);
+      await Promise.all(rows.flatMap(({ image }) => [storage.delete(image.key), storage.delete(image.thumbnail.key)]));
+      await client.query("delete from products where brand_id = $1", [brandId]);
+      await client.query("delete from brands where id = $1", [brandId]);
+      const slugs = [...(createdEarrings ? ["earrings"] : []), ...(createdCuff ? ["ear-cuff"] : [])];
+      if (slugs.length) {
+        await client.query("delete from category_shot_rules where category_id in (select id from categories where slug = any($1))", [slugs]);
+        await client.query("delete from categories where slug = any($1)", [slugs]);
+      }
+    } finally {
+      storage.close();
+      await Promise.all([close(), client.end()]);
+    }
+  }
+});

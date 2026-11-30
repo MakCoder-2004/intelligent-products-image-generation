@@ -19,7 +19,7 @@ export async function loadProviderSettings(
         id,
         enabled: row?.enabled ?? true,
         imageModel: "gpt-image-2",
-        visionModel: env.CODEX_VISION_MODEL?.trim() || row?.visionModel || "gpt-6.1-terra",
+        visionModel: env.CODEX_VISION_MODEL?.trim() || row?.visionModel || "gpt-6-luna",
         estimatedImageCostUsd: "0.000000",
         estimatedVisionCostUsd: "0.000000",
         concurrencyLimit: codexConfig(env).CODEX_CONCURRENCY ?? 1,

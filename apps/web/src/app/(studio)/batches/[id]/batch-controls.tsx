@@ -9,9 +9,11 @@ import styles from "./batch-run.module.css";
 export function BatchControls({
   id,
   status,
+  ownerPresent,
 }: {
   id: string;
   status: string;
+  ownerPresent: boolean;
 }) {
   const t = useTranslations("Batches.progress");
   const [pending, startTransition] = useTransition();
@@ -32,15 +34,17 @@ export function BatchControls({
     <>
       {canControl && (
         <>
-          <button
-            type="button"
-            className={styles.control}
-            disabled={pending}
-            onClick={() => submit(toggle)}
-          >
-            {paused ? <Play aria-hidden /> : <Pause aria-hidden />}
-            {t(toggle)}
-          </button>
+          {(!paused || !ownerPresent) && (
+            <button
+              type="button"
+              className={styles.control}
+              disabled={pending}
+              onClick={() => submit(toggle)}
+            >
+              {paused ? <Play aria-hidden /> : <Pause aria-hidden />}
+              {t(toggle)}
+            </button>
+          )}
           <button
             type="button"
             className={styles.control}

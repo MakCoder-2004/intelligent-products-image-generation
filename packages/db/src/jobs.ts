@@ -89,6 +89,45 @@ export function openJobDatabase(connectionString: string) {
   return { db: createDatabase(pool), close: () => pool.end() };
 }
 
+export const batchQueueSchema = z.enum(["generate-variant", "qc-variant"]);
+export type BatchQueue = z.infer<typeof batchQueueSchema>;
+
+export function ownerBatchQueue(name: BatchQueue, batchId: string) {
+  return `owner-${name}-${z.uuid().parse(batchId)}`;
+}
+
+export function batchQueueFromName(name: string | null | undefined) {
+  const parsed = batchQueueSchema.safeParse(name);
+  if (parsed.success) return parsed.data;
+  if (!name?.startsWith("owner-")) return;
+  const batchId = name.slice(-36);
+  const queue = batchQueueSchema.safeParse(name.slice(6, -37));
+  if (queue.success && z.uuid().safeParse(batchId).success && name === ownerBatchQueue(queue.data, batchId)) {
+    return queue.data;
+  }
+}
+
+export async function createOwnerBatchQueues(boss: PgBoss, batchId: string) {
+  for (const queue of batchQueueSchema.options) {
+    await boss.createQueue(ownerBatchQueue(queue, batchId), {
+      retryLimit: jobRetryLimit,
+      retryDelay: 2,
+      retryBackoff: true,
+      retryDelayMax: 30,
+      heartbeatSeconds: 30,
+      deadLetter: terminalJobQueue,
+    });
+  }
+}
+
+export async function hasOwnerBatchQueues(db: Database, batchId: string) {
+  const { rows: [table] } = await db.execute(sql`select to_regclass('pgboss.queue') as name`);
+  if (!table?.name) return false;
+  const names = batchQueueSchema.options.map((queue) => sql`${ownerBatchQueue(queue, batchId)}`);
+  const { rows } = await db.execute(sql`select name from pgboss.queue where name in (${sql.join(names, sql`, `)})`);
+  return rows.length === names.length;
+}
+
 export async function createJobQueues(boss: PgBoss) {
   await boss.createQueue(terminalJobQueue);
   await Promise.all(

@@ -6,8 +6,10 @@ import { z } from "zod";
 import type { Database } from "./index.ts";
 import {
   batchJobPayloadSchema,
-  enqueueJob,
+  hasOwnerBatchQueues,
+  ownerBatchQueue,
   type BatchJobPayload,
+  type BatchQueue,
   type createBoss,
 } from "./jobs.ts";
 import { getProviderBudget, usdToMicros } from "./ledger.ts";
@@ -27,7 +29,6 @@ import {
 
 export type BatchTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Boss = ReturnType<typeof createBoss>;
-type BatchQueue = "generate-variant" | "qc-variant";
 
 export const batchSettingsSchema = z
   .strictObject({
@@ -83,17 +84,21 @@ export async function getBatchPlanning(
   };
 }
 
-export function enqueueBatchJob(
+export async function enqueueBatchJob(
   tx: BatchTransaction,
   boss: Boss,
   queue: BatchQueue,
   payload: BatchJobPayload,
   id: string,
+  ownerPresent = false,
 ) {
-  return enqueueJob(boss, queue, payload, {
+  const name = ownerPresent ? ownerBatchQueue(queue, payload.batchId) : queue;
+  const queued = await boss.send(name, batchJobPayloadSchema.parse(payload), {
     ...batchJobOptions(payload, id),
     db: fromDrizzle(tx, sql),
   });
+  if (!queued) throw new Error("The batch job could not be enqueued");
+  return queued;
 }
 
 function batchJobOptions(payload: BatchJobPayload, id: string) {
@@ -109,9 +114,11 @@ async function enqueueBatchGeneration(
   boss: Boss,
   batchId: string,
   jobs: { id: string; generationJobId: string; regeneration?: BatchJobPayload["regeneration"] }[],
+  ownerPresent = false,
 ) {
+  const queue = ownerPresent ? ownerBatchQueue("generate-variant", batchId) : "generate-variant";
   const queued = await boss.insert(
-    "generate-variant",
+    queue,
     jobs.map(({ id, generationJobId, regeneration }) => {
       const data = batchJobPayloadSchema.parse({ source: "batch", batchId, variantId: id, regeneration });
       return { ...batchJobOptions(data, generationJobId), data };
@@ -123,7 +130,7 @@ async function enqueueBatchGeneration(
 
 export async function startPlannedBatch(
   db: Database,
-  boss: Boss,
+  boss: Boss | null,
   brandId: string,
   batchId: string,
   settings: BatchSettings,
@@ -176,6 +183,7 @@ export async function startPlannedBatch(
         id: batchId,
         brandId,
         name: settings.name,
+        status: boss ? "queued" : "paused",
         variantsPerProduct: settings.variantsPerProduct,
         primaryProvider: settings.primaryProvider,
         fallbackProvider: settings.fallbackProvider,
@@ -199,7 +207,7 @@ export async function startPlannedBatch(
     for (let index = 0; index < plannedVariants.length; index += 500) {
       const chunk = plannedVariants.slice(index, index + 500);
       await tx.insert(variants).values(chunk);
-      await enqueueBatchGeneration(tx, boss, batchId, chunk);
+      if (boss) await enqueueBatchGeneration(tx, boss, batchId, chunk);
     }
     return batch;
   });
@@ -227,6 +235,7 @@ export async function controlBatch(
   brandId: string,
   id: string,
   control: BatchControl,
+  ownerPresent = false,
 ) {
   return db.transaction(async (tx) => {
     const [batch] = await tx
@@ -235,6 +244,7 @@ export async function controlBatch(
       .where(and(eq(batches.id, id), eq(batches.brandId, brandId)))
       .for("update");
     if (!batch) return false;
+    if (control === "resume" && await hasOwnerBatchQueues(tx, id) !== ownerPresent) return false;
     const status = getBatchControlStatus(batch.status, control);
     if (!status) return false;
     if (status === batch.status) return true;
@@ -288,10 +298,10 @@ export async function controlBatch(
             ({ id, generationJobId, generationInput }) => ({
               id, generationJobId, regeneration: generationInput?.regeneration?.request,
             }),
-          ));
+          ), ownerPresent);
         }
         for (const { id: variantId, jobId } of qcJobs) {
-          await enqueueBatchJob(tx, boss, "qc-variant", { source: "batch", batchId: id, variantId }, jobId);
+          await enqueueBatchJob(tx, boss, "qc-variant", { source: "batch", batchId: id, variantId }, jobId, ownerPresent);
         }
       }
     }

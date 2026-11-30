@@ -1,4 +1,5 @@
 import { getBatchDetails, getBatchQcErrors, getBatchSpend } from "@ipig/db/batch-queries";
+import { hasOwnerBatchQueues } from "@ipig/db/jobs";
 import { createStorage } from "@ipig/db/storage";
 import { listBatchTemplateApplications, listTemplates } from "@ipig/db/template-queries";
 import { ArrowLeft } from "lucide-react";
@@ -43,7 +44,8 @@ export default async function BatchDetailsPage({ params, searchParams }: Props) 
         const qcErrors = await getBatchQcErrors(tx, id);
         const templates = await listTemplates(tx, brandId);
         const templateApplications = await listBatchTemplateApplications(tx, brandId, id);
-        return { ...details, spend, qcErrors, templates, templateApplications };
+        const ownerPresent = await hasOwnerBatchQueues(tx, id);
+        return { ...details, spend, qcErrors, templates, templateApplications, ownerPresent };
       },
       { isolationLevel: "repeatable read", accessMode: "read only" },
     ),
@@ -88,7 +90,7 @@ export default async function BatchDetailsPage({ params, searchParams }: Props) 
   return (
     <div className={styles.workspace}>
       <main className={`${shell.main} ${styles.main}`} id="main-content" tabIndex={-1}>
-        <RefreshBatch active={isBatchLive(run)} />
+        <RefreshBatch active={isBatchLive(run) || (run.ownerPresent && batch.status === "paused")} />
         <div className={styles.header}>
           <Link className={styles.back} href="/batches">
             <ArrowLeft className={styles.directional} aria-hidden /> {t("title")}
@@ -108,7 +110,7 @@ export default async function BatchDetailsPage({ params, searchParams }: Props) 
             }
             actions={
               <>
-                <BatchControls id={id} status={batch.status} />
+                <BatchControls id={id} status={batch.status} ownerPresent={run.ownerPresent} />
                 <BatchTemplateButton key={filter} batchId={id} filter={filter} eligible={hasReviewImages}
                   choices={run.templates} applications={run.templateApplications} />
                 {hasReviewImages && <Link className={shell.language} href={`/review?batch=${id}`}>
@@ -118,6 +120,12 @@ export default async function BatchDetailsPage({ params, searchParams }: Props) 
             }
           />
         </div>
+        {run.ownerPresent && batch.status === "paused" && (
+          <div className={styles.ownerCommand}>
+            <p>{t("progress.ownerCommand")}</p>
+            <code dir="ltr">corepack pnpm batch:codex --batch {id}</code>
+          </div>
+        )}
         <RunSummary variants={variants} />
         <section aria-label={t("variants")} className={styles.variants}>
           <nav className={styles.filters} aria-label={t("progress.providerFilter")}>

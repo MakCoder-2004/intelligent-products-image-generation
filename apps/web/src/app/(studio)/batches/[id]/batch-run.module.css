@@ -95,6 +95,23 @@
   cursor: wait;
 }
 
+.ownerCommand {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border: thin solid var(--color-divider);
+  border-radius: var(--radius-control);
+}
+
+.ownerCommand p {
+  margin: 0;
+}
+
+.ownerCommand code {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
 .controlError {
   margin: 0;
   color: var(--color-danger-text);

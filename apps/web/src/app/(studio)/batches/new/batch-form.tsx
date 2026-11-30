@@ -53,6 +53,7 @@ export function BatchForm({
   referenceCount,
   untaggedReferenceCount,
   available,
+  ownerPresent,
   action,
 }: {
   brandId: string;
@@ -64,6 +65,7 @@ export function BatchForm({
   referenceCount: number;
   untaggedReferenceCount: number;
   available: boolean;
+  ownerPresent: boolean;
   action: (state: BatchFormState, data: FormData) => Promise<BatchFormState>;
 }) {
   const t = useTranslations("Batches");
@@ -522,12 +524,13 @@ export function BatchForm({
             {t("errors.startFailed")}
           </p>
         )}
+        {ownerPresent && <p className={styles.hint}>{t("ownerPresentHint")}</p>}
         <button
           className={styles.primary}
           type="submit"
           disabled={pending || switchingBrand || refreshingMatches || !available}
         >
-          {t(pending ? "starting" : "start")}
+          {t(ownerPresent ? (pending ? "preparing" : "prepare") : (pending ? "starting" : "start"))}
         </button>
         <p className={`${styles.hint} ${styles.approval}`}>{t("approval")}</p>
       </aside>

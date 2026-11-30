@@ -14,6 +14,7 @@ import {
   batchJobPayloadSchema,
   jobRetryLimit,
   type BatchJobPayload,
+  type BatchQueue,
   type createBoss,
 } from "@ipig/db/jobs";
 import {
@@ -54,8 +55,9 @@ type Services = {
   registry: ReturnType<typeof createProviderRegistry>;
   environment: NodeJS.ProcessEnv;
   evaluation?: { batchId: string; retry: boolean };
+  ownerBatchId?: string;
 };
-type Queue = "generate-variant" | "qc-variant";
+type Queue = BatchQueue;
 const maxJobAttempts = jobRetryLimit + 1;
 
 function regenerationJobId(variantId: string) {
@@ -458,7 +460,7 @@ async function loadImages(brandId: string, environment: NodeJS.ProcessEnv, keys:
 }
 
 async function generateVariant(services: Services, payload: BatchJobPayload, job: Job) {
-  const { db, environment, registry, boss } = services;
+  const { db, environment, registry, boss, ownerBatchId } = services;
   for (;;) {
     job.signal?.throwIfAborted();
     const prepared = await prepareGeneration(services, payload, job);
@@ -585,14 +587,14 @@ async function generateVariant(services: Services, payload: BatchJobPayload, job
           }),
         })
         .where(eq(variants.id, variant.id));
-      await enqueueBatchJob(tx, boss, "qc-variant", payload, attempt.id);
+      await enqueueBatchJob(tx, boss, "qc-variant", payload, attempt.id, !!ownerBatchId);
     });
     return { attemptId: attempt.id };
   }
 }
 
 async function qcVariant(
-  { db, environment, registry, boss, evaluation }: Services,
+  { db, environment, registry, boss, evaluation, ownerBatchId }: Services,
   payload: BatchJobPayload,
   job: Job,
 ) {
@@ -683,7 +685,7 @@ async function qcVariant(
         })
         .where(eq(variants.id, variant.id));
       if (current.batch.status !== "paused") {
-        await enqueueBatchJob(tx, boss, "generate-variant", payload, nextJobId);
+        await enqueueBatchJob(tx, boss, "generate-variant", payload, nextJobId, !!ownerBatchId);
       }
     } else {
       await finishVariant(tx, batch.id, variant.id, "review");
@@ -698,14 +700,20 @@ export async function handleBatchJob(
   payload: BatchJobPayload,
   job: Job,
 ) {
-  if (services.environment.PROVIDER_MODE === "codex" && services.evaluation?.batchId === payload.batchId) {
+  const mode = services.environment.PROVIDER_MODE ?? "fake";
+  if (services.ownerBatchId && (
+    services.ownerBatchId !== payload.batchId || (mode !== "codex" && mode !== "fake")
+  )) {
+    throw new BillingError("The owner session is scoped to its selected batch");
+  }
+  if (services.ownerBatchId || (mode === "codex" && services.evaluation?.batchId === payload.batchId)) {
     const batch = await services.db.query.batches.findFirst({
       where: (table, { eq }) => eq(table.id, payload.batchId),
       columns: { primaryProvider: true, visionProvider: true, fallbackProvider: true },
     });
     if (batch?.primaryProvider !== "codex" || batch.visionProvider !== "codex" ||
         batch.fallbackProvider !== null || payload.regeneration?.option === "different_provider") {
-      throw new BillingError("Evaluation batches require Codex for image and vision with no fallback");
+      throw new BillingError("This batch requires Codex for image and vision with no fallback");
     }
   } else {
     assertBatchProvidersAuthorized(services.environment);

@@ -6,7 +6,10 @@ import {
   getBatchDetails,
   startPlannedBatch,
 } from "@ipig/db/batch-queries";
-import { createBoss, createJobQueues, openJobDatabase, type BatchJobPayload } from "@ipig/db/jobs";
+import {
+  createBoss, createJobQueues, createOwnerBatchQueues, openJobDatabase, ownerBatchQueue,
+  type BatchJobPayload,
+} from "@ipig/db/jobs";
 import { runMigrations } from "@ipig/db/migrations";
 import { createProviderRegistry, loadProviderSettings } from "@ipig/providers";
 import { eq, sql } from "drizzle-orm";
@@ -142,6 +145,34 @@ test("pauses queued generations without spending, resumes once, and cancels with
     expect(await spend(canceledId)).toHaveLength(beforeCancel.length);
 
     const environment = { ...process.env, PROVIDER_MODE: "fake", FAKE_PROVIDER_SCENARIO: "ok" };
+    const ownerId = randomUUID();
+    await startPlannedBatch(db, null, brandId, ownerId, {
+      ...settings, variantsPerProduct: 1, primaryProvider: "codex", visionProvider: "codex",
+    });
+    await createOwnerBatchQueues(boss, ownerId);
+    const ownerGenerate = ownerBatchQueue(generate, ownerId);
+    const ownerQc = ownerBatchQueue(qc, ownerId);
+    expect((await getBatchDetails(db, brandId, ownerId))?.batch.status).toBe("paused");
+    expect(await boss.fetch(ownerGenerate)).toHaveLength(0);
+    expect(await spend(ownerId)).toHaveLength(0);
+    expect(await control(ownerId, "resume")).toBe(false);
+    expect(await controlBatch(db, async () => boss, brandId, ownerId, "resume", true)).toBe(true);
+    expect(await boss.fetch(generate)).toHaveLength(0);
+
+    const [ownerImageJob] = await boss.fetch<BatchJobPayload>(ownerGenerate);
+    const unrelated = createJobHandler(db, environment, boss, undefined, randomUUID());
+    await expect(unrelated(generate, ownerImageJob)).rejects.toThrow("scoped to its selected batch");
+    expect(await spend(ownerId)).toHaveLength(0);
+    const owner = createJobHandler(db, environment, boss, undefined, ownerId);
+    await owner(generate, ownerImageJob);
+    await boss.complete(ownerGenerate, ownerImageJob.id);
+    expect(await boss.fetch(qc)).toHaveLength(0);
+    const [ownerQcJob] = await boss.fetch<BatchJobPayload>(ownerQc);
+    await owner(qc, ownerQcJob);
+    await boss.complete(ownerQc, ownerQcJob.id);
+    expect((await getBatchDetails(db, brandId, ownerId))?.batch.status).toBe("completed");
+    expect(await spend(ownerId)).toMatchObject([{ provider: "codex" }, { provider: "codex" }]);
+
     const provider = await loadProviderSettings(db, "openai", environment);
     for (const phase of ["generation", "qc", "qc-retry"] as const) {
       for (const action of ["pause", "cancel"] as const) {

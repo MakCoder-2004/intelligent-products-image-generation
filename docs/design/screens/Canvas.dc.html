@@ -105,12 +105,22 @@ a{color:#B4410F}a:hover{color:#8A300A}
 <span style="position: absolute; inset-block-end: 30px; inset-inline-start: 32px; font-family: Fraunces, serif; font-weight: 600; font-size: 18px; color: #2E5E4E">K&amp;</span>
 <span style="position: absolute; inset: 8%; border: 1px dashed rgba(255,107,44,0.5); pointer-events: none"></span>
 </div>
-<span style="position: absolute; inset-block-end: 14px; inset-inline-start: 16px; font-size: 12px; color: #5B606E; display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 0; border-top: 1px dashed #FF6B2C"></span>Safe area · product is never covered</span>
+<div style="position:absolute;inset-block-end:10px;inset-inline-end:10px;display:flex;align-items:center;gap:6px">
+<button type="button" aria-label="Safe area" aria-pressed="true" style="width:36px;height:36px;border:0;border-radius:10px;background:#FFF0E8;color:#B4410F">⌗</button>
+<button type="button" class="soft" style="height:36px;padding:0 12px;border:1px solid #E3E5EB;border-radius:10px;background:#FFFFFF;color:#16181D;font-weight:500">Preview</button>
+</div>
 </section>
 
 <aside aria-label="Properties and layers" style="flex: 0 0 272px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+<div style="border-radius:20px;background:#FFFFFF;box-shadow:0 1px 2px rgba(22,24,29,0.06);padding:16px 10px;display:flex;flex-direction:column;gap:4px;max-height:32vh;overflow:auto">
+<h2 style="margin:0 6px 4px;font-size:15px;font-weight:600">Layers</h2>
+<sc-for list="{{layers}}" as="l" hint-placeholder-count="5">
+<button type="button" class="layer" style="{{l.style}}"><span style="width: 28px; height: 28px; border-radius: 8px; background: #F2F3F6; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #3D414C" aria-hidden="true">{{l.icon}}</span><span style="flex: 1; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{l.name}}</span><span style="font-size: 11px; color: #6B7080">{{l.meta}}</span></button>
+</sc-for>
+</div>
 <div style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 16px; display: flex; flex-direction: column; gap: 12px">
 <h2 style="margin: 0; font-size: 15px; font-weight: 600">Text</h2>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:12px">Text<textarea rows="3" style="padding:8px 10px;border-radius:12px;border:1px solid #E3E5EB;font:inherit">New season</textarea></label>
 <label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Font</span><select style="height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; font: inherit; color: #16181D"><option>Fraunces · Brand heading</option><option>Geist</option><option>Noto Kufi Arabic</option></select></label>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
 <label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Size</span><input type="text" value="110" style="height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid #E3E5EB; font: inherit; font-family: 'Geist Mono', monospace; color: #16181D"></label>
@@ -120,12 +130,6 @@ a{color:#B4410F}a:hover{color:#8A300A}
 <div style="display: flex; gap: 6px"><button type="button" aria-label="Primary #2E5E4E" style="width: 32px; height: 32px; border-radius: 10px; border: 0; background: #2E5E4E; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px #FF6B2C"></button><button type="button" aria-label="Secondary #D9C4A6" style="width: 32px; height: 32px; border-radius: 10px; border: 0; background: #D9C4A6"></button><button type="button" aria-label="Neutral #F2EEE8" style="width: 32px; height: 32px; border-radius: 10px; border: 0; background: #F2EEE8; box-shadow: inset 0 0 0 1px #E3E5EB"></button><button type="button" aria-label="Accent #C8643B" style="width: 32px; height: 32px; border-radius: 10px; border: 0; background: #C8643B"></button><button type="button" aria-label="Custom color" class="soft" style="width: 32px; height: 32px; border-radius: 10px; border: 1px dashed #C9CDD6; background: #FFFFFF; color: #5B606E">+</button></div>
 </div>
 <div role="group" aria-label="Alignment" style="display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: #F2F3F6"><button type="button" aria-label="Align start" aria-pressed="true" style="flex: 1; height: 30px; border-radius: 9px; border: 0; background: #FFFFFF; box-shadow: 0 1px 3px rgba(22,24,29,0.12); color: #16181D">⇤</button><button type="button" aria-label="Align center" aria-pressed="false" style="flex: 1; height: 30px; border-radius: 9px; border: 0; background: transparent; color: #5B606E">↔</button><button type="button" aria-label="Align end" aria-pressed="false" style="flex: 1; height: 30px; border-radius: 9px; border: 0; background: transparent; color: #5B606E">⇥</button></div>
-</div>
-<div style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 16px 10px; display: flex; flex-direction: column; gap: 2px; flex: 1">
-<h2 style="margin: 0 6px 8px; font-size: 15px; font-weight: 600">Layers</h2>
-<sc-for list="{{layers}}" as="l" hint-placeholder-count="5">
-<button type="button" class="layer" style="{{l.style}}"><span style="width: 28px; height: 28px; border-radius: 8px; background: #F2F3F6; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #3D414C" aria-hidden="true">{{l.icon}}</span><span style="flex: 1; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{l.name}}</span><span style="font-size: 11px; color: #6B7080">{{l.meta}}</span></button>
-</sc-for>
 </div>
 </aside>
 </div>

@@ -103,6 +103,7 @@ export function posterSections(
     ] }];
   }
   const badgeWidth = Math.min(0.56, textWidth);
+  const headingInset = [...copy.heading].length > 20 || copy.heading.includes("\n") ? 0.27 : 0.72;
   const frame = cornerPieces({ x: edge, y: top, width: textWidth, height: bottom - top }, size, paper);
   return [
     { role: "ornaments.corners", pieces: frame },
@@ -114,7 +115,7 @@ export function posterSections(
       block(edge, captionY, textWidth, titleHeight * 2.65, soft),
       // A paper field keeps the type readable even when the brand's secondary color is dark.
       block(edge + 0.012, captionY + titleHeight * 0.16, textWidth - 0.024, titleHeight * 2.33, paper),
-      text("heading", edge + 0.04, captionY + titleHeight * 0.27, textWidth - 0.08, ink, "center"),
+      text("heading", edge + 0.04, captionY + titleHeight * headingInset, textWidth - 0.08, ink, "center"),
     ] },
   ];
 }

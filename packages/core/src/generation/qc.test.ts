@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { composeQcPrompt, qcResultSchema } from "./qc.ts";
+import { composeQcPrompt, composeQcRetryPrompt, hasQcMismatch, qcResultSchema } from "./qc.ts";
 import { afterVariantQc } from "./regeneration.ts";
 import { decide } from "./router.ts";
 import type { ProviderState } from "./types.ts";
@@ -53,6 +53,39 @@ describe("variant QC", () => {
         fidelity: { ...result.fidelity, setting: { ...setting, reason: "" } },
       }).success,
     ).toBe(false);
+  });
+
+  it("adds only the actionable failed checks to the existing generation prompt", () => {
+    const original = "Keep the source jewelry unchanged and recolor the existing board to #C2306F.";
+    const fail = { status: "fail", reason: "Raw QC note" } as const;
+    const uncertain = { status: "uncertain", reason: "The setting is hidden." } as const;
+    const qc = {
+      ...clean,
+      passed: false,
+      fidelity: { ...clean.fidelity, geometry: fail, chain: fail, setting: uncertain },
+      scene: { ...clean.scene, brandColors: fail },
+      reasons: [fail.reason, uncertain.reason],
+    };
+    const retry = composeQcRetryPrompt(original, qc);
+    expect(retry.startsWith(original)).toBe(true);
+    expect(retry).toContain("number of link rows");
+    expect(retry).toContain("visible length and arrangement of any clasp or extension");
+    expect(retry).toContain("assigned hex as the visible base color");
+    expect(retry.match(/number of link rows/g)).toHaveLength(1);
+    expect(retry).not.toContain(fail.reason);
+    expect(retry).not.toContain(uncertain.reason);
+    expect(retry).not.toContain("setting construction");
+    expect(composeQcRetryPrompt(retry, qc)).toBe(retry);
+    expect(composeQcRetryPrompt(original, clean)).toBe(original);
+    const uncertaintyOnly = {
+      ...clean,
+      passed: false,
+      fidelity: { ...clean.fidelity, setting: uncertain },
+      reasons: [uncertain.reason],
+    };
+    expect(hasQcMismatch(qc)).toBe(true);
+    expect(hasQcMismatch(uncertaintyOnly)).toBe(false);
+    expect(composeQcRetryPrompt(original, uncertaintyOnly)).toBe(original);
   });
 
   it("uses the supplied variant's own product, uncertainty and brand application when context is swapped", () => {

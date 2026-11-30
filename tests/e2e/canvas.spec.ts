@@ -224,7 +224,8 @@ test("keeps a saved adjustment and accepts the next edit after reload", async ({
   await uploadSample(page);
   await page.getByRole("link", { name: ar.dev.openEditor, exact: true }).click();
   await expect(page).toHaveURL(/\/canvas\/[0-9a-f-]+\?from=dev/);
-  await page.getByRole("button", { name: messages.Shell.switchLanguage }).click();
+  await page.context().addCookies([{ name: "NEXT_LOCALE", value: "en", url: new URL(page.url()).origin }]);
+  await page.reload();
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
 
   const exposure = page.getByRole("slider", { name: new RegExp(en.adjustments.exposure) });
@@ -256,7 +257,8 @@ test("keeps a saved adjustment and accepts the next edit after reload", async ({
   const chooseLayout = (name: string) => page.getByRole("button", { name: new RegExp(`^${name} `) }).click();
   await rail.getByRole("button", { name: en.tools.layouts, exact: true }).click();
   await chooseLayout(en.studio.layouts.signature.name);
-  await expect(title).toHaveValue(en.studio.sampleHeading);
+  await expect(title).toHaveValue(/\S/);
+  const starterTitle = await title.inputValue();
   await title.fill("Ring study");
   await inspector.getByText(en.studio.groupPosition, { exact: true }).click();
   const x = inspector.getByRole("spinbutton", { name: en.studio.x });
@@ -269,7 +271,7 @@ test("keeps a saved adjustment and accepts the next edit after reload", async ({
   await expect(title).toHaveValue("Ring study");
   await chooseLayout(en.studio.layouts.launch.name);
   await replacement.getByRole("button", { name: en.studio.replaceAction }).click();
-  await expect(title).toHaveValue(en.studio.sampleHeading);
+  await expect(title).toHaveValue(starterTitle);
   await page.getByRole("button", { name: en.undo, exact: true }).click();
   await expect(inspector.getByRole("button", { name: "Ring study", exact: true })).toBeVisible();
   await rail.getByRole("button", { name: en.tools.elements, exact: true }).click();

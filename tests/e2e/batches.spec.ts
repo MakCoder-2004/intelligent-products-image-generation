@@ -158,7 +158,12 @@ test("switches batch brands in Arabic and English, then runs a batch with fallba
 
     await codex.locator("summary").click();
     await expect(codex.getByRole("heading", { name: en.Batches.prompt })).toBeVisible();
-    await expect(codex.locator("pre")).toContainText("Recolor the existing Paper");
+    await expect(codex.locator("pre")).toContainText(
+      codexVariant.position % 2 === 1 ? "Recolor the existing Paper" : "Keep all existing scene colors unchanged",
+    );
+    for (const { position, promptSnapshot } of saved.variants) {
+      expect(promptSnapshot.includes("Recolor the existing Paper")).toBe(position % 2 === 1);
+    }
     await expect(codex.getByRole("heading", { name: /Quality check · Passed/ })).toBeVisible();
     const filters = variants.getByRole("navigation", { name: en.Batches.progress.providerFilter });
     await filters.getByRole("link", { name: en.ProviderBadge.providers.codex }).click();

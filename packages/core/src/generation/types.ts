@@ -144,6 +144,7 @@ export const promptInputSchema = z.object({
   variant: plannedVariantSchema.partial({ reasons: true }),
   brand: brandIdentitySchema,
   provider: providerIdSchema,
+  batchColorPosition: z.int().min(1).max(6).optional(),
 });
 
 const providerBudgetSchema = z.object({

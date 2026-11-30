@@ -1123,7 +1123,9 @@
     },
     "qcStatuses": {
       "passed": "اجتاز",
-      "failed": "لم يجتز"
+      "failed": "لم يجتز",
+      "sceneMismatch": "المشهد غير مطابق",
+      "needsReview": "تحتاج إلى مراجعة"
     },
     "qcChecks": {
       "pass": "مطابق",
@@ -1188,7 +1190,6 @@
       "switchedTo": "تم التبديل إلى {provider}",
       "live": "مباشر",
       "noEvents": "لا توجد أحداث بعد.",
-      "qcFailed": "لم تجتز فحص الجودة",
       "spend": "الإنفاق وحدوده",
       "capUsage": "استخدام ميزانية {provider}",
       "batchSpend": "هذه الدفعة",

@@ -273,9 +273,12 @@ test("keeps batch inputs, fallback, spend and QC provenance across interruption 
         expect(variant.promptSnapshot).toContain(product.target);
         expect(variant.promptSnapshot).toContain(product.uncertainty);
         expect(variant.promptSnapshot).toContain(reference.composition);
-        expect(variant.promptSnapshot).toContain(
-          `Recolor the existing Paper (background) to ${fixture.palette}`,
-        );
+        if (variant.position % 2 === 1) {
+          expect(variant.promptSnapshot).toContain(`Recolor the existing Paper (background) to ${fixture.palette}`);
+        } else {
+          expect(variant.promptSnapshot).toContain("Keep all existing scene colors unchanged");
+          expect(variant.promptSnapshot).not.toContain("Recolor the existing Paper");
+        }
         for (const { attempt, qc } of variant.history) {
           const row = ledger.find(
             ({ attemptId, operation }) => attemptId === attempt.id && operation === queue,

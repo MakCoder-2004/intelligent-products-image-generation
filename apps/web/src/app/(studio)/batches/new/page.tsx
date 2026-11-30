@@ -19,7 +19,7 @@ export default async function NewBatchPage() {
   ]);
   const data = brandId
     ? await withDatabase(async (db) => {
-        // Smaller requests use a prefix of the same ranked, distinct reference plan.
+        // The form and start action allocate from the same per-product shortlists.
         const planning = await getBatchPlanning(db, brandId, 6);
         if (!planning) return;
         const categories = await listProductCategories(db);
@@ -74,6 +74,7 @@ export default async function NewBatchPage() {
         analysis: "status" in product.attributes ? "analyzed" : "manual",
         references: plan.variants.map(({ reference, reasons }) => ({
           id: reference.id,
+          shotType: reference.recipe.shotType,
           name: planning.library.get(reference.id)?.fileName,
           thumbnail: thumbnails.get(reference.id),
           reasons,

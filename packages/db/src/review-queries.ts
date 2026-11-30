@@ -223,13 +223,18 @@ export async function getReviewQueue(db: Database, brandId: string, filters: Rev
   };
 }
 
-async function alternateReference(tx: BatchTransaction, brandId: string, variant: Variant) {
+async function alternateReference(
+  tx: BatchTransaction, brandId: string, variant: Variant, variantsPerProduct: number,
+) {
   const alternate = (await reviewPlanning(tx, brandId))?.(variant);
   if (!alternate) return;
   const { plan, brand, product } = alternate;
   const reference = await getReference(tx, plan.reference.id);
   if (!reference || reference.brandId !== brandId || reference.archivedAt) return;
-  const promptSnapshot = composePrompt({ variant: plan, product, brand, provider: "openai" });
+  const promptSnapshot = composePrompt({
+    variant: plan, product, brand, provider: "openai",
+    batchColorPosition: variantsPerProduct > 1 ? variant.position : undefined,
+  });
   return {
     id: reference.id,
     imageKey: reference.image.key,
@@ -248,7 +253,7 @@ export function saveReviewDecision(
   return db.transaction(async (tx) => {
     // Match the worker's lock order for decisions, queue updates and batch counters.
     const [batch] = await tx
-      .select({ id: batches.id, status: batches.status })
+      .select({ id: batches.id, status: batches.status, variantsPerProduct: batches.variantsPerProduct })
       .from(batches)
       .innerJoin(variants, eq(variants.batchId, batches.id))
       .where(and(eq(batches.brandId, brandId), eq(variants.id, input.variantId)))
@@ -281,7 +286,7 @@ export function saveReviewDecision(
         return "regenerationUnavailable" as const;
       }
       const reference = input.option === "different_reference"
-        ? await alternateReference(tx, brandId, variant)
+        ? await alternateReference(tx, brandId, variant, batch.variantsPerProduct)
         : undefined;
       if (input.option === "different_reference" && !reference) return "noDifferentReference" as const;
       const provider = input.option === "different_provider"

@@ -1,5 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { composePrompt, composeQcPrompt, planVariants, providerIdSchema, type GenerationPromptProfile } from "@ipig/core";
+import {
+  composePrompt,
+  composeQcPrompt,
+  distributeBatchReferences,
+  planVariants,
+  providerIdSchema,
+  renderVariantReasons,
+  type GenerationPromptProfile,
+} from "@ipig/core";
 import { and, asc, count, eq, getTableColumns, inArray, isNotNull, sql } from "drizzle-orm";
 import { fromDrizzle } from "pg-boss";
 import { z } from "zod";
@@ -63,24 +71,43 @@ export async function getBatchPlanning(
   const library = new Map(referenceRows.map((reference) => [reference.id, reference]));
   const rules = await listReferenceShotRules(db);
   const identity = toBrandIdentity(brand);
+  const shortlists = candidates.map((product) => ({
+    product,
+    plan: planVariants({
+      product: product.observation,
+      references,
+      brand: identity,
+      categoryRule: rules.find(({ category }) => category === product.confirmedCategory) ?? {
+        category: product.confirmedCategory,
+        shots: [],
+      },
+      variantCount: selectedIds ? 6 : count,
+    }),
+  }));
+  const allocated = selectedIds && distributeBatchReferences(
+    shortlists.map(({ plan }) => plan.variants.map(({ reference, reasons }) => ({
+      id: reference.id,
+      shotType: reference.recipe.shotType,
+      reference,
+      reasons,
+    }))),
+    count,
+  );
   return {
     identity,
     referenceCount: references.length,
     untaggedReferenceCount: references.filter(({ categories }) => !categories.length).length,
     library,
-    plans: candidates.map((product) => ({
-      product,
-      plan: planVariants({
-        product: product.observation,
-        references,
-        brand: identity,
-        categoryRule: rules.find(({ category }) => category === product.confirmedCategory) ?? {
-          category: product.confirmedCategory,
-          shots: [],
-        },
-        variantCount: count,
-      }),
-    })),
+    plans: allocated ? shortlists.map(({ product, plan }, index) => {
+      const variants = allocated[index].map(({ reference, reasons }) => ({
+        reference, reasons, whyPicked: renderVariantReasons(reasons),
+      }));
+      const warning = plan.warning?.code === "target_confirmation_required" ? plan.warning
+        : variants.length < count
+          ? { code: "insufficient_matches" as const, requested: count, available: variants.length }
+          : undefined;
+      return { product, plan: { variants, warning } };
+    }) : shortlists,
   };
 }
 
@@ -155,7 +182,10 @@ export async function startPlannedBatch(
         const id = randomUUID();
         // The adapter adds its own transport instructions, including Codex imagegen.
         const promptSnapshot = composePrompt(
-          { product: product.observation, variant, brand: planning.identity, provider: "openai" },
+          {
+            product: product.observation, variant, brand: planning.identity, provider: "openai",
+            batchColorPosition: settings.variantsPerProduct > 1 ? index + 1 : undefined,
+          },
           options.promptProfile,
         );
         return {

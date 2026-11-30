@@ -82,6 +82,48 @@ export function renderVariantReasons(reasons: readonly VariantReason[]): string 
     .join(" ");
 }
 
+export function distributeBatchReferences<ReferenceChoice extends {
+  id: string;
+  shotType: string;
+  reasons: VariantReason[];
+}>(shortlists: readonly (readonly ReferenceChoice[])[], count: number) {
+  const usage = new Map<string, number>();
+  const products = shortlists.map((shortlist) => ({
+    remaining: [...shortlist],
+    selected: [] as ReferenceChoice[],
+    shots: new Set<string>(),
+  }));
+  // Give products with fewer options priority in each round.
+  const allocationOrder = [...products].sort((a, b) => a.remaining.length - b.remaining.length);
+  for (let position = 0; position < count; position++) {
+    for (const { remaining, selected, shots } of allocationOrder) {
+      if (!remaining.length) continue;
+      let best = 0;
+      for (let index = 1; index < remaining.length; index++) {
+        const candidate = remaining[index];
+        const current = remaining[best];
+        const candidateUsage = usage.get(candidate.id) ?? 0;
+        const currentUsage = usage.get(current.id) ?? 0;
+        if (
+          candidateUsage < currentUsage ||
+          (candidateUsage === currentUsage && shots.has(normalize(current.shotType)) &&
+            !shots.has(normalize(candidate.shotType)))
+        ) best = index;
+      }
+      const [choice] = remaining.splice(best, 1);
+      const shot = normalize(choice.shotType);
+      const reasons = choice.reasons.filter(({ code }) => code !== "shot_diversity");
+      if (shots.size && !shots.has(shot)) {
+        reasons.push({ code: "shot_diversity", values: { shotType: choice.shotType } });
+      }
+      selected.push({ ...choice, reasons });
+      shots.add(shot);
+      usage.set(choice.id, (usage.get(choice.id) ?? 0) + 1);
+    }
+  }
+  return products.map(({ selected }) => selected);
+}
+
 export function planVariants(input: PlannerInput): VariantPlan {
   const {
     product,

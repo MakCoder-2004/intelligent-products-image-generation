@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planVariants, renderVariantReasons } from "../index.ts";
+import { distributeBatchReferences, planVariants, renderVariantReasons } from "../index.ts";
 import type { PlannerInput, Reference, StyleRecipe, VariantReason } from "../index.ts";
 import { handChainPlacementSceneTag } from "./reference-recipe.ts";
 
@@ -43,6 +43,36 @@ const input: PlannerInput = {
     reference("plinth", "plinth", { props: ["ceramic stand"] }),
   ],
 };
+
+describe("distributeBatchReferences", () => {
+  const choice = (id: string, shotType = "macro", reasons: VariantReason[] = []) =>
+    ({ id, shotType, reasons });
+
+  it("shares the top-ranked pool without reusing a reference when another product can take it", () => {
+    const shared = choice("shared");
+    const available = choice("available", "worn", [
+      { code: "shot_diversity", values: { shotType: "worn" } },
+    ]);
+    const products = [[shared, available], [shared], []];
+
+    expect(distributeBatchReferences(products, 1)).toEqual([[{ ...available, reasons: [] }], [shared], []]);
+    expect(distributeBatchReferences(products, 2)).toEqual([
+      [{ ...available, reasons: [] }, {
+        ...shared, reasons: [{ code: "shot_diversity", values: { shotType: "macro" } }],
+      }],
+      [shared],
+      [],
+    ]);
+  });
+
+  it("spreads common references in rounds while keeping a different reference per variant", () => {
+    const shortlist = [choice("first"), choice("second", "worn"), choice("third"), choice("fourth", "worn")];
+    const allocation = distributeBatchReferences([shortlist, shortlist], 2);
+    expect(allocation.map((references) => references.map(({ id }) => id))).toEqual([
+      ["first", "fourth"], ["second", "third"],
+    ]);
+  });
+});
 
 describe("planVariants", () => {
   it("down-ranks high-rejection references within the compatible set", () => {

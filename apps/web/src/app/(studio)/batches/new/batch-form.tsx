@@ -3,6 +3,7 @@
 import { variantCostByProvider, type ProviderId, type ReferenceFeedback, type VariantReason } from "@ipig/core";
 import { ArrowLeft, TriangleAlert } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { startTransition, useActionState, useState, useTransition, type ReactNode } from "react";
 import { switchBrand } from "../../../../brand/switch-action";
@@ -68,7 +69,9 @@ export function BatchForm({
   const t = useTranslations("Batches");
   const brandMessages = useTranslations("BrandSelector");
   const format = useFormatter();
+  const router = useRouter();
   const [state, submit, pending] = useActionState(action, {});
+  const [refreshingMatches, startMatchRefresh] = useTransition();
   const [switchingBrand, startBrandSwitch] = useTransition();
   const [brandError, setBrandError] = useState(false);
   const [name, setName] = useState("");
@@ -289,17 +292,26 @@ export function BatchForm({
             {!visible.length && <p className={styles.hint}>{t("noProducts")}</p>}
           </fieldset>
           {fieldError("productIds")}
-          {planned < requested && untaggedReferenceCount > 0 && (
-            <p className={styles.hint}>
-              <Link
-                href="/references?category=untagged"
-                target="_blank"
-                rel="noreferrer"
-                prefetch={false}
+          {planned < requested && (
+            <div className={styles.filters}>
+              <button
+                type="button"
+                disabled={refreshingMatches || switchingBrand || pending}
+                onClick={() => startMatchRefresh(() => router.refresh())}
               >
-                {t("reviewUntagged", { count: untaggedReferenceCount })}
-              </Link>
-            </p>
+                {t(refreshingMatches ? "refreshingMatches" : "refreshMatches")}
+              </button>
+              {untaggedReferenceCount > 0 && (
+                <Link
+                  href="/references?category=untagged"
+                  target="_blank"
+                  rel="noreferrer"
+                  prefetch={false}
+                >
+                  {t("reviewUntagged", { count: untaggedReferenceCount })}
+                </Link>
+              )}
+            </div>
           )}
           {picked.map((product) => {
             const references = product.references.slice(0, count);
@@ -513,7 +525,7 @@ export function BatchForm({
         <button
           className={styles.primary}
           type="submit"
-          disabled={pending || switchingBrand || !available}
+          disabled={pending || switchingBrand || refreshingMatches || !available}
         >
           {t(pending ? "starting" : "start")}
         </button>

@@ -2,11 +2,12 @@ import { parse } from "postcss";
 import sharp from "sharp";
 import { readBrandAsset } from "./asset-files";
 import { publicWebsiteUrl, readPublicWebsite } from "./public-website";
+import { visualWebsiteMood } from "./website-guide";
 import { websiteLogoSchema, type WebsiteDraft } from "./website-import-types";
 import { cleanText, readWebsiteMarkup } from "./website-markup";
 import { readWebsiteStyles } from "./website-styles";
 
-const moodSignals: Record<WebsiteDraft["mood"][number], RegExp> = {
+const moodSignals = {
   minimal: /\b(minimal(?:ist)?|understated|pared.back|clean lines)\b|بساطة|بسيط|بسيطة/iu,
   refined: /\b(elegant|refined|luxury|luxurious|sophisticated)\b|أنيق|أناقة|فاخر|فخامة/iu,
   modern: /\b(modern|contemporary)\b|عصري|عصرية|معاصر/iu,
@@ -108,9 +109,10 @@ export async function inspectWebsite(
     markup.themeColor,
   );
   const evidence = `${markup.name} ${markup.heading} ${markup.description}`;
-  const mood = (Object.keys(moodSignals) as WebsiteDraft["mood"]).filter((word) =>
-    moodSignals[word].test(evidence),
-  );
+  const describedMood = (Object.keys(moodSignals) as (keyof typeof moodSignals)[])
+    .filter((word) => moodSignals[word].test(evidence))
+    .slice(0, 3);
+  const mood = describedMood.length ? describedMood : visualWebsiteMood(palette);
   if (!markup.name && !markup.description && !logo && !Object.keys(palette).length && !fonts.length)
     return;
   return {
@@ -120,6 +122,7 @@ export async function inspectWebsite(
     palette,
     fonts,
     mood,
+    declared: markup.declared,
     logo,
   };
 }

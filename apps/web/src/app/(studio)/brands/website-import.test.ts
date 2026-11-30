@@ -95,4 +95,31 @@ describe("website import boundary", () => {
     expect(dominant).toMatchObject({ g: expect.any(Number) });
     expect(dominant.g).toBeGreaterThan(dominant.r);
   });
+
+  it("reads stated brand guidance and derives a mood from the palette alone", async () => {
+    const home = new URL("https://shop.studio-design.com/");
+    const withGuidelines = `
+      <title>Aster Studio</title>
+      <meta name="brand:mood" content="Art Deco, Understated">
+      <section id="brand-guidelines">
+        <h3>Do</h3><ul><li>Use matte cream plinths.</li></ul>
+        <h3>Don’t</h3><ul><li>Use mirror props.</li></ul>
+      </section>
+      <section id="returns"><h3>Do</h3><ul><li>Keep the receipt.</li></ul></section>`;
+    const scan = (html: string) =>
+      inspectWebsite(home, async (url) => ({
+        url,
+        bytes: Buffer.from(html),
+        mime: "text/html",
+      }));
+    expect((await scan(withGuidelines))?.declared).toEqual({
+      mood: ["Art Deco", "Understated"],
+      doRules: ["Use matte cream plinths."],
+      dontRules: ["Use mirror props."],
+    });
+    const visualOnly = `<title>Aster Studio</title><style>
+      :root { --brand-primary: #171717; --brand-secondary: #777; --background: #111; }
+      </style>`;
+    expect((await scan(visualOnly))?.mood).toEqual(["monochrome", "dramatic"]);
+  });
 });

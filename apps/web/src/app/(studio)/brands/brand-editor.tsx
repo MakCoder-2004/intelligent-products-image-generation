@@ -14,6 +14,7 @@ import styles from "../../../brand/studio-settings.module.css";
 import shell from "../shell.module.css";
 import { archiveBrandAction, saveBrand } from "./actions";
 import { WebsiteImportPanel } from "./website-import-panel";
+import { buildWebsiteGuide } from "./website-guide";
 import type { WebsiteDraft } from "./website-import-types";
 import websiteStyles from "./website-import.module.css";
 
@@ -65,6 +66,7 @@ export function BrandEditor({
   assets?: ReactNode;
 }) {
   const t = useTranslations("BrandKit");
+  const website = useTranslations("BrandKit.website");
   const [state, action, pending] = useActionState(saveBrand.bind(null, id), "idle");
   const [name, setName] = useState(profile?.name ?? "");
   const [palette, setPalette] = useState(profile?.palette ?? {});
@@ -75,21 +77,16 @@ export function BrandEditor({
 
   function applyWebsiteDraft(draft: WebsiteDraft) {
     if (!name.trim()) setName(draft.name);
-    setPalette((current) => ({ ...draft.palette, ...Object.fromEntries(Object.entries(current).filter(([, color]) => color.trim())) }));
+    const mergedPalette = {
+      ...draft.palette,
+      ...Object.fromEntries(Object.entries(palette).filter(([, color]) => color.trim())),
+    };
+    setPalette(mergedPalette);
     setWebsiteLogo(draft.logo);
-    const moods = draft.mood.map((word) => t(`website.moods.${word}`));
-    setMood((current) => addSuggestedLines(current, moods));
-    const paletteDetected = Object.keys(draft.palette).length > 0;
-    setDoRules((current) => addSuggestedLines(current, [
-      ...(paletteDetected ? [t("website.rules.palette")] : []),
-      ...(moods.length ? [t("website.rules.mood")] : []),
-      ...(draft.fonts.length ? [t("website.rules.type", { fonts: draft.fonts.join(", ") })].map((rule) => rule.slice(0, 250)) : []),
-      ...(draft.logo ? [t("website.rules.logo")] : []),
-    ]));
-    setDontRules((current) => addSuggestedLines(current, [
-      ...(paletteDetected ? [t("website.rules.preserve")] : []),
-      ...(draft.logo || draft.fonts.length ? [t("website.rules.render")] : []),
-    ]));
+    const guide = buildWebsiteGuide({ ...draft, palette: mergedPalette }, website);
+    setMood((current) => addSuggestedLines(current, guide.mood));
+    setDoRules((current) => addSuggestedLines(current, guide.doRules));
+    setDontRules((current) => addSuggestedLines(current, guide.dontRules));
   }
 
   const previewColor = (slot: PaletteSlot) => {

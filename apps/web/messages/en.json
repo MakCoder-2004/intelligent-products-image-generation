@@ -484,15 +484,15 @@
       "title": "Import from your website",
       "url": "Website address",
       "placeholder": "your-store.com",
-      "hint": "Use a public storefront page to find its logo, colors, typefaces, and style cues.",
+      "hint": "Use a public storefront page to detect its logo, colors, typefaces, and visual direction.",
       "import": "Scan website",
       "importing": "Scanning website…",
       "invalid": "Enter a valid public website address.",
       "unavailable": "Could not read this website. Try the public storefront address or fill in the kit manually.",
       "empty": "This page didn’t expose brand details. Try the storefront homepage.",
-      "review": "Review the draft, then edit the kit before creating your brand.",
+      "review": "Apply the draft to fill the mood and rules. You can edit every suggestion before saving.",
       "apply": "Apply to brand kit",
-      "applied": "Draft applied. You can edit the fields before creating the brand.",
+      "applied": "Draft applied. Review and edit the mood and rules before creating the brand.",
       "logo": "{name} logo",
       "stagedLogo": "Website logo selected for this brand",
       "removeLogo": "Remove imported logo",
@@ -505,15 +505,86 @@
         "natural": "Natural",
         "bold": "Bold",
         "playful": "Playful",
-        "classic": "Classic"
+        "classic": "Classic",
+        "monochrome": "Monochrome",
+        "airy": "Light and airy",
+        "dramatic": "Dark and dramatic",
+        "warm": "Warm",
+        "cool": "Cool",
+        "vivid": "Vivid",
+        "muted": "Muted"
       },
       "rules": {
-        "palette": "Use the brand palette for backgrounds, surfaces, and props.",
-        "mood": "Use the brand mood to guide lighting, composition, and prop choices.",
-        "type": "Use these typefaces for canvas typography where available: {fonts}.",
-        "logo": "Place the brand logo on a separate canvas layer.",
-        "preserve": "Keep the original jewelry colors and materials when applying the brand palette.",
-        "render": "Keep text and logos out of the generated image. Add them in the canvas."
+        "background": "Use the site’s neutral {color} for backgrounds or broad surfaces.",
+        "accent": "Use the site’s accent {color} in a small prop or detail.",
+        "primary": "Use the site’s primary {color} on one supporting surface.",
+        "accentLimit": "Avoid using the accent {color} across the whole scene.",
+        "type": "Use {fonts} for canvas typography when available.",
+        "logo": "Keep the extracted logo on its own canvas layer."
+      },
+      "moodHeading": "Suggested mood",
+      "guide": "Suggested style rules",
+      "styleRules": {
+        "minimal": {
+          "do": "Use one focal piece, a quiet background, and generous negative space.",
+          "dont": "Avoid clusters of props and busy backgrounds."
+        },
+        "refined": {
+          "do": "Use controlled highlights, clean silhouettes, and one understated styling detail.",
+          "dont": "Avoid glare, harsh reflections, and ornate prop clusters."
+        },
+        "modern": {
+          "do": "Use clean lines, crisp crops, and simple geometric surfaces.",
+          "dont": "Avoid decorative borders, retro filters, and clutter."
+        },
+        "handcrafted": {
+          "do": "Use close detail and soft directional light to show the maker’s finish.",
+          "dont": "Avoid smoothing away texture or hiding construction details."
+        },
+        "natural": {
+          "do": "Use soft daylight and plain materials such as linen, stone, or matte paper.",
+          "dont": "Avoid glossy synthetic props and heavy color casts."
+        },
+        "bold": {
+          "do": "Create strong separation between the jewelry and its surroundings with a clear focal point.",
+          "dont": "Avoid letting a prop compete with the jewelry for attention."
+        },
+        "playful": {
+          "do": "Use one unexpected crop or small accent to add energy while keeping the jewelry clear.",
+          "dont": "Avoid combining multiple competing patterns or accents."
+        },
+        "classic": {
+          "do": "Use balanced compositions, neutral surfaces, and gentle, even light.",
+          "dont": "Avoid trendy filters and distracting asymmetry."
+        },
+        "monochrome": {
+          "do": "Use tonal layering and gentle contrast to separate the jewelry from its backdrop.",
+          "dont": "Avoid adding a competing hue to the scene."
+        },
+        "airy": {
+          "do": "Use a light, uncluttered setting with diffuse light and soft shadows.",
+          "dont": "Avoid heavy shadows that overpower the bright palette."
+        },
+        "dramatic": {
+          "do": "Use dark, controlled backgrounds with directional light that defines the jewelry.",
+          "dont": "Avoid losing the outline or details in deep shadows."
+        },
+        "warm": {
+          "do": "Use the warmer brand tones in surfaces and props, and keep the metal color faithful.",
+          "dont": "Avoid a warm color cast on the jewelry."
+        },
+        "cool": {
+          "do": "Use cool-toned supporting surfaces with neutral light on the jewelry.",
+          "dont": "Avoid blue or green color casts on the product."
+        },
+        "vivid": {
+          "do": "Use one saturated surface or prop to make the palette feel deliberate.",
+          "dont": "Avoid using multiple saturated props with equal visual weight."
+        },
+        "muted": {
+          "do": "Use restrained colors and matte supporting surfaces with gentle contrast.",
+          "dont": "Avoid neon accents and abrupt color transitions."
+        }
       }
     },
     "title": "Brands",

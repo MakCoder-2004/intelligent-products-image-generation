@@ -1,5 +1,6 @@
 import { parse, serializeOuter, type DefaultTreeAdapterTypes } from "parse5";
 import { z } from "zod";
+import type { DeclaredWebsiteGuide } from "./website-import-types";
 
 type Node = DefaultTreeAdapterTypes.Node;
 type Element = DefaultTreeAdapterTypes.Element;
@@ -65,6 +66,47 @@ function descendants(node: Node, maxNodes: number) {
   return cleanText(chunks.join(" "), 450);
 }
 
+const declaredKeys = {
+  "brand:mood": "mood",
+  "brand:do": "doRules",
+  "brand:dont": "dontRules",
+  "brand:don’t": "dontRules",
+} as const;
+
+function addGuidance(guide: DeclaredWebsiteGuide, key: keyof DeclaredWebsiteGuide, text: string) {
+  const limit = key === "mood" ? 48 : 240;
+  const pieces = (key === "mood" ? text.split(/[,،;\n]/) : [text]).map((part) =>
+    cleanText(part, limit),
+  );
+  for (const piece of pieces) {
+    if (piece && guide[key].length < 6 && !guide[key].includes(piece)) guide[key].push(piece);
+  }
+}
+
+function readGuidanceBlock(root: Node, guide: DeclaredWebsiteGuide) {
+  const stack = [root];
+  let key: keyof DeclaredWebsiteGuide | undefined;
+  for (let count = 0; stack.length && count < 300; count++) {
+    const node = stack.pop()!;
+    if ("tagName" in node && /^h[1-6]$/.test(node.tagName)) {
+      const label = descendants(node, 40).toLowerCase().replace(/[’]/g, "'").replace(/:$/, "");
+      key = /^(?:do|do's|recommended|استخدم|افعل)$/.test(label)
+        ? "doRules"
+        : /^(?:don't|don'ts|avoid|تجنّب|تجنب)$/.test(label)
+          ? "dontRules"
+          : /^(?:mood|brand mood|الطابع)$/.test(label)
+            ? "mood"
+            : undefined;
+    } else if (key && "tagName" in node && ["li", "p"].includes(node.tagName)) {
+      addGuidance(guide, key, descendants(node, 60));
+      continue;
+    }
+    if ("childNodes" in node) {
+      for (let i = node.childNodes.length - 1; i >= 0; i--) stack.push(node.childNodes[i]);
+    }
+  }
+}
+
 type Logo = { kind: "url" | "svg"; value: string; rank: number };
 
 export function readWebsiteMarkup(html: string) {
@@ -72,6 +114,8 @@ export function readWebsiteMarkup(html: string) {
   const styles: string[] = [];
   const styleLinks: string[] = [];
   const logos: Logo[] = [];
+  const declared: DeclaredWebsiteGuide = { mood: [], doRules: [], dontRules: [] };
+  let guidanceBlocks = 0;
   const stack: { node: Node; brand: boolean; header: boolean }[] = [
     { node: parse(html), brand: false, header: false },
   ];
@@ -98,6 +142,15 @@ export function readWebsiteMarkup(html: string) {
         marker,
       );
     const isHeader = header || tag === "header" || attr("role") === "banner";
+    if (
+      guidanceBlocks < 3 &&
+      /(?:^|[\s_-])(?:brand|visual|photography)[_-](?:style[_-])?guidelines?(?:$|[\s_-])/i.test(
+        marker,
+      )
+    ) {
+      guidanceBlocks++;
+      readGuidanceBlock(node, declared);
+    }
     if ("childNodes" in node && tag !== "svg") {
       for (let i = node.childNodes.length - 1; i >= 0; i--) {
         stack.push({ node: node.childNodes[i], brand: isBrand, header: isHeader });
@@ -114,6 +167,9 @@ export function readWebsiteMarkup(html: string) {
         const key = (attr("property") ?? attr("name") ?? attr("itemprop"))?.toLowerCase();
         const content = attr("content");
         if (key && content && !metadata.has(key)) metadata.set(key, content);
+        if (key && content && Object.hasOwn(declaredKeys, key)) {
+          addGuidance(declared, declaredKeys[key as keyof typeof declaredKeys], content);
+        }
         break;
       }
       case "script": {
@@ -179,6 +235,7 @@ export function readWebsiteMarkup(html: string) {
     (metadata.get("og:title") ?? title).split(/\s[|·–—-]\s/)[0];
   return {
     name: cleanText(name, 100),
+    declared,
     description: cleanText(
       organizationDescription ||
         metadata.get("og:description") ||

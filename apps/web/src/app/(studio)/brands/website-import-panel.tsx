@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useActionState, useState, type CSSProperties } from "react";
 import { paletteSlots } from "../../../brand/profile";
 import studio from "../../../brand/studio-settings.module.css";
+import { buildWebsiteGuide } from "./website-guide";
 import { importBrandWebsite } from "./website-import-action";
 import type { WebsiteDraft, WebsiteImportState } from "./website-import-types";
 import styles from "./website-import.module.css";
@@ -18,6 +19,7 @@ export function WebsiteImportPanel({ onApply }: { onApply: (draft: WebsiteDraft)
   const [url, setUrl] = useState("");
   const [applied, setApplied] = useState<WebsiteDraft>();
   const draft = state.status === "ready" && !pending ? state.draft : undefined;
+  const guide = draft && buildWebsiteGuide(draft, t);
   const error =
     !pending && state.status !== "idle" && state.status !== "ready" ? state.status : undefined;
 
@@ -115,12 +117,38 @@ export function WebsiteImportPanel({ onApply }: { onApply: (draft: WebsiteDraft)
                 {t("typefaces")} <bdi>{draft.fonts.join(" · ")}</bdi>
               </p>
             )}
-            {draft.mood.length > 0 && (
+            {guide && guide.mood.length > 0 && (
               <p className={studio.hint}>
-                {kit("mood")} {draft.mood.map((word) => t(`moods.${word}`)).join(" · ")}
+                {t("moodHeading")} <bdi>{guide.mood.join(" · ")}</bdi>
               </p>
             )}
           </div>
+          {guide && (guide.doRules.length > 0 || guide.dontRules.length > 0) && (
+            <details className={styles.guide}>
+              <summary>{t("guide")}</summary>
+              <div className={styles.guideBody}>
+                {(
+                  [
+                    ["doRules", guide.doRules],
+                    ["dontRules", guide.dontRules],
+                  ] as const
+                )
+                  .filter(([, rules]) => rules.length > 0)
+                  .map(([label, rules]) => (
+                    <div key={label}>
+                      <strong>{kit(label)}</strong>
+                      <ul>
+                        {rules.map((rule) => (
+                          <li key={rule} dir="auto">
+                            {rule}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+              </div>
+            </details>
+          )}
           <div className={styles.footer}>
             {applied === draft ? (
               <p role="status" className={studio.feedback}>

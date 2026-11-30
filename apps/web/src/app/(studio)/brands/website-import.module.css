@@ -87,3 +87,29 @@
     justify-self: start;
   }
 }
+
+.guide {
+  border-block-start: thin solid var(--color-divider);
+  padding-block-start: var(--space-8);
+}
+.guide summary {
+  min-block-size: var(--size-control-sm);
+  padding-block: var(--space-6);
+  font-weight: var(--type-section-weight);
+  cursor: pointer;
+}
+.guideBody {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8) var(--space-16);
+  color: var(--color-ink-2);
+}
+.guideBody ul {
+  padding-inline-start: var(--space-16);
+  margin-block: var(--space-6);
+}
+@media (width <= 40rem) {
+  .guideBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

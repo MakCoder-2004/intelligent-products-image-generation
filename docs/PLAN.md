@@ -21,7 +21,7 @@ Turn plain product photos of jewelry (1,000+ products, usually one phone photo e
 | Queue | **pg-boss** (Postgres-backed), so there is no extra Redis service. |
 | Deployment | **Local first, hostable later.** No auth until hosting. |
 | UI language | **Bilingual Arabic / English with full RTL.** |
-| Brands | **Multiple brands**: palette, mood & style rules, logo & fonts. |
+| Brands | **Multiple brands**: palette, mood & style rules, logo & fonts. New brands can start with a reviewable draft from public website markup and styles. The draft uses publicly stated brand guidance when available and suggests editable mood and rules from the site’s copy and visual palette otherwise. The typeface names inform canvas typography rules. A detected logo is saved when the brand is created. |
 | Product input | Bulk upload, usually one photo per product, mostly white background. **No clean-up step in MVP.** |
 | Categories | **AI suggests, user confirms.** Eight presets with editable shot rules. Users can approve new suggestions or create categories manually. |
 | References | Uploaded images only, with **no fixed reference-count limit** on the library. Each gets an AI-extracted, editable **style recipe**. Library size is independent of variants per batch. |

@@ -13,12 +13,22 @@ import { hexColor, paletteSlots, splitLines, type PaletteSlot } from "../../../b
 import styles from "../../../brand/studio-settings.module.css";
 import shell from "../shell.module.css";
 import { archiveBrandAction, saveBrand } from "./actions";
+import { WebsiteImportPanel } from "./website-import-panel";
+import { buildWebsiteGuide } from "./website-guide";
+import type { WebsiteDraft } from "./website-import-types";
+import websiteStyles from "./website-import.module.css";
 
 const previewRecipes = [
   { backdrop: "neutral", floor: "secondary", plinth: undefined },
   { backdrop: "secondary", floor: "neutral", plinth: "primary" },
   { backdrop: "primary", floor: "secondary", plinth: "accent" },
 ] as const;
+
+function addSuggestedLines(current: string, suggestions: string[]) {
+  const existing = splitLines(current);
+  const additions = [...new Set(suggestions)].filter((line) => !existing.includes(line));
+  return [...existing, ...additions.slice(0, Math.max(0, 30 - existing.length))].join("\n");
+}
 
 function ArchiveButton({ id }: { id: string }) {
   const t = useTranslations("BrandKit");
@@ -56,12 +66,28 @@ export function BrandEditor({
   assets?: ReactNode;
 }) {
   const t = useTranslations("BrandKit");
+  const website = useTranslations("BrandKit.website");
   const [state, action, pending] = useActionState(saveBrand.bind(null, id), "idle");
   const [name, setName] = useState(profile?.name ?? "");
   const [palette, setPalette] = useState(profile?.palette ?? {});
   const [mood, setMood] = useState(profile?.moodWords?.join("\n") ?? "");
   const [doRules, setDoRules] = useState(profile?.doRules?.join("\n") ?? "");
   const [dontRules, setDontRules] = useState(profile?.dontRules?.join("\n") ?? "");
+  const [websiteLogo, setWebsiteLogo] = useState<string>();
+
+  function applyWebsiteDraft(draft: WebsiteDraft) {
+    if (!name.trim()) setName(draft.name);
+    const mergedPalette = {
+      ...draft.palette,
+      ...Object.fromEntries(Object.entries(palette).filter(([, color]) => color.trim())),
+    };
+    setPalette(mergedPalette);
+    setWebsiteLogo(draft.logo);
+    const guide = buildWebsiteGuide({ ...draft, palette: mergedPalette }, website);
+    setMood((current) => addSuggestedLines(current, guide.mood));
+    setDoRules((current) => addSuggestedLines(current, guide.doRules));
+    setDontRules((current) => addSuggestedLines(current, guide.dontRules));
+  }
 
   const previewColor = (slot: PaletteSlot) => {
     const value = palette[slot]?.trim();
@@ -73,6 +99,7 @@ export function BrandEditor({
     <>
       <main className={`${shell.main} ${styles.main}`} id="main-content" tabIndex={-1}>
         {header}
+        {id === null && <WebsiteImportPanel onApply={applyWebsiteDraft} />}
         <form
           id="brand-profile"
           action={action}
@@ -81,6 +108,7 @@ export function BrandEditor({
             if (pending) event.preventDefault();
           }}
         >
+          {websiteLogo && <input type="hidden" name="websiteLogo" value={websiteLogo} />}
           {pending && (
             <p role="status" className={styles.status}>
               {t("saving")}
@@ -145,7 +173,12 @@ export function BrandEditor({
           {assets ?? (
             <section className={styles.card}>
               <h2 className={styles.sectionTitle}>{t("assets")}</h2>
-              <p className={styles.empty}>{t("saveBeforeAssets")}</p>
+              {websiteLogo ? (
+                <div className={websiteStyles.summary}>
+                  <img className={websiteStyles.logo} src={`data:image/png;base64,${websiteLogo}`} alt={t("website.stagedLogo")} />
+                  <button className={styles.button} type="button" onClick={() => setWebsiteLogo(undefined)}>{t("website.removeLogo")}</button>
+                </div>
+              ) : <p className={styles.empty}>{t("saveBeforeAssets")}</p>}
             </section>
           )}
           <section className={styles.card} aria-labelledby="brand-mood">

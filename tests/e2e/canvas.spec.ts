@@ -445,7 +445,7 @@ test("applies a brand template from Review, exports the edit, and undoes bulk ap
     await expect(page.getByText(enTemplates.undone)).toBeVisible();
     expect(zipId).toBeTruthy();
     await page.goto(`/export?export=${zipId}`);
-    await expect(page.getByRole("alert")).toHaveText(english.Export.errors.stale);
+    await expect(page.locator("main").getByRole("alert")).toHaveText(english.Export.errors.stale);
 
     const versionAfterUndo = await client.query("select current_version from canvas_designs where id = $1", [designId]);
     expect(versionAfterUndo.rows).toEqual(versionBeforeBulk.rows);

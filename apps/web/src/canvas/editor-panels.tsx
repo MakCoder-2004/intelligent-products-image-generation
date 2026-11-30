@@ -170,6 +170,7 @@ export function CanvasInspector({
                 item={item}
                 kit={kit}
                 width={width}
+                height={height}
                 onText={(text) => onText(item.id, text)}
                 update={(patch: Partial<TextLayer>) =>
                   onUpdate(item.id, (layer) =>

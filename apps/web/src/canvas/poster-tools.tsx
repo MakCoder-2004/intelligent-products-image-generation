@@ -5,6 +5,7 @@ import type { CanvasSize } from "@ipig/canvas/schema";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { CanvasKit } from "./asset-types";
+import type { PosterPhoto } from "./poster-photo";
 import styles from "./editor.module.css";
 import { ornamentPieces, ornaments, posterLayouts, posterSections, type Ornament, type PosterLayout, type PosterPiece } from "./poster-layouts";
 import { presetFont } from "./presets";
@@ -35,18 +36,18 @@ function Pieces({
         x={align} y={fontSize * 0.92} fontSize={fontSize} fill={piece.color}
         direction={direction} textAnchor={piece.align === "center" ? "middle" : "start"}
         fontFamily={font ? canvasFontStack(font) : undefined}
-        fontWeight={piece.role === "heading" ? 700 : 400}
       >{piece.text}</text>
     </svg>;
   });
 }
 
 export function PosterGallery({
-  size, kit, photo, copy, palette, onApply,
+  size, kit, photo, sample, copy, palette, onApply,
 }: {
   size: CanvasSize;
   kit: CanvasKit;
   photo: string;
+  sample?: PosterPhoto;
   copy: Parameters<typeof posterSections>[3];
   palette: Parameters<typeof posterSections>[2];
   onApply: (layout: PosterLayout) => void;
@@ -60,7 +61,7 @@ export function PosterGallery({
           <button key={layout} type="button" className={styles.posterCard} onClick={() => onApply(layout)}>
             <svg className={styles.posterThumbnail} viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true">
               <image href={photo} width={size.width} height={size.height} preserveAspectRatio="xMidYMid slice" />
-              <Pieces pieces={posterSections(layout, size, palette, copy).flatMap(({ pieces }) => pieces)}
+              <Pieces pieces={posterSections(layout, size, palette, copy, sample).flatMap(({ pieces }) => pieces)}
                 size={size} direction={copy.direction} kit={kit} />
             </svg>
             <span className={styles.posterDescription}>

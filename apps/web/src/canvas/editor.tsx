@@ -55,6 +55,7 @@ import {
 import { insertImage, insertShape, insertText, type Preset } from "./presets";
 import { importPosterPieces, insertOrnament, posterPalette, posterSections, type PosterLayout } from "./poster-layouts";
 import { OrnamentGallery, PosterGallery } from "./poster-tools";
+import { usePosterPhoto } from "./poster-photo";
 import { canvasFontUrl, useFonts } from "./use-fonts";
 import { useLibrary } from "./use-library";
 import type { LayerTransform } from "./canvas-surface";
@@ -234,6 +235,8 @@ export function CanvasEditor({
     label: productName && kit.name ? kit.name : studio("sampleLabel"),
     direction,
   } as const;
+  const posterPhotoSource = canvasAssetUrl(id, document.baseImage.key, { width: 220, height: 300 });
+  const posterPhoto = usePosterPhoto(tool === "layouts" && ready ? posterPhotoSource : undefined, document);
 
   function clearMask() {
     const canvas = mask.current;
@@ -427,12 +430,13 @@ export function CanvasEditor({
   function applyPoster(layout: PosterLayout) {
     if (!palette) return;
     let headingId: string | undefined;
-    const layers = posterSections(layout, document.size, palette, posterCopy).flatMap(({ role, pieces }) => {
-      const imported = importPosterPieces(pieces, kit, direction);
-      if (role === "posterTitle") headingId = imported.findLast((layer) => layer.type === "text")?.id;
-      const group = createGroup(new Set(imported.map(({ id }) => id)), imported, studio(role));
-      return group ?? imported;
-    });
+    const layers = posterSections(layout, document.size, palette, posterCopy, posterPhoto?.sample)
+      .flatMap(({ role, pieces }) => {
+        const imported = importPosterPieces(pieces, kit, direction);
+        if (role === "posterTitle") headingId = imported.findLast((layer) => layer.type === "text")?.id;
+        const group = createGroup(new Set(imported.map(({ id }) => id)), imported, studio(role));
+        return group ?? imported;
+      });
     if (applyLayers(() => layers)) {
       setInlineId(undefined);
       setSelection(headingId ? new Set([headingId]) : emptySelection);
@@ -897,7 +901,8 @@ export function CanvasEditor({
             kit={kit}
             copy={posterCopy}
             palette={palette}
-            photo={canvasAssetUrl(id, document.baseImage.key, { width: 220, height: 300 })}
+            photo={posterPhotoSource}
+            sample={posterPhoto?.sample}
             onApply={(layout) => {
               if (!document.layers.length) applyPoster(layout);
               else {

@@ -11,6 +11,7 @@ import {
   type ImageAdjustments,
 } from "./schema.ts";
 import { makeText } from "./text.ts";
+export { fitTextToBox } from "./text.ts";
 
 export type SceneImage = { source: CanvasImageSource; width: number; height: number };
 export type SceneImages = ReadonlyMap<string, SceneImage>;

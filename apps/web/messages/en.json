@@ -235,10 +235,11 @@
       "sampleLabel": "New collection",
       "posterLabel": "Collection label",
       "posterTitle": "Title block",
+      "posterMount": "Paper margins",
       "layouts": {
-        "signature": { "name": "Signature", "detail": "A light caption with a fine accent rule." },
-        "lookbook": { "name": "Lookbook", "detail": "A bold, offset title card for campaign images." },
-        "launch": { "name": "Collection launch", "detail": "A collection label, corner marks, and centered title." }
+        "signature": { "name": "Signature", "detail": "A small brand signature in quiet space." },
+        "lookbook": { "name": "Lookbook", "detail": "An editorial headline placed in an open corner of the photo." },
+        "launch": { "name": "Collection launch", "detail": "A framed photograph with a paper margin and a fine rule." }
       },
       "ornamentsTitle": "Vector ornaments",
       "ornaments": {
@@ -254,6 +255,7 @@
       "preview": "Preview",
       "exitPreview": "Exit preview",
       "fit": "Fit canvas",
+      "fitText": "Fit text to box",
       "expandGroup": "Expand layer group",
       "collapseGroup": "Collapse layer group",
       "alignToCanvas": "Align to canvas",

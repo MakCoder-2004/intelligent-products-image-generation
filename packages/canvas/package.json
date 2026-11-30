@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./schema": "./src/schema.ts",
+    "./base-image": "./src/base-image.ts",
     "./render": "./src/render.ts",
     "./node": "./src/node.ts",
     "./image": "./src/image.ts",

@@ -150,9 +150,9 @@ return { glyph, label, on, pick: () => this.setState({ tool: k }), style: 'width
 });
 const titles = { layouts: 'Poster layouts', templates: 'Brand templates', text: 'Text', elements: 'Elements', adjust: 'Adjust image', effects: 'Light effects', ai: 'AI edit', resize: 'Resize' };
 const posters = [
-  ['Signature', 'A light caption with a fine accent rule.', '#FAF6F0', '8%'],
-  ['Lookbook', 'A bold, offset title card for campaign images.', '#3A1F2B', '26%'],
-  ['Collection launch', 'A collection label, corner marks, and centered title.', '#C2306F', '8%']
+  ['Signature', 'A small brand signature in quiet space.', '#FAF6F0', '45%'],
+  ['Lookbook', 'An editorial headline placed in an open corner of the photo.', '#3A1F2B', '36%'],
+  ['Collection launch', 'A framed photograph with a paper margin and a fine rule.', '#C2306F', '8%']
 ].map(([name, detail, color, inset]) => ({ name, detail,
   thumbnail: 'position:relative;display:block;width:64px;height:64px;border-radius:7px;background:#F2EEE8',
   caption: 'position:absolute;inset-block-end:8%;inset-inline-start:8%;inset-inline-end:'+inset+';height:22%;background:'+color

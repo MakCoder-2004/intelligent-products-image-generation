@@ -1,6 +1,7 @@
 import { safeArea } from "@ipig/canvas/formats";
 import { canvasLayerSchema, type CanvasLayer, type CanvasSize } from "@ipig/canvas/schema";
 import { emptyKit, type CanvasKit } from "./asset-types";
+import type { PosterPhoto } from "./poster-photo";
 import { presetFont } from "./presets";
 
 export const posterLayouts = ["signature", "lookbook", "launch"] as const;
@@ -8,7 +9,7 @@ export type PosterLayout = (typeof posterLayouts)[number];
 export const ornaments = ["diamond", "spark", "corners", "rule"] as const;
 export type Ornament = (typeof ornaments)[number];
 
-type Palette = { paper: string; ink: string; accent: string; soft: string; onAccent: string };
+type Palette = { paper: string; ink: string; accent: string };
 type Rect = { x: number; y: number; width: number; height: number };
 type PosterText = Rect & {
   type: "text";
@@ -20,7 +21,7 @@ type PosterText = Rect & {
 };
 type PosterShape = Rect & { type: "shape"; color: string; rotation?: number; radius?: number };
 export type PosterPiece = PosterText | PosterShape;
-type PosterSection = { role: "posterTitle" | "posterLabel" | "ornaments.corners"; pieces: PosterPiece[] };
+type PosterSection = { role: "posterTitle" | "posterLabel" | "posterMount"; pieces: PosterPiece[] };
 
 function luminance(hex: string) {
   const channels = [1, 3, 5].map((index) => {
@@ -47,7 +48,7 @@ export function posterPalette(kit: CanvasKit, colors: { ink: string; surface: st
   const ink = readable(paper, brandColors[0] ?? colors.ink);
   const accent = [brandAccent, primary, secondary].find((color) => color && contrast(paper, color) >= 1.8)
     ?? colors.accent;
-  return { paper, ink, accent, soft: secondary ?? paper, onAccent: readable(accent, paper) };
+  return { paper, ink, accent };
 }
 
 const block = (x: number, y: number, width: number, height: number, color: string): PosterShape =>
@@ -58,64 +59,73 @@ export function posterSections(
   size: CanvasSize,
   palette: Palette,
   copy: { heading: string; label: string; direction: "ltr" | "rtl" },
+  photo?: PosterPhoto,
 ): PosterSection[] {
   const safe = safeArea(size);
   const edge = safe.x / size.width;
   const top = safe.y / size.height;
   const bottom = (safe.y + safe.height) / size.height;
   const aspect = size.width / size.height;
-  const unit = Math.min(aspect, 1);
-  const headingSize = Math.min(0.066, 0.076 / aspect);
-  const rule = 0.004 * unit;
-  const { ink, paper, accent, soft, onAccent } = palette;
+  const rule = Math.min(aspect, 1) * 0.0016;
+  const { ink, paper, accent } = palette;
 
   function text(
-    role: PosterText["role"], x: number, y: number, width: number, color: string,
+    role: PosterText["role"], x: number, y: number, width: number, color: string, font: number,
     align: PosterText["align"] = "start",
   ): PosterText {
-    const fontSize = role === "heading" ? headingSize : headingSize * 0.41;
-    return { type: "text", role, text: copy[role], x, y, width, height: fontSize * aspect * 2.3, color, fontSize, align };
+    const title = copy[role];
+    const length = Math.max(...title.split("\n").map((line) => [...line].length), 1);
+    const fontSize = Math.min(font, (1.8 * width) / (0.63 * length));
+    return { type: "text", role, text: title, x, y, width, height: fontSize * aspect * 2.4, color, fontSize, align };
   }
 
   const rtl = copy.direction === "rtl";
-  const start = (x: number, width: number) => rtl ? 1 - x - width : x;
   const textWidth = 1 - 2 * edge;
-  const titleHeight = headingSize * aspect;
-  const captionY = bottom - titleHeight * 2.65;
-  if (layout === "signature") {
-    const height = titleHeight * 3.6;
+  if (layout !== "launch") {
+    const editorial = layout === "lookbook";
+    const width = Math.min(editorial ? 0.46 : 0.34, textWidth / 2);
+    const font = Math.min(editorial ? 0.084 : 0.036, (editorial ? 0.073 : 0.035) / aspect);
+    const labelFont = Math.min(0.022, 0.022 / aspect);
+    const lead = labelFont * aspect + (editorial ? 0.017 : 0.01) * Math.min(aspect, 1);
+    const height = font * aspect * 2.4 + lead;
+    const xs = rtl ? [1 - edge - width, edge] : [edge, 1 - edge - width];
+    const ys = editorial ? [top + 0.034, bottom - height] : [bottom - height, top];
+    const spots = ys.flatMap((y, row) => xs.map((x, column) => {
+      const sample = photo?.({ x, y, width, height });
+      return { x, y, sample, score: (sample?.activity ?? 0) + row * 0.035 + column * 0.006 };
+    }));
+    const { x, y, sample } = spots.sort((a, b) => a.score - b.score)[0];
+    const color = sample && sample.brightness < 0.53 ? paper : ink;
+    const lineWidth = 0.044;
+    const lineColor = sample && (sample.brightness < 0.4 || sample.brightness > 0.82) ? color : accent;
     return [{ role: "posterTitle", pieces: [
-      block(edge, captionY - titleHeight * 0.95, textWidth, height, paper),
-      block(start(edge + 0.035, 0.1), captionY - titleHeight * 0.32, 0.1, rule, accent),
-      text("label", edge + 0.035, captionY, textWidth - 0.07, ink),
-      text("heading", edge + 0.035, captionY + titleHeight * 0.58, textWidth - 0.07, ink),
+      text("label", x, y, width, color, labelFont),
+      text("heading", x, y + lead, width, color, font),
+      ...(editorial ? [
+        block(rtl ? x + width - lineWidth : x, y - labelFont * aspect * 0.85, lineWidth, rule, lineColor),
+      ] : []),
     ] }];
   }
-  if (layout === "lookbook") {
-    const deck = 0.68;
-    const inset = 0.045;
-    const x = start(edge, deck);
-    return [{ role: "posterTitle", pieces: [
-      block(x, captionY - titleHeight * 0.7, deck, titleHeight * 3.35, ink),
-      block(start(edge, 0.007), captionY - titleHeight * 0.7, 0.007, titleHeight * 3.35, accent),
-      text("label", x + inset, captionY, deck - inset * 2, paper),
-      text("heading", x + inset, captionY + titleHeight * 0.58, deck - inset * 2, paper),
-    ] }];
-  }
-  const badgeWidth = Math.min(0.56, textWidth);
-  const headingInset = [...copy.heading].length > 20 || copy.heading.includes("\n") ? 0.27 : 0.72;
-  const frame = cornerPieces({ x: edge, y: top, width: textWidth, height: bottom - top }, size, paper);
+
+  // The paper margins turn the image into an editorial plate while keeping the full central subject.
+  const margin = edge * 0.55;
+  const photoTop = top + 0.065;
+  const photoBottom = bottom - 0.105;
+  const heading = Math.min(0.058, 0.058 / aspect);
+  const label = Math.min(0.025, 0.025 / aspect);
   return [
-    { role: "ornaments.corners", pieces: frame },
+    { role: "posterMount", pieces: [
+      block(0, 0, 1, photoTop, paper),
+      block(0, photoTop, margin, photoBottom - photoTop, paper),
+      block(1 - margin, photoTop, margin, photoBottom - photoTop, paper),
+      block(0, photoBottom, 1, 1 - photoBottom, paper),
+    ] },
     { role: "posterLabel", pieces: [
-      block((1 - badgeWidth) / 2, top, badgeWidth, titleHeight * 1.15, accent),
-      text("label", (1 - badgeWidth) / 2 + 0.025, top + titleHeight * 0.29, badgeWidth - 0.05, onAccent, "center"),
+      text("label", margin, photoTop - label * aspect * 1.72, 1 - margin * 2, ink, label, "center"),
     ] },
     { role: "posterTitle", pieces: [
-      block(edge, captionY, textWidth, titleHeight * 2.65, soft),
-      // A paper field keeps the type readable even when the brand's secondary color is dark.
-      block(edge + 0.012, captionY + titleHeight * 0.16, textWidth - 0.024, titleHeight * 2.33, paper),
-      text("heading", edge + 0.04, captionY + titleHeight * headingInset, textWidth - 0.08, ink, "center"),
+      block(margin, photoBottom + 0.018, 1 - margin * 2, rule, accent),
+      text("heading", margin, photoBottom + 0.034, 1 - margin * 2, ink, heading),
     ] },
   ];
 }
@@ -182,7 +192,7 @@ export function importPosterPieces(
       fontSize: piece.fontSize,
       align: piece.align,
       lineHeight: 1.05,
-      weight: piece.role === "heading" ? "bold" : "normal",
+      weight: "normal",
     });
   });
 }

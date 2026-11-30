@@ -92,17 +92,20 @@ export function TextProperties({
   item,
   kit,
   width,
+  height,
   onText,
   update,
 }: {
   item: TextLayer;
   kit: CanvasKit;
   width: number;
+  height: number;
   onText: (text: string) => void;
   update: (patch: Partial<TextLayer>) => void;
 }) {
   const t = useTranslations("Canvas");
   const c = useTranslations("Canvas.content");
+  const studio = useTranslations("Canvas.studio");
   const options = [
     ...kit.fonts.map(({ key, family }) => ({ value: key, family, key })),
     ...bundledFonts.map(({ family }) => ({ value: family, family, key: undefined })),
@@ -130,6 +133,16 @@ export function TextProperties({
           onChange={(event) => onText(event.currentTarget.value)}
         />
       </label>
+      {!item.curve.angle && !item.letterSpacing && (
+        <button type="button" className={styles.button} disabled={!item.text.trim()}
+          onClick={async () => {
+            const { fitTextToBox } = await import("@ipig/canvas/render");
+            const fontSize = fitTextToBox(item, { width, height });
+            if (fontSize !== item.fontSize) update({ fontSize });
+          }}>
+          {studio("fitText")}
+        </button>
+      )}
       <label className={styles.field}>
         {c("font")}
         <select

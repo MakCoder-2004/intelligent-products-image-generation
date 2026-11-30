@@ -49,7 +49,7 @@ Do not add text, logos or extra jewelry.
 Fidelity safeguards:
 - References are matched to products by confirmed category, category shot rules and product compatibility first. For the requested variants, select distinct matching references with the most variety among suitable choices (e.g. shot types). Warn when suitable matches are limited; do not fill the requested count with incompatible or repeated references.
 - An automated QC step compares the output against the product photo.
-- One automatic regeneration on failure.
+- One automatic regeneration for a visible QC mismatch. The retry keeps the original staging and adds guidance for the checks that failed. Uncertain details go to human review.
 - Mandatory human review before export.
 
 ### General input-adaptation contract

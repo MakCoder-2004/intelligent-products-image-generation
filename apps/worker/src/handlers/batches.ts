@@ -1,6 +1,8 @@
 import {
   afterVariantQc,
+  composeQcRetryPrompt,
   decide,
+  hasQcMismatch,
   providerErrorSchema,
   qcResultSchema,
   variantCostByProvider,
@@ -673,6 +675,7 @@ async function qcVariant(
     if (
       current.batch.status !== "canceled" &&
       !evaluation?.retry &&
+      hasQcMismatch(qc) &&
       afterVariantQc(qc.passed, attempt.kind === "regeneration") === "regenerate"
     ) {
       const nextJobId = regenerationJobId(variant.id);
@@ -681,6 +684,7 @@ async function qcVariant(
         .set({
           generationJobId: nextJobId,
           status: "queued",
+          promptSnapshot: composeQcRetryPrompt(current.variant.promptSnapshot, qc),
           generationInput: { ...current.input, qcJobId: undefined },
         })
         .where(eq(variants.id, variant.id));

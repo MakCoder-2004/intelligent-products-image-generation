@@ -212,6 +212,11 @@ test("keeps batch inputs, fallback, spend and QC provenance across interruption 
       secondId,
       settings(second, { primaryProvider: "codex", fallbackProvider: null }),
     );
+    const secondBase = new Map(
+      (await getBatchDetails(db, second.brandId, secondId))!.variants.map(
+        ({ id, promptSnapshot }) => [id, promptSnapshot],
+      ),
+    );
     const handle = handler("qc_fail_rate:1");
     for (let generationIndex = 0; generationIndex < 2; generationIndex++) {
       const jobs = await boss.fetch<BatchJobPayload>(queue, { batchSize: 10 });
@@ -232,6 +237,9 @@ test("keeps batch inputs, fallback, spend and QC provenance across interruption 
     expect(flagged.batch.status).toBe("completed");
     for (const variant of flagged.variants) {
       expect(variant.status).toBe("review");
+      expect(variant.promptSnapshot.startsWith(secondBase.get(variant.id)!)).toBe(true);
+      expect(variant.promptSnapshot).toContain("number of link rows");
+      expect(variant.promptSnapshot).not.toContain("A hidden part of the setting cannot be compared");
       expect(variant.history.map(({ attempt, qc }) => [attempt.kind, qc?.status])).toEqual([
         ["initial", "failed"],
         ["regeneration", "failed"],
@@ -280,7 +288,8 @@ test("keeps batch inputs, fallback, spend and QC provenance across interruption 
           const calls = generation.filter(({ key }) => key === row.idempotencyKey);
           expect(calls).toHaveLength(1);
           const [call] = calls;
-          expect(call.prompt).toBe(variant.promptSnapshot);
+          const basePrompt = secondBase.get(variant.id) ?? variant.promptSnapshot;
+          expect(call.prompt).toBe(attempt.kind === "regeneration" ? variant.promptSnapshot : basePrompt);
           expect(Buffer.from(call.bytes[0])).toEqual(product.bytes);
           expect(Buffer.from(call.bytes[1])).toEqual(reference.bytes);
           if (attempt.status === "succeeded") {
@@ -295,7 +304,7 @@ test("keeps batch inputs, fallback, spend and QC provenance across interruption 
             const invocations = checks.filter(({ key }) => key === qcSpend.idempotencyKey);
             expect(invocations).toHaveLength(1);
             const [check] = invocations;
-            expect(check.prompt).toContain(variant.promptSnapshot);
+            expect(check.prompt).toContain(basePrompt);
             expect(check.prompt).toContain(product.uncertainty);
             expect(Buffer.from(check.bytes[0])).toEqual(product.bytes);
             const storage = createStorage(fixture.brandId);

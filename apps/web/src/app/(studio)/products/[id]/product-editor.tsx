@@ -37,6 +37,7 @@ export function ProductEditor({
   category?: string;
 }) {
   const t = useTranslations("Products");
+  const flow = useTranslations("Workflow");
   const [notice, setNotice] = useState<{ text: string; error?: boolean }>();
   const [pending, startTransition] = useTransition();
   const [targetChoice, setTargetChoice] = useState("");
@@ -105,6 +106,7 @@ export function ProductEditor({
   return (
     <form className={styles.detailCard} onSubmit={save} aria-labelledby="product-details">
       <h2 id="product-details">{t("detailTitle")}</h2>
+      <p className={styles.hint}>{flow("product.detailsHelp")}</p>
       <label className={styles.field}>
         <span>{t("sku")}</span>
         <input
@@ -135,6 +137,7 @@ export function ProductEditor({
         <label className={styles.field}>
           <span>{t("chooseTarget")}</span>
           <select
+            id="product-target"
             className={styles.input}
             value={targetChoice}
             onChange={({ target }) => setTargetChoice(target.value)}

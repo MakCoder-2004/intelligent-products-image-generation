@@ -26,7 +26,11 @@ import {
   type Point,
 } from "@ipig/canvas/layout";
 import type { CanvasProvenance } from "@ipig/db/canvas-queries";
-import { ChevronLeft, CircleHelp, Hand, Minus, Plus, Redo2, Undo2 } from "lucide-react";
+import {
+  AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical,
+  AlignStartHorizontal, AlignStartVertical, ChevronLeft, CircleHelp, Eye, EyeOff, Focus,
+  Hand, Minus, Plus, Redo2, Scan, Trash2, Undo2,
+} from "lucide-react";
 import dynamic from "next/dynamic";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
@@ -35,7 +39,7 @@ import { ProviderBadge } from "../components/provider-badge";
 import { CanvasInspector, QualityReasons, ToolPanel, type Approval, type Tool } from "./editor-panels";
 import styles from "./editor.module.css";
 import { useDesign, type VersionInfo } from "./use-design";
-import type { CanvasKit } from "./asset-types";
+import { canvasAssetUrl, type CanvasKit } from "./asset-types";
 import { ElementInserts, TextInserts } from "./content-tools";
 import {
   cloneLayer,
@@ -49,6 +53,9 @@ import {
   updateLayers,
 } from "./layer-actions";
 import { insertImage, insertShape, insertText, type Preset } from "./presets";
+import { importPosterPieces, insertOrnament, posterPalette, posterSections, type PosterLayout } from "./poster-layouts";
+import { OrnamentGallery, PosterGallery } from "./poster-tools";
+import { usePosterPhoto } from "./poster-photo";
 import { canvasFontUrl, useFonts } from "./use-fonts";
 import { useLibrary } from "./use-library";
 import type { LayerTransform } from "./canvas-surface";
@@ -60,11 +67,21 @@ import type { TemplateCard } from "./template-data";
 
 const CanvasSurface = dynamic(
   () => import("./canvas-surface").then((module) => module.CanvasSurface),
-  { ssr: false },
+  { ssr: false, loading: CanvasLoading },
 );
+
+function CanvasLoading() {
+  const t = useTranslations("Canvas");
+  return <p role="status" className={styles.stageMessage}>{t("loadingImage")}</p>;
+}
 const editable = (layer: CanvasLayer) => !isHidden(layer) && !containsLock(layer);
 const layoutActions = ["left", "center", "right", "top", "middle", "bottom"] as const;
+const layoutIcons = [
+  AlignStartVertical, AlignCenterVertical, AlignEndVertical,
+  AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal,
+] as const;
 const axes = ["x", "y"] as const;
+const emptySelection = new Set<string>();
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const presetTarget = (size: CanvasSize) => {
   const id = canvasFormatId(size);
@@ -89,6 +106,7 @@ export function CanvasEditor({
   version,
   versions,
   sourceName,
+  productTitle,
   backHref,
   initialKit,
   provenance,
@@ -104,6 +122,7 @@ export function CanvasEditor({
   version: number;
   versions: VersionInfo[];
   sourceName?: string;
+  productTitle?: { nameAr: string | null; nameEn: string | null; sku: string };
   backHref: string;
   initialKit: CanvasKit;
   provenance?: CanvasProvenance;
@@ -116,6 +135,7 @@ export function CanvasEditor({
   const t = useTranslations("Canvas");
   const c = useTranslations("Canvas.content");
   const tools = useTranslations("Canvas.imageTools");
+  const studio = useTranslations("Canvas.studio");
   const shell = useTranslations("Shell");
   const locale = useLocale();
   const format = useFormatter();
@@ -144,6 +164,8 @@ export function CanvasEditor({
   const { kit, pending, error: libraryError } = library;
   const stage = useRef<HTMLElement>(null);
   const history = useRef<HTMLDialogElement>(null);
+  const layoutDialog = useRef<HTMLDialogElement>(null);
+  const [pendingLayout, setPendingLayout] = useState<PosterLayout>();
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   // The stage effect reads the theme and enables the editor controls after hydration.
   const [colors, setColors] = useState<{
@@ -156,12 +178,14 @@ export function CanvasEditor({
   const [padding, setPadding] = useState(0);
   const [tool, setTool] = useState<Tool>(() => initialEditStatus && initialEditStatus.status !== "completed"
     ? initialEditStatus.operation === "extend" ? "resize" : "ai"
-    : "adjust");
+    : "layouts");
   const [selection, setSelection] = useState<ReadonlySet<string>>(() => new Set());
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState<number | null>(null);
   const [panTool, setPanTool] = useState(false);
   const [space, setSpace] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [showGuides, setShowGuides] = useState(true);
   const [versionName, setVersionName] = useState("");
   const index = useMemo(() => indexLayers(document.layers), [document.layers]);
   const layout = useMemo(
@@ -194,14 +218,25 @@ export function CanvasEditor({
   useFonts(
     document,
     (key) => canvasFontUrl(id, key),
-    tool === "text" || single?.type === "text" ? kit.fonts : undefined,
+    tool === "text" || tool === "layouts" || single?.type === "text" ? kit.fonts : undefined,
   );
   const { width, height } = document.size;
   const fit = Math.max(
     0.01,
     Math.min((viewport.width - padding * 2) / width, (viewport.height - padding * 2) / height, 1),
   );
-  const scale = zoom ?? Math.min(fit, 0.4);
+  const scale = zoom ?? fit;
+  const direction = locale === "ar" ? "rtl" : "ltr";
+  const palette = colors && posterPalette(kit, colors);
+  const productName = (direction === "rtl" ? productTitle?.nameAr : productTitle?.nameEn)?.trim()
+    || productTitle?.sku;
+  const posterCopy = {
+    heading: productName || kit.name || studio("sampleHeading"),
+    label: productName && kit.name ? kit.name : studio("sampleLabel"),
+    direction,
+  } as const;
+  const posterPhotoSource = canvasAssetUrl(id, document.baseImage.key, { width: 220, height: 300 });
+  const posterPhoto = usePosterPhoto(tool === "layouts" && ready ? posterPhotoSource : undefined, document);
 
   function clearMask() {
     const canvas = mask.current;
@@ -227,6 +262,18 @@ export function CanvasEditor({
     setPan({ x: 0, y: 0 });
     setZoom(null);
     setInlineId(undefined);
+  }
+
+  function togglePreview() {
+    if (!preview) {
+      clearMask();
+      setCropMode(false);
+      setBrushing(false);
+      setPanTool(false);
+      setSpace(false);
+    }
+    resetViewport();
+    setPreview(!preview);
   }
 
   function selectFormat(value: string) {
@@ -286,10 +333,12 @@ export function CanvasEditor({
     const host = stage.current;
     if (!host) return;
     const style = getComputedStyle(host);
+    const color = (token: string) => style.getPropertyValue(token).trim()
+      .replace(/^#([\da-f])([\da-f])([\da-f])$/i, "#$1$1$2$2$3$3");
     setColors({
-      accent: style.getPropertyValue("--color-accent").trim(),
-      surface: style.getPropertyValue("--color-surface").trim(),
-      ink: style.getPropertyValue("--color-ink").trim(),
+      accent: color("--color-accent"),
+      surface: color("--color-surface"),
+      ink: color("--color-ink"),
       metrics: {
         minimum: Number.parseFloat(style.getPropertyValue("--space-4")),
         snap: Number.parseFloat(style.getPropertyValue("--space-6")),
@@ -331,7 +380,7 @@ export function CanvasEditor({
     setSelection(next);
   }
 
-  function applyLayers(change: (layers: CanvasLayer[]) => CanvasLayer[]) {
+  function applyLayers(change: (layers: CanvasLayer[]) => CanvasLayer[], historyKey?: string) {
     let accepted = false;
     edit((current) => {
       const layers = change(current.layers);
@@ -340,7 +389,7 @@ export function CanvasEditor({
       if (!canvasDocumentSchema.safeParse(candidate).success) return current;
       accepted = true;
       return candidate;
-    });
+    }, historyKey);
     return accepted;
   }
 
@@ -358,11 +407,11 @@ export function CanvasEditor({
     );
   }
 
-  function updateLayer(id: string, update: (layer: CanvasLayer) => CanvasLayer, access = false) {
+  function updateLayer(id: string, update: (layer: CanvasLayer) => CanvasLayer, access = false, historyKey?: string) {
     applyLayers((layers) =>
       updateLayers(layers, (layer) =>
         layer.id === id && (access || editable(layer)) ? update(layer) : layer,
-      ),
+      ), historyKey,
     );
   }
 
@@ -373,12 +422,31 @@ export function CanvasEditor({
 
   function addText(kind: Preset | "text") {
     if (!colors) return;
-    const direction = locale === "ar" ? "rtl" : "ltr";
-    void library.run(async () => {
-      const fresh = await library.refresh();
-      const text = kind === "text" ? t("defaultText") : c(`presetText.${kind}`);
-      addLayers([insertText(kind, text, direction, fresh, colors)]);
-    });
+    const text = kind === "text" ? t("defaultText") : c(`presetText.${kind}`);
+    const item = insertText(kind, text, direction, kit, colors);
+    addLayers([item]);
+  }
+
+  function applyPoster(layout: PosterLayout) {
+    if (!palette) return;
+    let headingId: string | undefined;
+    const layers = posterSections(layout, document.size, palette, posterCopy, posterPhoto?.sample)
+      .flatMap(({ role, pieces }) => {
+        const imported = importPosterPieces(pieces, kit, direction);
+        if (role === "posterTitle") headingId = imported.findLast((layer) => layer.type === "text")?.id;
+        const group = createGroup(new Set(imported.map(({ id }) => id)), imported, studio(role));
+        return group ?? imported;
+      });
+    if (applyLayers(() => layers)) {
+      setInlineId(undefined);
+      setSelection(headingId ? new Set([headingId]) : emptySelection);
+    }
+  }
+
+  function deleteSelected() {
+    if (applyLayers((layers) =>
+      updateLayers(layers, (layer) => (active.has(layer.id) && editable(layer) ? null : layer)),
+    )) setSelection(emptySelection);
   }
 
   function duplicate() {
@@ -444,7 +512,9 @@ export function CanvasEditor({
     });
     const bounds = entries.map(({ box }) => box);
     const deltas = alignment
-      ? alignBounds(bounds, axis, alignment)
+      ? bounds.length === 1
+        ? [positionOnArtboard(bounds[0], axis, alignment)]
+        : alignBounds(bounds, axis, alignment)
       : distributeBounds(bounds, axis);
     const moves = new Map(
       entries.map(({ key, parent }, index) => [
@@ -462,6 +532,11 @@ export function CanvasEditor({
         return delta && editable(layer) ? moveLayer(layer, delta) : layer;
       }),
     );
+  }
+
+  function positionOnArtboard(box: { x: number; y: number; width: number; height: number }, axis: Axis, alignment: Alignment) {
+    const space = axis === "x" ? width - box.width : height - box.height;
+    return (alignment === "start" ? 0 : alignment === "center" ? space / 2 : space) - box[axis];
   }
 
   function flip(axis: Axis) {
@@ -527,7 +602,7 @@ export function CanvasEditor({
   const shortcuts = useEffectEvent((event: KeyboardEvent) => {
     const target = event.target;
     if (
-      history.current?.open || templates.prompt ||
+      history.current?.open || layoutDialog.current?.open || templates.prompt ||
       (target instanceof HTMLElement &&
         target.closest("input, textarea, select, [contenteditable], [popover]:popover-open"))
     )
@@ -535,6 +610,10 @@ export function CanvasEditor({
     if (event.altKey) return;
     const command = event.ctrlKey || event.metaKey;
     const key = event.key.toLowerCase();
+    if (key === "escape" && preview) {
+      togglePreview();
+      return;
+    }
     if (
       !command &&
       key === " " &&
@@ -551,11 +630,10 @@ export function CanvasEditor({
     }
     if (key === "0") {
       event.preventDefault();
-      setZoom(fit);
-      setPan({ x: 0, y: 0 });
+      resetViewport();
       return;
     }
-    if (busy) return;
+    if (busy || preview) return;
     const commandKey = event.code.startsWith("Key") ? event.code.slice(3).toLowerCase() : key;
     if (command && ["z", "y", "a", "d"].includes(commandKey)) {
       event.preventDefault();
@@ -568,9 +646,7 @@ export function CanvasEditor({
     }
     if (!command && active.size && (key === "delete" || key === "backspace")) {
       event.preventDefault();
-      applyLayers((layers) =>
-        updateLayers(layers, (layer) => (active.has(layer.id) && editable(layer) ? null : layer)),
-      );
+      deleteSelected();
     }
     const arrows = {
       arrowleft: [-1, 0],
@@ -618,7 +694,7 @@ export function CanvasEditor({
           <ChevronLeft className={styles.directional} aria-hidden="true" />
         </a>
         <div className={styles.heading}>
-          <h1>{sourceName ? <bdi>{sourceName}</bdi> : t("title")}</h1>
+          <h1>{productName || sourceName ? <bdi>{productName || sourceName}</bdi> : t("title")}</h1>
           <span className={styles.muted} role="status">
             {t(`saveState.${design.state}`)} · {t("version", { number: design.version })}
           </span>
@@ -686,6 +762,10 @@ export function CanvasEditor({
               <Plus aria-hidden="true" />
             </button>
           </div>
+          <button type="button" className={styles.iconButton} aria-label={studio("fit")}
+            title={studio("fit")} disabled={!ready} onClick={resetViewport}>
+            <Scan aria-hidden="true" />
+          </button>
           <button
             type="button"
             className={styles.iconButton}
@@ -727,6 +807,23 @@ export function CanvasEditor({
         </div>
       </header>
       {templates.prompt && <TemplateDialog library={templates} document={document} />}
+      <dialog ref={layoutDialog} className={styles.dialog}
+        aria-labelledby="canvas-layout-confirmation" onClose={() => setPendingLayout(undefined)}>
+        <h2 id="canvas-layout-confirmation">{studio("replaceTitle")}</h2>
+        <p className={styles.muted}>{studio("replaceHelp")}</p>
+        <div className={styles.layerButtons}>
+          <button type="button" className={styles.button} autoFocus onClick={() => layoutDialog.current?.close()}>
+            {studio("cancel")}
+          </button>
+          <button type="button" className={styles.primary} disabled={!pendingLayout || busy}
+            onClick={() => {
+              if (pendingLayout) applyPoster(pendingLayout);
+              layoutDialog.current?.close();
+            }}>
+            {studio("replaceAction")}
+          </button>
+        </div>
+      </dialog>
 
       <div
         id="canvas-shortcuts"
@@ -776,7 +873,7 @@ export function CanvasEditor({
         </div>
       )}
 
-      <div className={styles.workspace}>
+      <div className={styles.workspace} data-preview={preview}>
         <ToolPanel
           tool={tool}
           onTool={chooseTool}
@@ -799,6 +896,21 @@ export function CanvasEditor({
             }))
           }
         >
+          {tool === "layouts" && palette && <PosterGallery
+            size={document.size}
+            kit={kit}
+            copy={posterCopy}
+            palette={palette}
+            photo={posterPhotoSource}
+            sample={posterPhoto?.sample}
+            onApply={(layout) => {
+              if (!document.layers.length) applyPoster(layout);
+              else {
+                setPendingLayout(layout);
+                layoutDialog.current?.showModal();
+              }
+            }}
+          />}
           {tool === "templates" && <TemplateLibrary library={templates} apply={templateApply} />}
           {tool === "adjust" && <CropControls base={document.baseImage} editing={cropMode}
             toggle={() => setCropMode(!cropMode)} update={updateBase} />}
@@ -821,7 +933,10 @@ export function CanvasEditor({
             <TextInserts kit={kit} onText={addText} onFont={(file) => void library.upload(file)} />
           )}
           {tool === "elements" && colors && (
-            <ElementInserts
+            <>
+              {palette && <OrnamentGallery onInsert={(kind) =>
+                addLayers([insertOrnament(kind, studio(`ornaments.${kind}`), document.size, palette.accent)])} />}
+              <ElementInserts
               kit={kit}
               onShape={(shape) => addLayers([insertShape(shape, kit, colors.ink, width / height)])}
               onLogo={() =>
@@ -843,7 +958,8 @@ export function CanvasEditor({
                   file,
                 )
               }
-            />
+              />
+            </>
           )}
           {pending && (
             <p role="status" className={styles.muted}>
@@ -863,11 +979,11 @@ export function CanvasEditor({
           data-panning={panTool || space}
           tabIndex={0}
         >
-          {colors && viewport.width > 0 && viewport.height > 0 && (
+          {colors && viewport.width > 0 && viewport.height > 0 ? (
             <CanvasSurface
               designId={id}
               document={document}
-              selected={active}
+              selected={preview ? emptySelection : active}
               onSelect={select}
               onMove={move}
               onTransform={finishTransform}
@@ -891,14 +1007,27 @@ export function CanvasEditor({
               surface={colors.surface}
               ink={colors.ink}
               metrics={colors.metrics}
-              disabled={busy}
-              cropMode={tool === "adjust" && cropMode}
-              onReposition={(tool === "adjust" && cropMode) || (tool === "resize" && document.baseImage.resizeMode === "crop")
+              disabled={busy || preview}
+              showGuides={showGuides && !preview}
+              cropMode={!preview && tool === "adjust" && cropMode}
+              onReposition={!preview && ((tool === "adjust" && cropMode) || (tool === "resize" && document.baseImage.resizeMode === "crop"))
                 ? ({ x, y }) => updateBase({ offsetX: x, offsetY: y }) : undefined}
-              brush={tool === "ai" && brushing ? { canvas: mask, onPaint: () => setHasMask(true) } : undefined}
+              brush={!preview && tool === "ai" && brushing ? { canvas: mask, onPaint: () => setHasMask(true) } : undefined}
             />
-          )}
-          {!cropMode && !(tool === "ai" && brushing) && <span className={styles.safeArea}>{tools("safeArea")}</span>}
+          ) : <CanvasLoading />}
+          <div className={styles.stageBar}>
+            {!preview && <button type="button" className={styles.iconButton}
+              aria-label={tools("safeArea")} title={tools("safeArea")}
+              aria-pressed={showGuides} onClick={() => setShowGuides(!showGuides)}>
+              <Focus aria-hidden="true" />
+            </button>}
+            <button type="button" className={styles.button} aria-pressed={preview}
+              disabled={!ready || brushing}
+              onClick={togglePreview}>
+              {preview ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+              {studio(preview ? "exitPreview" : "preview")}
+            </button>
+          </div>
         </section>
         <CanvasInspector
           layers={document.layers}
@@ -907,13 +1036,33 @@ export function CanvasEditor({
           item={single}
           kit={kit}
           width={width}
+          height={height}
+          nested={Boolean(parentId)}
           onReorder={reorder}
           onAccess={(id, patch) => updateLayer(id, (layer) => ({ ...layer, ...patch }), true)}
           onUpdate={updateLayer}
+          onText={(id, text) => updateLayer(id, (layer) =>
+            layer.type === "text" ? { ...layer, text } : layer, false, `text:${id}`)}
           layerControls={
             active.size > 0 && (
               <fieldset disabled={busy} className={styles.controls}>
+                <div className={styles.alignmentTools} role="group"
+                  aria-label={active.size === 1 ? studio("alignToCanvas") : c("layout")}>
+                  {layoutActions.map((name, index) => {
+                    const Icon = layoutIcons[index];
+                    const alignment = (["start", "center", "end"] as const)[index % 3];
+                    return <button key={name} type="button" className={styles.iconButton}
+                      aria-label={c(`layoutActions.${name}`)} title={c(`layoutActions.${name}`)}
+                      onClick={() => arrange(index < 3 ? "x" : "y", alignment)}>
+                      <Icon aria-hidden="true" />
+                    </button>;
+                  })}
+                </div>
                 <div className={styles.layerButtons}>
+                  <button type="button" className={styles.iconButton}
+                    aria-label={t("keys.delete.label")} title={t("keys.delete.label")} onClick={deleteSelected}>
+                    <Trash2 aria-hidden="true" />
+                  </button>
                   <button
                     type="button"
                     className={styles.button}
@@ -947,25 +1096,10 @@ export function CanvasEditor({
                     </button>
                   ))}
                 </div>
-                {active.size > 1 && (
+                {active.size > 2 && (
                   <details className={styles.details}>
                     <summary>{c("layout")}</summary>
                     <div className={styles.fieldGrid}>
-                      {layoutActions.map((name, index) => {
-                        const alignment: Alignment = (["start", "center", "end"] as const)[
-                          index % 3
-                        ];
-                        return (
-                          <button
-                            type="button"
-                            key={name}
-                            className={styles.button}
-                            onClick={() => arrange(index < 3 ? "x" : "y", alignment)}
-                          >
-                            {c(`layoutActions.${name}`)}
-                          </button>
-                        );
-                      })}
                       {axes.map((axis) => (
                         <button
                           type="button"

@@ -1,4 +1,191 @@
 {
+  "Workflow": {
+    "clearFilters": "Clear filters",
+    "references": {
+      "clearHelp": "Clear the category and shot filters to see the full reference library."
+    },
+    "export": {
+      "detail": "To prepare your first ZIP, select approved images in Review and choose Export selected."
+    },
+    "brand": {
+      "title": "Set up a brand first",
+      "action": "Create brand"
+    },
+    "overview": {
+      "brand": {
+        "title": "Set up your brand",
+        "detail": "Add a brand to keep its products, references, and generated images together.",
+        "action": "Create brand"
+      },
+      "upload": {
+        "title": "Upload your first product photos",
+        "detail": "Upload a clear photo for each item. The studio will suggest a category for you to review.",
+        "action": "Open Products"
+      },
+      "categories": {
+        "title": "Confirm your product categories",
+        "detail": "Confirm at least one category before starting a batch. The category helps the studio find compatible references.",
+        "action": "Review categories"
+      },
+      "references": {
+        "title": "Add a style reference",
+        "detail": "Upload an image that shows how you want your products photographed. Review its categories so the studio can match it.",
+        "action": "Open References"
+      },
+      "providers": {
+        "title": "Set up a generation provider",
+        "detail": "Check provider availability in Settings before preparing a batch.",
+        "action": "Open Settings"
+      },
+      "batch": {
+        "title": "Create a batch",
+        "detail": "Choose confirmed products and review the reference matches before starting.",
+        "action": "New batch"
+      },
+      "paused": {
+        "title": "A batch is paused",
+        "detail": "Open the batch to see how to resume it.",
+        "action": "Open paused batch"
+      },
+      "running": {
+        "title": "A batch is generating images",
+        "detail": "Open its progress page for status. You can review images as they become available.",
+        "action": "View progress"
+      },
+      "review": {
+        "title": "Images are ready for your review",
+        "detail": "Compare each result with the original product photo. Approve the images you want to export.",
+        "action": "Open Review"
+      },
+      "approved": {
+        "title": "Approved images are ready to export",
+        "detail": "Open the approved images, select the ones you want, and download them as a ZIP.",
+        "action": "View approved images"
+      }
+    },
+    "products": {
+      "upload": {
+        "title": "Start with one photo per product",
+        "detail": "Choose or drop photos above. The studio suggests a category for each uploaded product."
+      },
+      "categories": {
+        "title": "{count, plural, one {# product needs your attention} other {# products need your attention}}",
+        "detail": "Confirm the suggested category or choose another. Open a product if the studio needs help identifying the item.",
+        "action": "Review categories"
+      },
+      "analyzing": {
+        "title": "Looking at your product photos",
+        "detail": "Category suggestions appear here automatically. You can prepare a batch with products you’ve already confirmed."
+      },
+      "confirmed": {
+        "title": "Products are ready for batch setup",
+        "detail": "Start a batch to choose which products to generate images for."
+      },
+      "openUpload": "Open uploaded product"
+    },
+    "product": {
+      "categoryHelp": "Check the suggestion, choose another category, or review a proposal. Confirm the category to use this product in a batch.",
+      "categoryChange": "Choose a different category and confirm it to update future batch matches.",
+      "categoryField": "Product category",
+      "createCategory": "Create category",
+      "detailsHelp": "You can edit any details that need correcting. Names and price are optional.",
+      "category": {
+        "title": "Confirm this product’s category",
+        "detail": "The category determines which reference images can be used in a batch."
+      },
+      "target": {
+        "title": "Choose the item to generate",
+        "detail": "This photo shows more than one possible item. Choose or describe the intended jewelry in Product details, then save before confirming its category.",
+        "action": "Choose the item"
+      },
+      "queued": {
+        "title": "Analyzing this photo",
+        "detail": "The category suggestion will appear here automatically when the analysis finishes."
+      },
+      "failed": {
+        "title": "The photo couldn’t be analyzed",
+        "detail": "Retry the analysis. If it fails again, try a clearer photo of the item in Products."
+      },
+      "ready": {
+        "title": "This product is ready for a batch",
+        "detail": "Open batch setup with this product already selected."
+      }
+    },
+    "batch": {
+      "action": "Create batch",
+      "refresh": "Refresh setup",
+      "providers": {
+        "title": "Generation provider unavailable",
+        "detail": "Check which provider is enabled and supported for batch generation in this studio.",
+        "action": "Open Settings"
+      },
+      "confirm": {
+        "title": "Confirm a product category first",
+        "detail": "Only products with a confirmed category and a resolved photo can be added to a batch.",
+        "action": "Review product categories"
+      },
+      "select": {
+        "title": "Select your products",
+        "detail": "Tick the products you want to generate images for. You’ll see their reference matches here.",
+        "action": "Go to product selection"
+      },
+      "name": {
+        "title": "Give this batch a name",
+        "detail": "Use a name you’ll recognize when checking progress and reviewing images.",
+        "action": "Go to batch name"
+      },
+      "references": {
+        "title": "These products need compatible references",
+        "detail": "Check that your references have finished analysis and match the selected product categories, then refresh the matches here.",
+        "action": "Open References"
+      },
+      "budget": {
+        "title": "Estimated budget is too low",
+        "detail": "Check the provider’s remaining budget or reduce the number of variants.",
+        "action": "Open Spend"
+      }
+    },
+    "review": {
+      "brand": {
+        "title": "Set up a brand before reviewing",
+        "detail": "Generated images appear here after a brand’s batch runs.",
+        "action": "Create brand"
+      },
+      "waiting": {
+        "title": "Waiting for generated images",
+        "detail": "This queue updates automatically as images become available.",
+        "action": "View batch progress"
+      },
+      "filtered": {
+        "title": "No images match these filters",
+        "detail": "Clear the filters to see images from the rest of the brand.",
+        "action": "Clear filters"
+      },
+      "new": {
+        "title": "No generated images to review yet",
+        "detail": "Open Batches to start generation or check the progress of an existing batch.",
+        "action": "Go to Batches"
+      },
+      "done": {
+        "title": "You’re caught up on approvals",
+        "detail": "Select approved images to download them as a ZIP.",
+        "action": "View approved images"
+      },
+      "other": {
+        "title": "Nothing in this review tab",
+        "detail": "View all images to see results with other decisions.",
+        "action": "View all images"
+      },
+      "check": {
+        "title": "Compare each result with its product photo",
+        "detail": "Check the shape, stones, and metal color. Select an image to compare it with the original and the reference, then approve, reject, or regenerate it."
+      },
+      "export": {
+        "title": "Choose images to export",
+        "detail": "Tick the approved images you want, then choose Export selected to prepare a ZIP."
+      }
+    }
+  },
   "StudioOverview": {
     "title": "Overview",
     "createBrand": "Create brand",
@@ -210,15 +397,17 @@
     "toolRail": "Tools",
     "toolPanel": "Tool panel",
     "tools": {
+      "layouts": "Layouts",
       "templates": "Templates",
       "text": "Text",
       "elements": "Elements",
       "adjust": "Adjust",
-      "effects": "Light effects",
+      "effects": "Effects",
       "ai": "AI edit",
       "resize": "Resize"
     },
     "toolTitles": {
+      "layouts": "Poster layouts",
       "templates": "Brand templates",
       "text": "Text",
       "elements": "Elements",
@@ -226,6 +415,43 @@
       "effects": "Light effects",
       "ai": "AI edit",
       "resize": "Resize"
+    },
+    "studio": {
+      "layoutsHelp": "Start with a ready-made layout using your photo, brand colors, and fonts. Every layer is editable.",
+      "sampleHeading": "The jewelry edit",
+      "sampleLabel": "New collection",
+      "posterLabel": "Collection label",
+      "posterTitle": "Title block",
+      "posterMount": "Paper margins",
+      "layouts": {
+        "signature": { "name": "Signature", "detail": "A small brand signature in quiet space." },
+        "lookbook": { "name": "Lookbook", "detail": "An editorial headline placed in an open corner of the photo." },
+        "launch": { "name": "Collection launch", "detail": "A framed photograph with a paper margin and a fine rule." }
+      },
+      "ornamentsTitle": "Vector ornaments",
+      "ornaments": {
+        "diamond": "Diamond mark",
+        "spark": "Spark accent",
+        "corners": "Corner frame",
+        "rule": "Jewelry divider"
+      },
+      "replaceTitle": "Change the poster layout?",
+      "replaceHelp": "This replaces the layers in the current size and keeps the photo. You can undo the change.",
+      "replaceAction": "Replace layout",
+      "cancel": "Cancel",
+      "preview": "Preview",
+      "exitPreview": "Exit preview",
+      "fit": "Fit canvas",
+      "fitText": "Fit text to box",
+      "expandGroup": "Expand layer group",
+      "collapseGroup": "Collapse layer group",
+      "alignToCanvas": "Align to canvas",
+      "position": "Position and size",
+      "groupPosition": "Position and size within group",
+      "x": "X (px)",
+      "y": "Y (px)",
+      "width": "Width (px)",
+      "height": "Height (px)"
     },
     "adjustments": {
       "exposure": "Exposure",
@@ -655,7 +881,7 @@
     "duplicate": "A category with this name already exists.",
     "title": "Categories",
     "category": "Category",
-    "empty": "No categories yet. Load the demo seed to add the eight categories.",
+    "empty": "Create your first category and add a shot rule so its products can be matched to references.",
     "nameAr": "Arabic name",
     "nameEn": "English name",
     "shotTypes": "Shot types",

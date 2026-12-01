@@ -40,14 +40,24 @@ a{color:#B4410F}a:hover{color:#8A300A}
 </header>
 
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch">
-<nav aria-label="Tools" style="flex: 0 0 72px; box-sizing: border-box; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 10px 6px; display: flex; flex-direction: column; gap: 4px">
+<nav aria-label="Tools" style="flex: 0 0 84px; box-sizing: border-box; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; overflow: auto; scrollbar-gutter: stable both-edges; scrollbar-width: thin">
 <sc-for list="{{tools}}" as="t" hint-placeholder-count="7">
-<button type="button" class="tool" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}"><span style="font-size: 18px; line-height: 1" aria-hidden="true">{{t.glyph}}</span><span style="font-size: 11px; font-weight: 500">{{t.label}}</span></button>
+<button type="button" class="tool" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}"><span style="font-size: 18px; line-height: 20px" aria-hidden="true">{{t.glyph}}</span><span style="font-size: 11px; line-height: 15px; font-weight: 500">{{t.label}}</span></button>
 </sc-for>
 </nav>
 
 <aside aria-label="Tool panel" style="flex: 0 0 272px; box-sizing: border-box; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 16px; display: flex; flex-direction: column; gap: 14px">
 <h2 style="margin: 0; font-size: 15px; font-weight: 600">{{panelTitle}}</h2>
+<sc-if value="{{isLayouts}}" hint-placeholder-val="{{ true }}">
+<p style="margin:0;color:#5B606E;font-size:12px">Start with a ready-made layout using your photo, brand colors, and fonts. Every layer is editable.</p>
+<div style="display:grid;gap:8px">
+<sc-for list="{{posters}}" as="p" hint-placeholder-count="3">
+<button type="button" class="soft" style="display:grid;grid-template-columns:64px 1fr 16px;align-items:center;gap:8px;padding:8px;border:1px solid #E3E5EB;border-radius:12px;background:white;color:#16181D;text-align:start">
+<span style="{{p.thumbnail}}" aria-hidden="true"><span style="{{p.caption}}"></span></span><span><strong>{{p.name}}</strong><span style="display:block;font-size:12px;color:#5B606E">{{p.detail}}</span></span><span aria-hidden="true">+</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
 <sc-if value="{{isAdjust}}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-direction: column; gap: 14px">
 <sc-for list="{{sliders}}" as="s" hint-placeholder-count="8">
@@ -95,12 +105,22 @@ a{color:#B4410F}a:hover{color:#8A300A}
 <span style="position: absolute; inset-block-end: 30px; inset-inline-start: 32px; font-family: Fraunces, serif; font-weight: 600; font-size: 18px; color: #2E5E4E">K&amp;</span>
 <span style="position: absolute; inset: 8%; border: 1px dashed rgba(255,107,44,0.5); pointer-events: none"></span>
 </div>
-<span style="position: absolute; inset-block-end: 14px; inset-inline-start: 16px; font-size: 12px; color: #5B606E; display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 0; border-top: 1px dashed #FF6B2C"></span>Safe area · product is never covered</span>
+<div style="position:absolute;inset-block-end:10px;inset-inline-end:10px;display:flex;align-items:center;gap:6px">
+<button type="button" aria-label="Safe area" aria-pressed="true" style="width:36px;height:36px;border:0;border-radius:10px;background:#FFF0E8;color:#B4410F">⌗</button>
+<button type="button" class="soft" style="height:36px;padding:0 12px;border:1px solid #E3E5EB;border-radius:10px;background:#FFFFFF;color:#16181D;font-weight:500">Preview</button>
+</div>
 </section>
 
 <aside aria-label="Properties and layers" style="flex: 0 0 272px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+<div style="border-radius:20px;background:#FFFFFF;box-shadow:0 1px 2px rgba(22,24,29,0.06);padding:16px 10px;display:flex;flex-direction:column;gap:4px;max-height:32vh;overflow:auto">
+<h2 style="margin:0 6px 4px;font-size:15px;font-weight:600">Layers</h2>
+<sc-for list="{{layers}}" as="l" hint-placeholder-count="5">
+<button type="button" class="layer" style="{{l.style}}"><span style="width: 28px; height: 28px; border-radius: 8px; background: #F2F3F6; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #3D414C" aria-hidden="true">{{l.icon}}</span><span style="flex: 1; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{l.name}}</span><span style="font-size: 11px; color: #6B7080">{{l.meta}}</span></button>
+</sc-for>
+</div>
 <div style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 16px; display: flex; flex-direction: column; gap: 12px">
 <h2 style="margin: 0; font-size: 15px; font-weight: 600">Text</h2>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:12px">Text<textarea rows="3" style="padding:8px 10px;border-radius:12px;border:1px solid #E3E5EB;font:inherit">New season</textarea></label>
 <label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Font</span><select style="height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid #E3E5EB; background: #FFFFFF; font: inherit; color: #16181D"><option>Fraunces · Brand heading</option><option>Geist</option><option>Noto Kufi Arabic</option></select></label>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
 <label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 500; color: #3D414C">Size</span><input type="text" value="110" style="height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid #E3E5EB; font: inherit; font-family: 'Geist Mono', monospace; color: #16181D"></label>
@@ -111,12 +131,6 @@ a{color:#B4410F}a:hover{color:#8A300A}
 </div>
 <div role="group" aria-label="Alignment" style="display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: #F2F3F6"><button type="button" aria-label="Align start" aria-pressed="true" style="flex: 1; height: 30px; border-radius: 9px; border: 0; background: #FFFFFF; box-shadow: 0 1px 3px rgba(22,24,29,0.12); color: #16181D">⇤</button><button type="button" aria-label="Align center" aria-pressed="false" style="flex: 1; height: 30px; border-radius: 9px; border: 0; background: transparent; color: #5B606E">↔</button><button type="button" aria-label="Align end" aria-pressed="false" style="flex: 1; height: 30px; border-radius: 9px; border: 0; background: transparent; color: #5B606E">⇥</button></div>
 </div>
-<div style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(22,24,29,0.06); padding: 16px 10px; display: flex; flex-direction: column; gap: 2px; flex: 1">
-<h2 style="margin: 0 6px 8px; font-size: 15px; font-weight: 600">Layers</h2>
-<sc-for list="{{layers}}" as="l" hint-placeholder-count="5">
-<button type="button" class="layer" style="{{l.style}}"><span style="width: 28px; height: 28px; border-radius: 8px; background: #F2F3F6; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #3D414C" aria-hidden="true">{{l.icon}}</span><span style="flex: 1; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{l.name}}</span><span style="font-size: 11px; color: #6B7080">{{l.meta}}</span></button>
-</sc-for>
-</div>
 </aside>
 </div>
 </div>
@@ -125,23 +139,32 @@ a{color:#B4410F}a:hover{color:#8A300A}
 class Component extends DCLogic {
 constructor(p) {
 super(p);
-this.state = { tool: 'adjust' };
+this.state = { tool: 'layouts' };
 }
 renderVals() {
 const cur = this.state.tool;
-const defs = [['templates', '▦', 'Templates'], ['text', 'T', 'Text'], ['elements', '◇', 'Elements'], ['adjust', '◐', 'Adjust'], ['effects', '✦', 'Light FX'], ['ai', '✧', 'AI edit'], ['resize', '⤢', 'Resize']];
+const defs = [['layouts', '▣', 'Layouts'], ['templates', '▦', 'Templates'], ['text', 'T', 'Text'], ['elements', '◇', 'Elements'], ['adjust', '◐', 'Adjust'], ['effects', '✦', 'Effects'], ['ai', '✧', 'AI edit'], ['resize', '⤢', 'Resize']];
 const tools = defs.map(([k, glyph, label]) => {
 const on = k === cur;
-return { glyph, label, on, pick: () => this.setState({ tool: k }), style: 'width: 60px; height: 60px; border-radius: 14px; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: ' + (on ? '#FFF0E8' : 'transparent') + '; color: ' + (on ? '#B4410F' : '#5B606E') };
+return { glyph, label, on, pick: () => this.setState({ tool: k }), style: 'flex: none; width: min(60px, 100%); min-height: 60px; padding: 4px 0; border-radius: 14px; border: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 20px auto; place-items: center; align-content: center; text-align: center; gap: 4px; background: ' + (on ? '#FFF0E8' : 'transparent') + '; color: ' + (on ? '#B4410F' : '#5B606E') };
 });
-const titles = { templates: 'Brand templates', text: 'Text', elements: 'Elements', adjust: 'Adjust image', effects: 'Light effects', ai: 'AI edit', resize: 'Resize' };
+const titles = { layouts: 'Poster layouts', templates: 'Brand templates', text: 'Text', elements: 'Elements', adjust: 'Adjust image', effects: 'Light effects', ai: 'AI edit', resize: 'Resize' };
+const posters = [
+  ['Signature', 'A small brand signature in quiet space.', '#FAF6F0', '45%'],
+  ['Lookbook', 'An editorial headline placed in an open corner of the photo.', '#3A1F2B', '36%'],
+  ['Collection launch', 'A framed photograph with a paper margin and a fine rule.', '#C2306F', '8%']
+].map(([name, detail, color, inset]) => ({ name, detail,
+  thumbnail: 'position:relative;display:block;width:64px;height:64px;border-radius:7px;background:#F2EEE8',
+  caption: 'position:absolute;inset-block-end:8%;inset-inline-start:8%;inset-inline-end:'+inset+';height:22%;background:'+color
+}));
 const sliders = [['Exposure', 8], ['Brightness', 4], ['Contrast', 12], ['Highlights', -10], ['Shadows', 18], ['Warmth', 14], ['Saturation', 5], ['Vignette', 20]].map(([name, v]) => ({ name, v }));
 const layer = (icon, name, meta, sel) => ({ icon, name, meta, style: 'all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 10px' + (sel ? '; background: #FFF0E8; box-shadow: inset 0 0 0 1px #FFD3BE' : '') });
 return {
 dir: this.props.rtl ? 'rtl' : 'ltr',
 tools, panelTitle: titles[cur], sliders,
 isAdjust: cur === 'adjust', isText: cur === 'text', isAi: cur === 'ai',
-isOther: !['adjust', 'text', 'ai'].includes(cur),
+isLayouts: cur === 'layouts', posters,
+isOther: !['layouts', 'adjust', 'text', 'ai'].includes(cur),
 shot: { shape: 'bottle', bg: '#F2EEE8', floor: '#D9C4A6', plinth: '#FFFFFF', fg: '#C98B5E', cap: '#2B2522' },
 layers: [layer('T', 'New season', 'Text', true), layer('$', 'Price badge', 'Text', false), layer('K', 'Logo', 'SVG', false), layer('✦', 'Window light', 'Screen 30%', false), layer('▣', 'Generated image', 'Locked', false)]
 };

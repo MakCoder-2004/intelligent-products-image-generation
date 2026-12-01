@@ -2,17 +2,18 @@
 
 import type { CanvasLayer, ImageAdjustments, ShapeLayer, TextLayer } from "@ipig/canvas/schema";
 import type { CanvasProvenance } from "@ipig/db/canvas-queries";
-import { Contrast, Diamond, Grid2X2, Maximize2, Sparkle, Sparkles, Type } from "lucide-react";
+import { Contrast, Diamond, Grid2X2, LayoutTemplate, Maximize2, Sparkle, Sparkles, Type } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { ProviderBadge } from "../components/provider-badge";
 import type { CanvasKit } from "./asset-types";
 import { LayerPanel } from "./layer-panel";
 import { EffectBlend } from "./image-tools";
-import { NumberField, OpacityField, ShapeProperties, TextProperties } from "./layer-properties";
+import { ColorField, NumberField, OpacityField, ShapeProperties, TextProperties } from "./layer-properties";
 import styles from "./editor.module.css";
 
 const tools = [
+  ["layouts", LayoutTemplate],
   ["templates", Grid2X2],
   ["text", Type],
   ["elements", Diamond],
@@ -100,11 +101,14 @@ export function CanvasInspector({
   item,
   kit,
   width,
+  height,
+  nested,
   layerControls,
   onSelect,
   onReorder,
   onAccess,
   onUpdate,
+  onText,
   provenance,
   approval,
   disabled,
@@ -114,21 +118,36 @@ export function CanvasInspector({
   item?: CanvasLayer;
   kit: CanvasKit;
   width: number;
+  height: number;
+  nested: boolean;
   layerControls: ReactNode;
   onSelect: (id: string, extend?: boolean) => void;
   onReorder: (id: string, target: string) => void;
   onAccess: (id: string, patch: { locked?: boolean; hidden?: boolean; visible?: boolean }) => void;
   onUpdate: (id: string, update: (layer: CanvasLayer) => CanvasLayer) => void;
+  onText: (id: string, text: string) => void;
   provenance?: CanvasProvenance;
   approval?: Approval;
   disabled: boolean;
 }) {
   const t = useTranslations("Canvas");
   const c = useTranslations("Canvas.content");
+  const studio = useTranslations("Canvas.studio");
   const format = useFormatter();
+  const ornament = item?.type === "group" && item.children.every((child) => child.type === "shape")
+    ? item.children[0] : undefined;
 
   return (
     <aside className={styles.inspector} aria-label={t("inspector")}>
+      <LayerPanel
+        layers={layers}
+        selected={selected}
+        onSelect={onSelect}
+        onReorder={onReorder}
+        onAccess={onAccess}
+        disabled={disabled}
+        original={provenance ? "generatedImage" : "originalImage"}
+      />
       <section className={styles.panel}>
         <h2>
           {item
@@ -139,11 +158,20 @@ export function CanvasInspector({
         </h2>
         {item ? (
           <fieldset disabled={disabled} className={styles.controls}>
+            {ornament?.type === "shape" && (
+              <ColorField label={c("fill")} value={ornament.color} palette={kit.palette}
+                onChange={(color) => onUpdate(item.id, (layer) => layer.type === "group"
+                  ? { ...layer, children: layer.children.map((child) =>
+                    child.type === "shape" ? { ...child, color } : child) }
+                  : layer)} />
+            )}
             {item.type === "text" && (
               <TextProperties
                 item={item}
                 kit={kit}
                 width={width}
+                height={height}
+                onText={(text) => onText(item.id, text)}
                 update={(patch: Partial<TextLayer>) =>
                   onUpdate(item.id, (layer) =>
                     layer.type === "text" ? { ...layer, ...patch } : layer,
@@ -170,6 +198,28 @@ export function CanvasInspector({
             {item.type === "effect" && <EffectBlend value={item.blendMode}
               update={(blendMode) => onUpdate(item.id, (layer) => ({ ...layer, blendMode }))} />}
             <details className={styles.details}>
+              <summary>{studio(nested ? "groupPosition" : "position")}</summary>
+              <div className={styles.fieldGrid}>
+                <NumberField label={studio("x")} min={-width * 4} max={width * 4}
+                  value={item.x * width} onChange={(x) => onUpdate(item.id, (layer) => ({ ...layer, x: x / width }))} />
+                <NumberField label={studio("y")} min={-height * 4} max={height * 4}
+                  value={item.y * height} onChange={(y) => onUpdate(item.id, (layer) => ({ ...layer, y: y / height }))} />
+                {item.type !== "group" && <>
+                  <NumberField label={studio("width")} min={1} max={width * 4}
+                    value={item.width * width}
+                    onChange={(value) => onUpdate(item.id, (layer) => ({ ...layer, width: value / width }))} />
+                  <NumberField label={studio("height")} min={1} max={height * 4}
+                    value={item.height * height}
+                    onChange={(value) => onUpdate(item.id, (layer) => ({ ...layer, height: value / height }))} />
+                </>}
+                <NumberField label={c("rotation")} min={-360} max={360}
+                  value={item.rotation} onChange={(rotation) => onUpdate(item.id, (layer) => ({ ...layer, rotation }))} />
+                <NumberField label={c("scale")} min={1} max={10000}
+                  value={item.scale * 100}
+                  onChange={(scale) => onUpdate(item.id, (layer) => ({ ...layer, scale: scale / 100 }))} />
+              </div>
+            </details>
+            <details className={styles.details}>
               <summary>{c("layerDetails")}</summary>
               <label className={styles.field}>
                 {c("layerName")}
@@ -187,24 +237,6 @@ export function CanvasInspector({
                   }}
                 />
               </label>
-              <div className={styles.fieldGrid}>
-                <NumberField
-                  label={c("rotation")}
-                  min={-360}
-                  max={360}
-                  value={item.rotation}
-                  onChange={(rotation) => onUpdate(item.id, (layer) => ({ ...layer, rotation }))}
-                />
-                <NumberField
-                  label={c("scale")}
-                  min={1}
-                  max={10000}
-                  value={item.scale * 100}
-                  onChange={(scale) =>
-                    onUpdate(item.id, (layer) => ({ ...layer, scale: scale / 100 }))
-                  }
-                />
-              </div>
             </details>
           </fieldset>
         ) : (
@@ -212,18 +244,9 @@ export function CanvasInspector({
         )}
         {layerControls}
       </section>
-      <LayerPanel
-        layers={layers}
-        selected={selected}
-        onSelect={onSelect}
-        onReorder={onReorder}
-        onAccess={onAccess}
-        disabled={disabled}
-        original={provenance ? "generatedImage" : "originalImage"}
-      />
       {provenance && (
-        <section className={styles.panel}>
-          <h2>{t("provenance")}</h2>
+        <details className={`${styles.panel} ${styles.details}`}>
+          <summary>{t("provenance")}</summary>
           <div className={styles.badges}>
             <ProviderBadge provenance={provenance} />
             {approval && (
@@ -274,7 +297,7 @@ export function CanvasInspector({
             )}
           </dl>
           <QualityReasons reasons={provenance.qc?.reasons} />
-        </section>
+        </details>
       )}
     </aside>
   );

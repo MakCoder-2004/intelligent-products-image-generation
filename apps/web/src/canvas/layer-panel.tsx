@@ -4,6 +4,8 @@ import { isHidden, type CanvasLayer } from "@ipig/canvas/schema";
 import {
   ArrowDown,
   ArrowUp,
+  ChevronDown,
+  ChevronRight,
   Diamond,
   Eye,
   EyeOff,
@@ -15,7 +17,7 @@ import {
   Type,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import styles from "./editor.module.css";
 import { containsLock } from "./layer-actions";
 
@@ -38,7 +40,9 @@ export function LayerPanel({
 }) {
   const t = useTranslations("Canvas");
   const c = useTranslations("Canvas.content");
+  const studio = useTranslations("Canvas.studio");
   const dragged = useRef<string>(undefined);
+  const [expanded, setExpanded] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   function list(items: CanvasLayer[], blocked = false) {
     const rows = [...items].reverse();
     return (
@@ -58,6 +62,9 @@ export function LayerPanel({
           const move = editable && !containsLock(item);
           const VisibilityIcon = hidden ? EyeOff : Eye;
           const LockIcon = locked ? LockKeyhole : LockKeyholeOpen;
+          const open = item.type === "group" && (expanded.get(item.id)
+            ?? item.children.some((child) => child.type !== "shape" || selected.has(child.id)));
+          const ExpandIcon = open ? ChevronDown : ChevronRight;
           return (
             <li key={item.id}>
               <div
@@ -72,6 +79,13 @@ export function LayerPanel({
                   dragged.current = undefined;
                 }}
               >
+                {item.type === "group" && (
+                  <button type="button" className={styles.layerControl} aria-expanded={open}
+                    aria-label={studio(open ? "collapseGroup" : "expandGroup")}
+                    onClick={() => setExpanded((current) => new Map(current).set(item.id, !open))}>
+                    <ExpandIcon className={open ? undefined : styles.directional} aria-hidden="true" />
+                  </button>
+                )}
                 <span
                   className={styles.grip}
                   draggable={move}
@@ -150,7 +164,7 @@ export function LayerPanel({
                   </button>
                 </div>
               )}
-              {item.type === "group" && list(item.children, blocked || hidden || locked)}
+              {item.type === "group" && open && list(item.children, blocked || hidden || locked)}
             </li>
           );
         })}

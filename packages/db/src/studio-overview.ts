@@ -23,6 +23,7 @@ export async function getStudioOverview(db: Database, brandId: string, weekStart
     .select({
       pending: count(sql`case when ${pending} then ${variants.id} end`),
       batches: countDistinct(sql`case when ${pending} then ${batches.id} end`),
+      approvedTotal: count(sql`case when ${eq(current.action, "approve")} then ${variants.id} end`),
       approved:
         count(sql`case when ${eq(current.action, "approve")} and ${gt(current.createdAt, weekStart)}
       then ${variants.id} end`),

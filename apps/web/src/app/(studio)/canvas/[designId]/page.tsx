@@ -64,6 +64,7 @@ export default async function CanvasPage({
         updatedAt: updatedAt.toISOString(),
       }))}
       sourceName={fileName === "original" ? undefined : fileName}
+      productTitle={generation?.productTitle}
       backHref={backHref}
       initialKit={await getCanvasKit(design.sourceKey)}
       provenance={generation?.provenance ?? design.provenance ?? undefined}

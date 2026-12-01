@@ -6,6 +6,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { WorkflowNotice, workflowStyles } from "../../../components/workflow-notice";
 import { bulkConfirmProducts, correctProductCategory, createSuggestedProductCategory } from "./actions";
 import {
   categoryLabel,
@@ -38,18 +39,21 @@ export function ProductLibrary({
   categories,
   header,
   defaultProvider,
+  initialTab,
 }: {
   brandId: string;
   products: ProductRow[];
   categories: ProductCategory[];
   header: ReactNode;
   defaultProvider: ProviderId;
+  initialTab: "all" | "needsCategory";
 }) {
   const t = useTranslations("Products");
+  const flow = useTranslations("Workflow");
   const format = useFormatter();
   const locale = useLocale();
   const router = useRouter();
-  const [tab, setTab] = useState<(typeof tabs)[number]>("all");
+  const [tab, setTab] = useState<(typeof tabs)[number]>(initialTab);
   const [statusFilter, setStatusFilter] = useState<CategoryFilter>("anyStatus");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
@@ -60,6 +64,10 @@ export function ProductLibrary({
   const rows = products.map((product) => ({ product, ...productReview(product, categories) }));
   const confirmed = products.filter(({ categoryId }) => !!categoryId).length;
   const counts = { all: products.length, needsCategory: products.length - confirmed, confirmed };
+  const queued = rows.some(({ suggestionStatus }) => suggestionStatus === "queued");
+  const needsAction = rows.filter(({ product, suggestionStatus }) =>
+    !product.categoryId && suggestionStatus !== "queued").length;
+  const productStep = !products.length ? "upload" : needsAction ? "categories" : queued ? "analyzing" : "confirmed";
   const term = search.trim().toLocaleLowerCase(locale);
   const visible = rows.filter(
     ({ product, filename, status }) =>
@@ -121,10 +129,29 @@ export function ProductLibrary({
     });
   }
 
+  function clearFilters() {
+    setSearch("");
+    setStatusFilter("anyStatus");
+  }
+
+  function reviewCategories() {
+    setTab("needsCategory");
+    clearFilters();
+    document.getElementById("product-category-list")?.focus();
+  }
+
   return (
     <>
-      <RefreshProduct queued={rows.some(({ suggestionStatus }) => suggestionStatus === "queued")} />
+      <RefreshProduct queued={queued} />
       <ProductUploads brandId={brandId} header={header} defaultProvider={defaultProvider} />
+      <WorkflowNotice title={flow(`products.${productStep}.title`, { count: needsAction })}
+        detail={flow(`products.${productStep}.detail`)}
+        action={needsAction > 0 || confirmed > 0 ? <>
+          {needsAction > 0 && <button type="button" className={workflowStyles.action} onClick={reviewCategories}>
+            {flow("products.categories.action")}
+          </button>}
+          {confirmed > 0 && <Link href="/batches/new" className={workflowStyles.action}>{flow("batch.action")}</Link>}
+        </> : undefined} />
       <div className={styles.toolbar}>
         <div className={styles.segments} role="group" aria-label={t("filter")}>
           {tabs.map((filter) => (
@@ -201,7 +228,7 @@ export function ProductLibrary({
           {notice.text}
         </p>
       )}
-      <div className={styles.tableScroll} tabIndex={0} role="region" aria-label={t("title")}>
+      <div id="product-category-list" className={styles.tableScroll} tabIndex={0} role="region" aria-label={t("title")}>
         <table className={styles.table}>
           <thead>
             <tr>
@@ -381,6 +408,10 @@ export function ProductLibrary({
               <tr>
                 <td colSpan={6} className={styles.empty}>
                   {t(products.length ? "noMatches" : "empty")}
+                  {products.length > 0 && <button type="button" className={`${styles.button} ${styles.compact}`}
+                    onClick={() => { setTab("all"); clearFilters(); }}>
+                    {flow("clearFilters")}
+                  </button>}
                 </td>
               </tr>
             )}

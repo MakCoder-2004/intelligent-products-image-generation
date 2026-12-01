@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { memo, useEffect, useLayoutEffect, useOptimistic, useRef, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
 import { ProviderBadge } from "../../../components/provider-badge";
+import { WorkflowNotice, workflowStep, workflowStyles } from "../../../components/workflow-notice";
 import shell from "../shell.module.css";
 import { providerFilters } from "../batches/provider-filter";
 import { BulkTemplateDialog, type BulkTemplateScope } from "../batches/templates/bulk-template-dialog";
@@ -110,12 +111,13 @@ export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId
   latestExportId?: string;
   templates: { id: string; name: string }[];
   filters: ReviewFilters;
-  batches: { id: string; name: string | null }[];
+  batches: { id: string; name: string | null; status: string }[];
   categories: { id: string; nameAr: string }[];
   active: boolean;
   header: ReactNode;
 }) {
   const t = useTranslations("Review");
+  const flow = useTranslations("Workflow");
   const exports = useTranslations("Export");
   const templateMessages = useTranslations("Templates");
   const providers = useTranslations("ProviderBadge");
@@ -130,7 +132,7 @@ export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId
   const [picker, setPicker] = useState<Picker>();
   const [feedback, setFeedback] = useState<{ result: Result; action: ReviewDecision["action"] }>();
   const grid = useRef<HTMLDivElement>(null);
-  const status = useRef<HTMLParagraphElement>(null);
+  const status = useRef<HTMLDivElement>(null);
   const edit = useRef<HTMLAnchorElement>(null);
   const requestedFocus = useRef<string | null | undefined>(undefined);
   const inFlight = useRef(new Set<string>());
@@ -145,6 +147,17 @@ export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId
   const [queuedExportId, setQueuedExportId] = useState<string>();
   const lastExportId = queuedExportId ?? latestExportId;
   const batchId = filters.batch && batches.some(({ id }) => id === filters.batch) ? filters.batch : undefined;
+  const rendering = batches.find(({ id, status }) =>
+    (!filters.batch || filters.batch === id) && (status === "queued" || status === "running"));
+  const waiting = active || !!rendering;
+  const filtered = !!(filters.batch || filters.category || filters.provider || filters.qc);
+  const emptyStep = !brandId ? workflowStep("brand", "/brands?brand=new")
+    : waiting ? workflowStep("waiting", rendering ? `/batches/${rendering.id}` : "/batches")
+    : filters.decision === "pending" && queue.counts.approved > 0
+      ? workflowStep("done", filterHref({ decision: "approved" }))
+    : filtered ? workflowStep("filtered", "/review?decision=all")
+    : !queue.counts.all ? workflowStep("new", batches.length ? "/batches" : "/batches/new")
+    : workflowStep("other", "/review?decision=all");
 
   const selectionActions = [{
     id: "export",
@@ -187,12 +200,12 @@ export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId
   });
 
   useEffect(() => {
-    if (!active) return;
+    if (!waiting) return;
     const interval = window.setInterval(() => {
       if (!document.hidden) router.refresh();
     }, 3_000);
     return () => window.clearInterval(interval);
-  }, [active, router]);
+  }, [waiting, router]);
 
   function save(input: ReviewDecision) {
     if (!brandId || inFlight.current.has(input.variantId)) return;
@@ -224,7 +237,9 @@ export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId
   }
 
   function approve() {
-    if (item) save({ action: "approve", variantId: item.id, attemptId: item.attemptId, requestId: crypto.randomUUID() });
+    if (item && item.state !== "approved") {
+      save({ action: "approve", variantId: item.id, attemptId: item.attemptId, requestId: crypto.randomUUID() });
+    }
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -271,6 +286,9 @@ export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId
     <div className={styles.workspace} onKeyDown={onKeyDown}>
       <main className={`${shell.main} ${styles.main}`} id="main-content" tabIndex={-1}>
         {header}
+        {hasFilteredResults && <WorkflowNotice
+          title={flow(selectable ? "review.export.title" : "review.check.title")}
+          detail={flow(selectable ? "review.export.detail" : "review.check.detail")} />}
         <div className={styles.filters}>
           <div className={styles.filterBar}>
             <nav className={styles.tabs} aria-label={t("decisionFilter")}>
@@ -341,13 +359,17 @@ export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId
           )}
         </div>
         <div aria-live="polite" className={styles.feedback}>
-          {feedback?.result === "saved" && <span className={styles.srOnly}>{t(`saved.${feedback.action}`)}</span>}
+          {feedback?.result === "saved" && <span>{t(`saved.${feedback.action}`)}</span>}
           {feedback && feedback.result !== "saved" && <p role="alert">{t(`errors.${feedback.result}`)}</p>}
         </div>
         {!queue.items.length && (
-          <p ref={status} tabIndex={-1} className={shell.emptyState}>
-            {active ? t("waiting") : t("empty")}
-          </p>
+          <div ref={status} tabIndex={-1}>
+            <WorkflowNotice title={flow(`review.${emptyStep.key}.title`)}
+              detail={flow(`review.${emptyStep.key}.detail`)}
+              action={<Link href={emptyStep.href} className={workflowStyles.action}>
+                {flow(`review.${emptyStep.key}.action`)}
+              </Link>} />
+          </div>
         )}
         <div ref={grid} className={styles.grid} role="group" aria-label={t("queue")}>
           {queue.items.map((entry) => <ReviewCard key={entry.id} item={entry} selected={entry === item}
@@ -367,8 +389,9 @@ export function ReviewGrid({ brandId, brandName, initialExportId, latestExportId
             <a href={item.canvasHref} ref={edit} aria-keyshortcuts="E">
               {t("edit")} <kbd aria-hidden>{t("keys.edit")}</kbd>
             </a>
-            <button type="button" className={styles.primary} onClick={approve} aria-keyshortcuts="A">
-              {t("approve")} <kbd aria-hidden>{t("keys.approve")}</kbd>
+            <button type="button" className={styles.primary} disabled={item.state === "approved"} onClick={approve} aria-keyshortcuts="A">
+              {t(item.state === "approved" ? "states.approved" : "approve")}
+              {item.state !== "approved" && <> <kbd aria-hidden>{t("keys.approve")}</kbd></>}
             </button>
           </div>
         )}

@@ -17,7 +17,7 @@ export function categoryLabel(category: Pick<ProductCategory, "nameAr" | "nameEn
     : `${category.nameEn} · ${category.nameAr}`;
 }
 
-export function productReview(product: ProductRow, categories: ProductCategory[] = []) {
+export function productReview(product: Omit<ProductRow, "thumbnail">, categories: ProductCategory[] = []) {
   const state = "status" in product.attributes ? product.attributes : undefined;
   const completed = state?.status === "completed" ? state : undefined;
   const targetNeedsConfirmation =
@@ -64,3 +64,5 @@ export function productReview(product: ProductRow, categories: ProductCategory[]
     name,
   } as const;
 }
+
+export type ProductCategoryReview = ReturnType<typeof productReview>;

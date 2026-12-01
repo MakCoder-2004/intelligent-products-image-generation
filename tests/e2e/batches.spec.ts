@@ -85,9 +85,11 @@ test("switches batch brands in Arabic and English, then runs a batch with fallba
     await context.addCookies([{ name: "NEXT_LOCALE", value: "ar", url: baseURL }]);
     await page.reload();
     const start = page.getByRole("button", { name: ar.Batches.start, exact: true });
-    await start.click();
-    await expect(page.getByText(ar.Batches.errors.name)).toBeVisible();
-    await expect(page.getByText(ar.Batches.errors.productIds)).toBeVisible();
+    await expect(start).toBeDisabled();
+    await expect(page.getByText(ar.Workflow.batch.select.title, { exact: true })).toBeVisible();
+    await page.getByRole("checkbox", { name: /RING-01/ }).check();
+    await expect(page.getByText(ar.Workflow.batch.name.title, { exact: true })).toBeVisible();
+    await expect(start).toBeDisabled();
     await page.getByLabel(ar.Batches.name, { exact: true }).fill(name);
     const search = page.getByLabel(ar.Batches.search, { exact: true });
     await search.fill("RING");

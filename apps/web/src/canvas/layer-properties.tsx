@@ -44,7 +44,7 @@ export function NumberField({
   );
 }
 
-function ColorField({
+export function ColorField({
   label,
   value,
   onChange,
@@ -92,15 +92,20 @@ export function TextProperties({
   item,
   kit,
   width,
+  height,
+  onText,
   update,
 }: {
   item: TextLayer;
   kit: CanvasKit;
   width: number;
+  height: number;
+  onText: (text: string) => void;
   update: (patch: Partial<TextLayer>) => void;
 }) {
   const t = useTranslations("Canvas");
   const c = useTranslations("Canvas.content");
+  const studio = useTranslations("Canvas.studio");
   const options = [
     ...kit.fonts.map(({ key, family }) => ({ value: key, family, key })),
     ...bundledFonts.map(({ family }) => ({ value: family, family, key: undefined })),
@@ -118,6 +123,26 @@ export function TextProperties({
   };
   return (
     <>
+      <label className={styles.field}>
+        {t("textContent")}
+        <textarea
+          dir={item.direction}
+          rows={3}
+          maxLength={2000}
+          value={item.text}
+          onChange={(event) => onText(event.currentTarget.value)}
+        />
+      </label>
+      {!item.curve.angle && !item.letterSpacing && (
+        <button type="button" className={styles.button} disabled={!item.text.trim()}
+          onClick={async () => {
+            const { fitTextToBox } = await import("@ipig/canvas/render");
+            const fontSize = fitTextToBox(item, { width, height });
+            if (fontSize !== item.fontSize) update({ fontSize });
+          }}>
+          {studio("fitText")}
+        </button>
+      )}
       <label className={styles.field}>
         {c("font")}
         <select
@@ -189,16 +214,6 @@ export function TextProperties({
           </button>
         ))}
       </div>
-      <label className={styles.field}>
-        {t("textContent")}
-        <textarea
-          dir={item.direction}
-          rows={2}
-          maxLength={2000}
-          value={item.text}
-          onChange={(event) => update({ text: event.currentTarget.value })}
-        />
-      </label>
       <details className={styles.details}>
         <summary>{c("textStyle")}</summary>
         <label className={styles.field}>

@@ -2,6 +2,7 @@ import { listBrandBatchProgress } from "@ipig/db/batch-queries";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getSelectedBrandId, querySelectedBrandList } from "../../../brand/selection";
+import { WorkflowNotice, workflowStyles } from "../../../components/workflow-notice";
 import { ShellHeader } from "../shell-header";
 import shell from "../shell.module.css";
 import styles from "./batches.module.css";
@@ -9,8 +10,9 @@ import { RefreshBatch } from "./[id]/refresh-batch";
 import { isBatchActive } from "./[id]/run-data";
 
 export default async function BatchesPage() {
-  const [t, format, brandId, batches] = await Promise.all([
+  const [t, flow, format, brandId, batches] = await Promise.all([
     getTranslations("Batches"),
+    getTranslations("Workflow"),
     getFormatter(),
     getSelectedBrandId(),
     querySelectedBrandList(listBrandBatchProgress),
@@ -45,9 +47,10 @@ export default async function BatchesPage() {
             </li>
           ))}
         </ul>
-      ) : (
-        <p className={shell.emptyState}>{t(brandId ? "empty" : "noBrand")}</p>
-      )}
+      ) : brandId ? (
+        <p className={shell.emptyState}>{t("empty")}</p>
+      ) : <WorkflowNotice title={flow("brand.title")} detail={t("noBrand")}
+        action={<Link href="/brands?brand=new" className={workflowStyles.action}>{flow("brand.action")}</Link>} />}
     </main>
   );
 }

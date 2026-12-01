@@ -53,7 +53,9 @@ function useImages(document: CanvasDocument, resolveUrl: ResolveUrl, outputScale
     };
   }, [signature]);
 
-  return state?.signature === signature ? state.images : undefined;
+  if (state?.signature === signature) return state.images;
+  // Keep the photo visible as overlays load or the viewport requests a larger raster.
+  return state?.images?.has(document.baseImage.key) ? state.images : undefined;
 }
 
 type SceneHandle = ReturnType<typeof buildScene>;
@@ -106,6 +108,7 @@ type SurfaceProps = {
   ink: string;
   metrics: { minimum: number; snap: number; anchor: number; turn: number };
   disabled: boolean;
+  showGuides?: boolean;
   cropMode?: boolean;
   onReposition?: (offset: Point) => void;
   brush?: { canvas: RefObject<HTMLCanvasElement | null>; onPaint: () => void };
@@ -368,10 +371,10 @@ export function CanvasSurface(props: SurfaceProps) {
               props.onPan(stage.current.position());
           }}
           onClick={(event) => {
-            if (event.target === stage.current && !panning) props.onSelect();
+            if (event.target === stage.current && !panning && !disabled) props.onSelect();
           }}
           onTap={(event) => {
-            if (event.target === stage.current && !panning) props.onSelect();
+            if (event.target === stage.current && !panning && !disabled) props.onSelect();
           }}
           onWheel={(event) => {
             if (!(event.evt.ctrlKey || event.evt.metaKey) || !stage.current) return;
@@ -397,7 +400,7 @@ export function CanvasSurface(props: SurfaceProps) {
                 />
               )}
               <Group ref={host} />
-              {images && !editingBase && (
+              {images && !editingBase && props.showGuides && (
                 <Rect
                   {...guide}
                   stroke={accent}

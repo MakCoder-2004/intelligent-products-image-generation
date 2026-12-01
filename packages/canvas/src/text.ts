@@ -1,7 +1,7 @@
 import Konva from "konva";
 import { canvasFontStack } from "./fonts.ts";
 import { unionBounds, type Bounds } from "./layout.ts";
-import type { TextLayer } from "./schema.ts";
+import type { CanvasSize, TextLayer } from "./schema.ts";
 import { bendText } from "./text-curve.ts";
 import { visualSegments } from "./text-segments.ts";
 
@@ -9,6 +9,30 @@ const physicalAlignment = (item: TextLayer) => {
   if (item.align === "center") return "center";
   return (item.align === "start") === (item.direction === "ltr") ? "left" : "right";
 };
+
+export function fitTextToBox(item: TextLayer, size: CanvasSize) {
+  const width = item.width * size.width;
+  const height = item.height * size.height;
+  const original = item.fontSize * size.width;
+  const measure = new Konva.Text({
+    width, text: item.text, direction: item.direction, fontFamily: canvasFontStack(item),
+    fontStyle: item.weight, fontSize: original, lineHeight: item.lineHeight,
+  });
+  try {
+    if (measure.height() <= height) return item.fontSize;
+    let low = 0;
+    let high = original;
+    for (let attempt = 0; attempt < 14; attempt++) {
+      const candidate = (low + high) / 2;
+      measure.fontSize(candidate);
+      if (measure.height() <= height) low = candidate;
+      else high = candidate;
+    }
+    return Math.max(low, 0.01) / size.width;
+  } finally {
+    measure.destroy();
+  }
+}
 
 export function makeText(
   item: TextLayer, width: number, height: number, fontScale: number, measureInk = false,

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { startTransition, useActionState, useState, useTransition, type ReactNode } from "react";
 import { switchBrand } from "../../../../brand/switch-action";
+import { WorkflowNotice, workflowStep, workflowStyles } from "../../../../components/workflow-notice";
 import { FeedbackFlag } from "../../references/feedback-flag";
 import shell from "../../shell.module.css";
 import type { BatchFormState } from "../actions";
@@ -57,6 +58,7 @@ export function BatchForm({
   products,
   providers,
   defaultProvider,
+  initialProduct,
   referenceCount,
   untaggedReferenceCount,
   available,
@@ -69,6 +71,7 @@ export function BatchForm({
   products: Product[];
   providers: BatchProviderOptions;
   defaultProvider: ProviderId;
+  initialProduct?: string;
   referenceCount: number;
   untaggedReferenceCount: number;
   available: boolean;
@@ -76,6 +79,7 @@ export function BatchForm({
   action: (state: BatchFormState, data: FormData) => Promise<BatchFormState>;
 }) {
   const t = useTranslations("Batches");
+  const flow = useTranslations("Workflow");
   const brandMessages = useTranslations("BrandSelector");
   const format = useFormatter();
   const router = useRouter();
@@ -87,7 +91,7 @@ export function BatchForm({
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>(() => initialProduct ? [initialProduct] : []);
   const [count, setCount] = useState(4);
   const initialProvider = providers[defaultProvider].enabled ? defaultProvider : (defaultProvider === "openai" ? "codex" : "openai");
   const [primary, setPrimary] = useState<ProviderId>(initialProvider);
@@ -162,6 +166,15 @@ export function BatchForm({
       checked ? [...previous, id] : previous.filter((item) => item !== id),
     );
   }
+
+  const next = !available ? workflowStep("providers", "/settings")
+    : !products.length ? workflowStep("confirm", "/products?view=needsCategory")
+    : !referenceCount ? workflowStep("references", "/references")
+    : !picked.length ? workflowStep("select", "#batch-product-list")
+    : !planned ? workflowStep("references", "/references")
+    : !name.trim() ? workflowStep("name", "#batch-name")
+    : primaryCount + fallbackCount === 0 ? workflowStep("budget", "/spend")
+    : null;
 
   return (
     <form
@@ -276,15 +289,17 @@ export function BatchForm({
               </select>
             </label>
           </div>
-          {selected.map((id) => (
+          {picked.map(({ id }) => (
             <input key={id} type="hidden" name="productIds" value={id} />
           ))}
           <fieldset
+            id="batch-product-list"
+            tabIndex={-1}
             className={styles.productList}
             aria-invalid={invalid("productIds")}
             aria-describedby={invalid("productIds") ? "error-productIds" : undefined}
           >
-            <legend>{t("selection", { count: selected.length })}</legend>
+            <legend>{t("selection", { count: picked.length })}</legend>
             {visible.map((product) => (
               <label key={product.id} className={styles.product}>
                 <input
@@ -296,7 +311,9 @@ export function BatchForm({
                 <span>{categoryNames.get(product.category)}</span>
               </label>
             ))}
-            {!visible.length && <p className={styles.hint}>{t("noProducts")}</p>}
+            {!visible.length && <p className={styles.hint}>{products.length ? t("noProducts") : flow("batch.confirm.detail")}</p>}
+            {products.length > 0 && !visible.length && <button type="button" className={workflowStyles.action}
+              onClick={() => { setCategory(""); setSearch(""); setStatus(""); }}>{flow("clearFilters")}</button>}
           </fieldset>
           {fieldError("productIds")}
           {planned < requested && (
@@ -360,9 +377,11 @@ export function BatchForm({
             );
           })}
           {(state.error === "ineligible" || state.error === "noMatches") && (
-            <p className={styles.error} role="alert">
-              {t(`errors.${state.error}`)}
-            </p>
+            <div className={styles.filters}>
+              <p className={styles.error} role="alert">{t(`errors.${state.error}`)}</p>
+              <button type="button" disabled={refreshingMatches || switchingBrand || pending}
+                onClick={() => startMatchRefresh(() => router.refresh())}>{flow("batch.refresh")}</button>
+            </div>
           )}
         </Step>
 
@@ -529,11 +548,23 @@ export function BatchForm({
             {t("errors.startFailed")}
           </p>
         )}
+        {next && <WorkflowNotice title={flow(`batch.${next.key}.title`)} detail={flow(`batch.${next.key}.detail`)}
+          warning={next.key === "providers" || next.key === "references" || next.key === "budget"}
+          action={<><a href={next.href} className={workflowStyles.action}
+            target={next.key === "references" || next.key === "providers" || next.key === "budget" ? "_blank" : undefined}
+            rel="noreferrer">{flow(`batch.${next.key}.action`)}</a>
+            {(next.key === "providers" || (next.key === "references" && !requested)) &&
+              <button type="button" className={workflowStyles.action}
+                disabled={refreshingMatches || switchingBrand || pending}
+                onClick={() => startMatchRefresh(() => router.refresh())}>
+                {flow("batch.refresh")}
+              </button>}
+          </>} />}
         {ownerPresent && <p className={styles.hint}>{t("ownerPresentHint")}</p>}
         <button
           className={styles.primary}
           type="submit"
-          disabled={pending || switchingBrand || refreshingMatches || !available}
+          disabled={pending || switchingBrand || refreshingMatches || !available || !picked.length || !planned || !name.trim()}
         >
           {t(ownerPresent ? (pending ? "preparing" : "prepare") : (pending ? "starting" : "start"))}
         </button>

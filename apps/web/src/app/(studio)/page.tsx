@@ -5,6 +5,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { getSelectedBrandId, withDatabase } from "../../brand/selection";
 import { effectiveStudioProvider } from "../../brand/studio-provider";
+import { WorkflowNotice, workflowStep, workflowStyles } from "../../components/workflow-notice";
 import { RefreshBatch } from "./batches/[id]/refresh-batch";
 import { isBatchActive } from "./batches/[id]/run-data";
 import { getBatchProviderOptions } from "./batches/providers";
@@ -13,9 +14,10 @@ import shell from "./shell.module.css";
 import styles from "./studio-overview.module.css";
 
 export default async function OverviewPage() {
-  const [t, batchesText, format, brandId] = await Promise.all([
+  const [t, batchesText, flow, format, brandId] = await Promise.all([
     getTranslations("StudioOverview"),
     getTranslations("Batches"),
+    getTranslations("Workflow"),
     getFormatter(),
     getSelectedBrandId(),
   ]);
@@ -26,7 +28,7 @@ export default async function OverviewPage() {
       weekAgo.setUTCDate(weekAgo.getUTCDate() - 7);
       return {
         ...(await getStudioOverview(db, brandId, weekAgo)),
-        batches: (await listBrandBatchProgress(db, brandId)).reverse().slice(0, 5),
+        batches: (await listBrandBatchProgress(db, brandId)).reverse(),
         credits: await getProviderBudget(db, "openai"),
         providers: await getBatchProviderOptions(db),
         primary: await effectiveStudioProvider(db),
@@ -34,24 +36,30 @@ export default async function OverviewPage() {
     }));
   const dollars = (micros: number) =>
     format.number(micros / 1_000_000, { style: "currency", currency: "USD" });
+  const unfinished = data && data.batches.find(({ status }) => status === "paused" || isBatchActive(status));
+  const next = !data ? workflowStep("brand", "/brands?brand=new")
+    : data.reviews.pending ? workflowStep("review", "/review")
+    : unfinished ? workflowStep(unfinished.status === "paused" ? "paused" : "running", `/batches/${unfinished.id}`)
+    : data.reviews.approvedTotal ? workflowStep("approved", "/review?decision=approved")
+    : !data.inventory.products ? workflowStep("upload", "/products")
+    : data.inventory.needsCategory === data.inventory.products ? workflowStep("categories", "/products?view=needsCategory")
+    : !data.library.references ? workflowStep("references", "/references")
+    : !data.providers.openai.enabled && !data.providers.codex.enabled ? workflowStep("providers", "/settings")
+    : workflowStep("batch", "/batches/new");
 
   return (
     <main className={shell.main} id="main-content" tabIndex={-1}>
       <ShellHeader
         title={t("title")}
-        actions={
-          <Link href={data ? "/batches/new" : "/brands?brand=new"} className={styles.primary}>
-            {data ? batchesText("newBatch") : t("createBrand")}
-          </Link>
-        }
+        actions={data && next.key !== "batch" && data.inventory.products > data.inventory.needsCategory &&
+          data.library.references > 0 && (data.providers.openai.enabled || data.providers.codex.enabled) &&
+          <Link href="/batches/new" className={styles.primary}>{batchesText("newBatch")}</Link>}
       />
       <div className={styles.content}>
-        {!data ? (
-          <section className={styles.panel}>
-            <h2>{t("welcome")}</h2>
-            <p className={styles.muted}>{t("start")}</p>
-          </section>
-        ) : (
+        <WorkflowNotice title={flow(`overview.${next.key}.title`)}
+          detail={flow(`overview.${next.key}.detail`)}
+          action={<Link href={next.href} className={workflowStyles.action}>{flow(`overview.${next.key}.action`)}</Link>} />
+        {data && (
           <>
             <RefreshBatch
               active={data.batches.some(
@@ -89,7 +97,7 @@ export default async function OverviewPage() {
                 </div>
                 {data.batches.length ? (
                   <ul className={styles.rows}>
-                    {data.batches.map((batch) => (
+                    {data.batches.slice(0, 5).map((batch) => (
                       <li key={batch.id}>
                         <Link href={`/batches/${batch.id}`}>
                           <bdi>{batch.name || batchesText("title")}</bdi>
@@ -112,7 +120,7 @@ export default async function OverviewPage() {
                 <section className={styles.panel}>
                   <div className={styles.heading}>
                     <h2>{t("review")}</h2>
-                    <Link href="/review">{t("openReview")}</Link>
+                    {next.key !== "review" && <Link href="/review">{t("openReview")}</Link>}
                   </div>
                   <p className={styles.muted}>{t("queue", { count: data.reviews.pending })}</p>
                 </section>
@@ -141,10 +149,10 @@ export default async function OverviewPage() {
               </div>
             </div>
             <div className={styles.actions}>
-              <Link href="/products">{t("openProducts")}</Link>
-              <Link href="/references">
+              {next.key !== "upload" && <Link href="/products">{t("openProducts")}</Link>}
+              {next.key !== "references" && <Link href="/references">
                 {t("openReferences", { count: data.library.references })}
-              </Link>
+              </Link>}
               <Link href="/categories">{t("categories")}</Link>
             </div>
           </>

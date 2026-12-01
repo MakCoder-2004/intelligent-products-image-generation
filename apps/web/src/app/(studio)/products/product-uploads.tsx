@@ -3,6 +3,7 @@
 import { providerIdSchema, type ProviderId } from "@ipig/core";
 import { ImageIcon, Upload } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type ReactNode } from "react";
 import styles from "./products.module.css";
@@ -90,6 +91,7 @@ async function sendPhoto(
 
 export function ProductUploads({ brandId, header, defaultProvider }: { brandId: string; header: ReactNode; defaultProvider: ProviderId }) {
   const t = useTranslations("Products");
+  const flow = useTranslations("Workflow");
   const format = useFormatter();
   const router = useRouter();
   const field = useRef<HTMLInputElement>(null);
@@ -166,6 +168,7 @@ export function ProductUploads({ brandId, header, defaultProvider }: { brandId: 
     ({ status }) =>
       status === "uploadFailed" || status === "invalidPhoto" || status === "brandChanged",
   ).length;
+  const singleUpload = !busy && entries.length === 1 && entries[0].status === "uploaded" ? entries[0] : undefined;
   const percent = entries.length
     ? entries.reduce((sum, entry) => sum + entry.percent, 0) / entries.length
     : 0;
@@ -235,8 +238,11 @@ export function ProductUploads({ brandId, header, defaultProvider }: { brandId: 
           </span>
         </label>
         <div className={styles.uploadStatus}>
-          <strong role="status">{summary}</strong>
-          <progress max={100} value={percent} aria-label={t("uploadProgress")} />
+          {entries.length > 0 && <>
+            <strong role="status">{summary}</strong>
+            <progress max={100} value={percent} aria-label={t("uploadProgress")} />
+          </>}
+          {singleUpload && <Link href={`/products/${singleUpload.id}`}>{flow("products.openUpload")}</Link>}
           <label className={styles.provider} data-provider={provider}>
             <span>{t("visionProvider")}</span>
             <select
@@ -290,6 +296,9 @@ export function ProductUploads({ brandId, header, defaultProvider }: { brandId: 
                     {t("retryUpload")}
                   </button>
                 )}
+                {entry.status === "uploaded" && !singleUpload && <Link href={`/products/${entry.id}`}>
+                  {flow("products.openUpload")}
+                </Link>}
               </li>
             ))}
           </ul>

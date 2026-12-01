@@ -11,6 +11,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { getSelectedBrandId, withDatabase } from "../../../brand/selection";
 import { effectiveStudioProvider } from "../../../brand/studio-provider";
+import { WorkflowNotice, workflowStyles } from "../../../components/workflow-notice";
 import { ShellHeader } from "../shell-header";
 import shell from "../shell.module.css";
 import { FeedbackFlag } from "./feedback-flag";
@@ -36,8 +37,9 @@ export async function ReferenceWorkspace({
   searchParams: Promise<ReferenceFilters>;
 }) {
   if (id && !z.uuid().safeParse(id).success) notFound();
-  const [t, brandId, filters] = await Promise.all([
+  const [t, flow, brandId, filters] = await Promise.all([
     getTranslations("References"),
+    getTranslations("Workflow"),
     getSelectedBrandId(),
     searchParams,
   ]);
@@ -192,9 +194,12 @@ export async function ReferenceWorkspace({
             ))}
           </div>
         ) : (
-          <p className={shell.emptyState}>
-            {t(!brandId ? "noBrand" : library.length ? "noMatches" : "empty")}
-          </p>
+          <WorkflowNotice
+            title={!brandId ? flow("brand.title") : library.length ? t("noMatches") : flow("overview.references.title")}
+            detail={!brandId ? t("noBrand") : library.length ? flow("references.clearHelp") : flow("overview.references.detail")}
+            action={!brandId ? <Link href="/brands?brand=new" className={workflowStyles.action}>{flow("brand.action")}</Link>
+              : library.length ? <Link href="/references" className={workflowStyles.action}>{flow("clearFilters")}</Link>
+                : undefined} />
         )}
       </main>
       {selected && (

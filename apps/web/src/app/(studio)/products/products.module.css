@@ -17,6 +17,9 @@
 .header > header {
   flex: 1;
 }
+.categoryForm {
+  align-items: end;
+}
 .heading {
   flex: 1;
   min-inline-size: 0;
@@ -351,6 +354,9 @@ p.error {
 .table td.empty {
   padding: var(--space-20);
   text-align: center;
+}
+.empty button {
+  margin-inline-start: var(--space-12);
 }
 .productLink {
   display: inline-flex;

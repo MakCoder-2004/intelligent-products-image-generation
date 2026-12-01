@@ -212,6 +212,7 @@ test("approves a new jewelry category, then reuses it for the next product", asy
 
     await page.goto("/");
     await expect(page.getByRole("heading", { name: ar.StudioOverview.recentBatches })).toBeVisible();
+    await expect(page.getByRole("link", { name: ar.Workflow.overview.upload.action })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("overview-ar.png"), fullPage: true });
     await page.goto("/products");
     await upload("first");
@@ -247,8 +248,14 @@ test("approves a new jewelry category, then reuses it for the next product", asy
     await upload("second");
     await expect(row("second").getByText(en.Products.statuses.suggested, { exact: true })).toBeVisible();
     await expect(row("second").locator("summary")).toHaveCount(0);
-    await row("second").getByRole("button", { name: en.Products.confirm, exact: true }).click();
-    await expect(row("second").getByRole("combobox")).toHaveValue("earrings");
+    await row("second").getByRole("link").click();
+    await expect(page.getByLabel(en.Workflow.product.categoryField)).toHaveValue("earrings");
+    await page.getByRole("button", { name: en.Products.confirm, exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: en.Products.categorySaved })).toBeVisible();
+    await page.getByRole("link", { name: en.Workflow.batch.action }).click();
+    await expect(page.getByRole("checkbox", { name: new RegExp(sku("second")) })).toBeChecked();
+    await expect(page.getByText(en.Workflow.batch.references.title, { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: en.Batches.start, exact: true })).toBeDisabled();
     const rows = await listProducts(db, brandId);
     expect(rows[0].categoryId).toBeTruthy();
     expect(rows[1].categoryId).toBe(rows[0].categoryId);

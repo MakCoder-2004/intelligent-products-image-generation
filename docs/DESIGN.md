@@ -71,6 +71,7 @@ All values are in [`tokens.json`](design/tokens.json). Generate CSS variables fr
 **Layout**
 - **Frame:** rail 64 px, then main panel (fluid), then an optional inspector panel (about 340 px).
 - The canvas editor replaces the rail with a top bar and a tool strip.
+- Overview, Products, batch setup, and Review use a compact guidance panel for the next action. The panel links to the specific step when work is blocked or ready to continue.
 - The canvas opens on Poster layouts. Each layout previews the current photo with brand colors and typography. The photo-led layouts look for a low-detail corner and choose a light or dark brand type color. The collection layout uses paper margins to give photography its own panel. Layers and the selected layer's controls remain in a separate inspector. Preview expands the artboard and hides guides and editing controls.
 - Every layout must wrap at narrow widths.
 

@@ -7,19 +7,22 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { getSelectedBrandId, withDatabase } from "../../../../brand/selection";
+import { WorkflowNotice, workflowStyles } from "../../../../components/workflow-notice";
 import { ShellHeader } from "../../shell-header";
 import shell from "../../shell.module.css";
-import { categoryLabel } from "../library-data";
+import { categoryLabel, productReview } from "../library-data";
 import { RefreshProduct } from "../refresh-product";
 import { RetryAnalysisButton } from "../retry-analysis-button";
 import { ProductEditor } from "./product-editor";
+import { ProductCategoryEditor } from "./product-category-editor";
 import styles from "../products.module.css";
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const [route, brandId, t, format, locale] = await Promise.all([
+  const [route, brandId, t, flow, format, locale] = await Promise.all([
     params,
     getSelectedBrandId(),
     getTranslations("Products"),
+    getTranslations("Workflow"),
     getFormatter(),
     getLocale(),
   ]);
@@ -43,6 +46,9 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   const { suggested: suggestedSlug, proposal } = analysis?.category ?? {};
   const suggested = categories.find(({ id, slug }) => id === product.suggestedCategoryId || slug === suggestedSlug);
   const confirmed = categories.find(({ id }) => id === product.categoryId);
+  const review = productReview(product, categories);
+  const step = targetOptions ? "target" : state?.status === "failed" ? "failed"
+    : state?.status === "queued" ? "queued" : confirmed ? "ready" : "category";
   const storage = createStorage(brandId);
   let original: string;
   try {
@@ -67,6 +73,20 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         }
       />
       <RefreshProduct queued={state?.status === "queued"} />
+      <WorkflowNotice title={flow(`product.${step}.title`)} detail={flow(`product.${step}.detail`)}
+        warning={step === "failed" || step === "target"}
+        action={step === "target" ? <a href="#product-target" className={workflowStyles.action}>
+          {flow("product.target.action")}
+        </a> : step === "failed" ? <RetryAnalysisButton brandId={brandId} productId={product.id} />
+          : step === "ready" ? <Link href={`/batches/new?product=${product.id}`} className={workflowStyles.action}>
+            {flow("batch.action")}
+          </Link> : step === "category" && !categories.length && !review.proposal
+            ? <Link href="/categories" className={workflowStyles.action}>{flow("product.createCategory")}</Link>
+            : undefined} />
+      {review.canCorrect && (categories.length > 0 || review.proposal) && <ProductCategoryEditor
+        brandId={brandId} productId={product.id} current={confirmed?.slug} suggested={suggested?.slug}
+        choices={categories.map((category) => ({ slug: category.slug, label: categoryLabel(category, locale) }))}
+        proposal={review.proposal ? { draft: review.proposal, label: categoryLabel(review.proposal, locale) } : undefined} />}
       <div className={styles.detailGrid}>
         <div>
           <img className={styles.original} src={original} alt={t("sourcePhoto")} />
@@ -118,10 +138,10 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                 <p>
                   {suggested ? (
                     <bdi>{categoryLabel(suggested, locale)}</bdi>
-                  ) : proposal ? (
-                    <Link href={`/products#product-${product.id}`}>
+                  ) : proposal && review.proposal ? (
+                    <a href="#product-category">
                       {t("reviewCategory", { name: categoryLabel(proposal, locale) })}
-                    </Link>
+                    </a>
                   ) : (
                     t(
                       analysis.category.suggested === "unsupported"
@@ -167,9 +187,6 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                       : "noAnalysis",
                 )}
               </p>
-            )}
-            {state?.status === "failed" && (
-              <RetryAnalysisButton brandId={brandId} productId={product.id} />
             )}
           </section>
         </div>

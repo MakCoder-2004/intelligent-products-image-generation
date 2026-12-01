@@ -87,7 +87,7 @@
       "categoryHelp": "Check the suggestion, choose another category, or review a proposal. Confirm the category to use this product in a batch.",
       "categoryChange": "Choose a different category and confirm it to update future batch matches.",
       "categoryField": "Product category",
-      "createCategory": "Open Categories",
+      "createCategory": "Create category",
       "detailsHelp": "You can edit any details that need correcting. Names and price are optional.",
       "category": {
         "title": "Confirm this product’s category",
@@ -881,7 +881,7 @@
     "duplicate": "A category with this name already exists.",
     "title": "Categories",
     "category": "Category",
-    "empty": "No categories yet. Load the demo seed to add the eight categories.",
+    "empty": "Create your first category and add a shot rule so its products can be matched to references.",
     "nameAr": "Arabic name",
     "nameEn": "English name",
     "shotTypes": "Shot types",

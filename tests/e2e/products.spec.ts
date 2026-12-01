@@ -151,7 +151,7 @@ test("bulk uploads products, reviews suggestions and saves a correction", async 
     await expect(page.getByLabel(en.Products.metalColor, { exact: true })).toHaveValue(
       "Silver-toned",
     );
-    await expect(page.getByText("Brooch", { exact: true })).toBeVisible();
+    await expect(page.getByLabel(en.Workflow.product.categoryField)).toHaveValue("brooch");
     expect(browserErrors).toEqual([]);
   } finally {
     await boss.stop({ graceful: false });

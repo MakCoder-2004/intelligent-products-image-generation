@@ -81,7 +81,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
           : step === "ready" ? <Link href={`/batches/new?product=${product.id}`} className={workflowStyles.action}>
             {flow("batch.action")}
           </Link> : step === "category" && !categories.length && !review.proposal
-            ? <Link href="/categories" className={workflowStyles.action}>{flow("product.createCategory")}</Link>
+            ? <Link href="/categories?new=1" className={workflowStyles.action}>{flow("product.createCategory")}</Link>
             : undefined} />
       {review.canCorrect && (categories.length > 0 || review.proposal) && <ProductCategoryEditor
         brandId={brandId} productId={product.id} current={confirmed?.slug} suggested={suggested?.slug}

@@ -19,7 +19,7 @@ Turn plain product photos of jewelry (1,000+ products, usually one phone photo e
 | App stack | **Next.js (App Router) full-stack TypeScript** + a separate **Node worker** process. |
 | Data | **PostgreSQL + MinIO in Docker** from day one (S3-compatible, so it moves to S3/R2 when hosted). |
 | Queue | **pg-boss** (Postgres-backed), so there is no extra Redis service. |
-| Deployment | **Local first, hostable later.** No auth until hosting. |
+| Deployment | Local first. A [private single-owner server](SERVER.md) uses SSH-only access and [explicitly selected unattended Codex batches](decisions/0005-private-server.md). Public hosting still requires authentication. |
 | UI language | **Bilingual Arabic / English with full RTL.** |
 | Brands | **Multiple brands**: palette, mood & style rules, logo & fonts. New brands can start with a reviewable draft from public website markup and styles. The draft uses publicly stated brand guidance when available and suggests editable mood and rules from the site’s copy and visual palette otherwise. The typeface names inform canvas typography rules. A detected logo is saved when the brand is created. |
 | Product input | Bulk upload, usually one photo per product, mostly white background. **No clean-up step in MVP.** |

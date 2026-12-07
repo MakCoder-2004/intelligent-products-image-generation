@@ -1,0 +1,20 @@
+[Unit]
+Description=Private studio %i
+Requires=docker.service
+After=docker.service network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=studio
+WorkingDirectory=/srv/studio
+EnvironmentFile=/srv/studio/.env
+Environment=NODE_ENV=production
+ExecStart=/bin/bash /srv/studio/deploy/start.sh %i
+KillMode=mixed
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=360
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

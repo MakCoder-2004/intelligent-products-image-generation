@@ -33,6 +33,28 @@ systemctl daemon-reload
 
 The images match the source digests. If unavailable in the registry, transfer those exact images via docker save/load and verify image IDs before proceeding. Check port availability on both machines. The build needs access to Google Fonts.
 
+## Optional fresh installation for another owner
+
+Skip this section when transferring a studio. For a new independent studio only, initialize the empty storage volume and database instead of restoring. The example database name can stay unchanged. Run the Docker commands as administrator. The first command sets ownership only on an empty volume.
+
+```sh
+docker run --rm --volumes-from studio-minio-1 postgres:17 sh -ec 'test -z "$(ls -A /data)" && chown 65532:65532 /data'
+docker compose --env-file .env -f deploy/compose.yaml up -d minio
+curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:9000/minio/health/ready
+# As studio, from /srv/studio
+(cd packages/db && node --env-file=../../.env --input-type=module -e '
+  import { S3 } from "@aws-sdk/client-s3"
+  const e = process.env
+  const client = new S3({endpoint:e.S3_ENDPOINT,region:e.S3_REGION,forcePathStyle:true,
+    credentials:{accessKeyId:e.S3_ACCESS_KEY,secretAccessKey:e.S3_SECRET_KEY}})
+  await client.createBucket({Bucket:e.S3_BUCKET})
+')
+corepack pnpm db:migrate
+corepack pnpm seed:demo
+```
+
+Enable studio@web as administrator, use the SSH tunnel below, configure your own brand and budgets, then prepare a batch before following the activation section. Each owner needs their own login. Never share the production environment file.
+
 ## Cut over once
 
 1. Record the running batch UUID and paused list in the UI. Pause it in the browser, let its current call finish and wait for the terminal to exit. Avoid interrupting a dispatched call. Stop the local app, all workers and any automatic restarts. Leave PostgreSQL running. Close database clients.

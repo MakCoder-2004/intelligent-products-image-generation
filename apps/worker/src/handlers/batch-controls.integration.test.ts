@@ -14,6 +14,7 @@ import { runMigrations } from "@ipig/db/migrations";
 import { createProviderRegistry, loadProviderSettings } from "@ipig/providers";
 import { eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
+import { runOwnerBatch } from "../owner-batch.ts";
 import { existsSync } from "node:fs";
 import { expect, test, vi } from "vitest";
 import { createJobHandler } from "../jobs.ts";
@@ -172,6 +173,25 @@ test("pauses queued generations without spending, resumes once, and cancels with
     await boss.complete(ownerQc, ownerQcJob.id);
     expect((await getBatchDetails(db, brandId, ownerId))?.batch.status).toBe("completed");
     expect(await spend(ownerId)).toMatchObject([{ provider: "codex" }, { provider: "codex" }]);
+
+    const serverId = randomUUID();
+    await startPlannedBatch(db, null, brandId, serverId, {
+      ...settings, variantsPerProduct: 1, primaryProvider: "codex", visionProvider: "codex",
+    });
+    await createOwnerBatchQueues(boss, serverId);
+    const runServer = (flag: "--activate" | "--serve", selected = serverId) => runOwnerBatch(
+      { batch: serverId, activate: flag === "--activate", serve: flag === "--serve" },
+      { ...environment, NODE_ENV: "test", DATABASE_URL: url.toString(),
+        OPENAI_API_KEY: "", SERVER_CODEX_BATCH_ID: selected },
+    );
+    await expect(runServer("--activate", ownerId)).rejects.toThrow("explicitly selected");
+    await runServer("--serve");
+    expect(await spend(serverId)).toHaveLength(0);
+    await runServer("--activate");
+    await runServer("--serve");
+    await runServer("--serve");
+    expect((await getBatchDetails(db, brandId, serverId))?.batch.status).toBe("completed");
+    expect(await spend(serverId)).toMatchObject([{ provider: "codex" }, { provider: "codex" }]);
 
     const provider = await loadProviderSettings(db, "openai", environment);
     for (const phase of ["generation", "qc", "qc-retry"] as const) {

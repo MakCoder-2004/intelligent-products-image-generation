@@ -1,0 +1,3 @@
+#!/bin/sh
+# Serialize CLI processes across the normal worker and the selected batch.
+exec flock -F "$HOME/.studio-codex.lock" codex "$@"

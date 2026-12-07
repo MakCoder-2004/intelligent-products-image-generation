@@ -1,0 +1,31 @@
+name: studio
+services:
+  postgres:
+    image: postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ipig_eval_94
+      POSTGRES_USER: ipig
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a private password}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ipig", "-d", "ipig_eval_94"]
+      interval: 5s
+      retries: 12
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:37919418497f2f8ac6ef5c18760fcd01d1c8f2d17d36723fae0cb2fae67d8093
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?Set a private access key}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?Set a private secret}
+    ports: ["127.0.0.1:9000:9000"]
+    volumes:
+      - type: volume
+        source: objects
+        target: /data
+        volume: { nocopy: true }
+volumes:
+  postgres:
+  objects:

@@ -5,6 +5,7 @@ An AI pipeline that turns plain jewelry product photos into on-brand Instagram s
 **Status:** foundation scaffold.
 
 - 📄 Full plan: [docs/PLAN.md](docs/PLAN.md)
+- [Private server setup, migration and rollback](docs/SERVER.md)
 - 🤖 For AI agents (Codex, Claude, …): start with [AGENTS.md](AGENTS.md)
 - ✅ Testing standards: [docs/TESTING.md](docs/TESTING.md): browser verification first, few high-value automated tests
 - 🗂️ Work tracking: milestones **M0 to M6**, each with an epic issue that links to its tickets.
